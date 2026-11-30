@@ -1,0 +1,3837 @@
+{
+  "highlights": {
+    "zh-CN": [
+      "B（右手）",
+      "Y（左手）",
+      "左摇杆",
+      "右摇杆",
+      "腰侧弹药位",
+      "向枪身左侧拉出",
+      "从枪身左侧向右送入",
+      "向上拉出",
+      "从上方向下送入",
+      "向下拉出",
+      "从下方向上送入",
+      "从上方",
+      "从下方",
+      "向上抽出",
+      "向下装入",
+      "向枪身左侧取下",
+      "从左侧向右装入",
+      "向上取下",
+      "从上方向下装入",
+      "向下取下",
+      "从下方向上装入",
+      "以枪身为准",
+      "供弹盖",
+      "瞄具桥架",
+      "拉机柄",
+      "空仓挂机",
+      "弹链前端",
+      "完全打开",
+      "完整拉后"
+    ],
+    "en": [
+      "Grip",
+      "Trigger",
+      "B/Y",
+      "left stick",
+      "right stick",
+      "waist ammunition area",
+      "toward the gun’s left",
+      "from the gun’s left toward the right",
+      "upward",
+      "downward",
+      "from the left toward the right",
+      "from above",
+      "from below",
+      "feed cover",
+      "optic bridge",
+      "charging handle",
+      "hold-open",
+      "leading belt link",
+      "fully open",
+      "fully back"
+    ],
+    "zh-TW": [
+      "B（右手）",
+      "Y（左手）",
+      "左搖桿",
+      "右搖桿",
+      "腰側彈藥位",
+      "向槍身左側拉出",
+      "從槍身左側向右送入",
+      "向上拉出",
+      "從上方向下送入",
+      "向下拉出",
+      "從下方向上送入",
+      "從上方",
+      "從下方",
+      "向上抽出",
+      "向下裝入",
+      "向槍身左側取下",
+      "從左側向右裝入",
+      "向上取下",
+      "從上方向下裝入",
+      "向下取下",
+      "從下方向上裝入",
+      "以槍身為準",
+      "供彈蓋",
+      "瞄具橋架",
+      "拉機柄",
+      "空倉掛機",
+      "彈鏈前端",
+      "完全打開",
+      "完整拉后"
+    ],
+    "fr": [
+      "Grip",
+      "Trigger",
+      "B/Y"
+    ],
+    "de": [
+      "Grip",
+      "Trigger",
+      "B/Y"
+    ],
+    "es": [
+      "Grip",
+      "Trigger",
+      "B/Y"
+    ],
+    "ru": [
+      "Grip",
+      "Trigger",
+      "B/Y"
+    ],
+    "ja": [
+      "Grip",
+      "Trigger",
+      "B/Y"
+    ],
+    "ko": [
+      "Grip",
+      "Trigger",
+      "B/Y"
+    ]
+  },
+  "recipes": {
+    "button-lock": {
+      "zh-CN": {
+        "steps": [
+          "持枪手按 B（右手）或 Y（左手）退出旧弹匣。枪内仍有一发子弹时，换弹不会自动清空它。",
+          "空闲手伸到任一腰侧弹药位，新按住 Trigger 取出备用弹匣；保持 Trigger 按下，把弹匣顶部送入弹匣井，再松开 Trigger。",
+          "打空后换弹：若机柄或套筒仍挂机，按持枪手 B/Y 释放；也可以用空闲手按住 Trigger 抓住机柄或套筒，完整拉后再送回或松开。",
+          "如果之前已把空枪机闭合，装入弹匣后必须完整拉动机柄或套筒上膛。B/Y 不能替代此时的拉机柄。"
+        ]
+      },
+      "en": {
+        "steps": [
+          "Press B in the right firing hand or Y in the left to eject the old magazine. A round already in the chamber remains there.",
+          "Reach either waist ammunition area with a free hand and newly hold Trigger to draw a spare. Keep Trigger held, seat its top in the magazine well, then release Trigger.",
+          "After an empty reload, press the firing hand’s B/Y to release a locked-open action. You can also grasp the handle or slide with the free hand’s Trigger, pull it fully back, then return or release it.",
+          "If you already closed the empty action, cycle the handle or slide after inserting the magazine. B/Y cannot charge a closed action."
+        ]
+      },
+      "zh-TW": {
+        "steps": [
+          "持槍手按 B（右手）或 Y（左手）退出舊彈匣。槍內仍有一發子彈時，換彈不會自動清空它。",
+          "空閑手伸到任一腰側彈藥位，新按住 Trigger 取出備用彈匣；保持 Trigger 按下，把彈匣頂部送入彈匣井，再松開 Trigger。",
+          "打空后換彈：若機柄或套筒仍掛機，按持槍手 B/Y 釋放；也可以用空閑手按住 Trigger 抓住機柄或套筒，完整拉后再送回或松開。",
+          "如果之前已把空槍機閉合，裝入彈匣后必須完整拉動機柄或套筒上膛。B/Y 不能替代此時的拉機柄。"
+        ]
+      },
+      "fr": {
+        "steps": [
+          "Appuyez sur B à droite ou Y à gauche pour éjecter le chargeur. Une cartouche déjà chambrée reste en place.",
+          "À l’une des zones de munitions de la taille, pressez à nouveau Trigger avec la main libre. Gardez-le enfoncé, insérez le haut du chargeur dans le puits, puis relâchez.",
+          "Après un rechargement à vide, B/Y de la main armée libère la culasse bloquée. Vous pouvez aussi saisir le levier ou la glissière avec Trigger, tirer à fond puis ramener ou relâcher.",
+          "Si vous avez déjà fermé la culasse vide, manœuvrez le levier ou la glissière après insertion. B/Y ne peut pas armer une culasse fermée."
+        ]
+      },
+      "de": {
+        "steps": [
+          "B rechts oder Y links an der Schusshand wirft das Magazin aus. Eine Patrone im Patronenlager bleibt erhalten.",
+          "Freie Hand an einen Hüftmunitionsplatz führen und Trigger neu drücken. Halten, Magazinoberseite einsetzen, dann Trigger lösen.",
+          "Nach dem Leerschießen löst B/Y der Schusshand den offenen Verschluss. Alternativ Hebel oder Schlitten mit Trigger greifen, ganz zurückziehen und vorführen oder loslassen.",
+          "Bereits geschlossenen leeren Verschluss nach dem Magazinwechsel per Hebel oder Schlitten durchladen. B/Y kann ihn nicht durchladen."
+        ]
+      },
+      "es": {
+        "steps": [
+          "Pulsa B con la mano derecha o Y con la izquierda para expulsar el cargador. El cartucho en recámara se conserva.",
+          "Pulsa de nuevo Trigger con la mano libre en cualquier zona de munición de la cintura. Mantenlo, inserta la parte superior del cargador y suelta.",
+          "Tras recargar en vacío, B/Y de la mano del arma libera el cierre abierto. También puedes agarrar palanca o corredera con Trigger, tirar a fondo y devolver o soltar.",
+          "Si cerraste el cierre vacío, acciona la palanca o corredera tras insertar el cargador. B/Y no monta un cierre cerrado."
+        ]
+      },
+      "ru": {
+        "steps": [
+          "Нажмите B правой или Y левой стреляющей руки для сброса магазина. Патрон в патроннике сохраняется.",
+          "Свободной рукой заново зажмите Trigger у любой поясной зоны боеприпасов. Вставьте верх магазина в приёмник, затем отпустите Trigger.",
+          "После пустой перезарядки нажмите B/Y руки с оружием для снятия затворной задержки. Или захватите рукоятку/кожух Trigger, оттяните до конца и верните либо отпустите.",
+          "Если пустой затвор уже закрыт, после вставки магазина передёрните рукоятку или кожух. B/Y не досылает патрон при закрытом затворе."
+        ]
+      },
+      "ja": {
+        "steps": [
+          "銃を持つ右手の B／左手の Y でマガジンを排出。薬室内の弾は残ります。",
+          "空いた手を左右どちらかの腰の弾薬位置に伸ばし、Trigger を新たに押して予備を取ります。押したまま上端を挿入口に入れ、離します。",
+          "撃ち切り後は銃を持つ手の B／Y で開いた機関部を解放できます。空いた手の Trigger でハンドルやスライドをつかみ、最後まで引いて戻すか離すこともできます。",
+          "空の機関部を閉じていた場合は、マガジン装着後にハンドルやスライドを操作します。B／Y では閉じた機関部に装填できません。"
+        ]
+      },
+      "ko": {
+        "steps": [
+          "총을 든 오른손 B 또는 왼손 Y로 탄창을 분리합니다. 약실의 탄은 유지됩니다.",
+          "빈손을 양쪽 허리 탄약 위치 중 하나로 뻗어 Trigger를 새로 누릅니다. 누른 채 탄창 윗부분을 삽입구에 넣고 놓습니다.",
+          "빈 상태에서 재장전한 뒤 총을 든 손의 B/Y로 후퇴 고정된 노리쇠를 해제합니다. 빈손의 Trigger로 손잡이나 슬라이드를 끝까지 당겨 되돌리거나 놓아도 됩니다.",
+          "빈 노리쇠를 이미 닫았다면 탄창 삽입 후 손잡이나 슬라이드를 왕복하세요. B/Y로 닫힌 노리쇠를 장전할 수 없습니다."
+        ]
+      }
+    },
+    "pull-charge": {
+      "zh-CN": {
+        "steps": [
+          "空闲手用 Trigger 捏住装在枪上的弹匣，沿退出方向拉出；B/Y 不会替你退出弹匣。",
+          "在任一腰侧弹药位新按住 Trigger 取出备用弹匣。保持按下，对齐弹匣顶部和弹匣井，插入后松开 Trigger。",
+          "打空后装入新弹匣，用 Trigger 抓住机柄，完整拉后再送回或松开，给枪上膛。未打空的换弹会保留膛内子弹。"
+        ]
+      },
+      "en": {
+        "steps": [
+          "With a free hand, pinch the installed magazine with Trigger and pull it out along its removal direction. B/Y does not eject it.",
+          "Newly hold Trigger at either waist ammunition area to draw a spare. Keep it held, align the magazine top with the well, insert it, then release Trigger.",
+          "After running empty, grasp the charging handle with Trigger, pull fully back, then return or release it to chamber a round. A tactical reload retains a live chambered round."
+        ]
+      },
+      "zh-TW": {
+        "steps": [
+          "空閑手用 Trigger 捏住裝在槍上的彈匣，沿退出方向拉出；B/Y 不會替你退出彈匣。",
+          "在任一腰側彈藥位新按住 Trigger 取出備用彈匣。保持按下，對齊彈匣頂部和彈匣井，插入后松開 Trigger。",
+          "打空后裝入新彈匣，用 Trigger 抓住機柄，完整拉后再送回或松開，給槍上膛。未打空的換彈會保留膛內子彈。"
+        ]
+      },
+      "fr": {
+        "steps": [
+          "Pincez le chargeur monté avec Trigger de la main libre et tirez dans son axe de retrait. B/Y ne l’éjecte pas.",
+          "Pressez à nouveau Trigger à la taille pour prendre un chargeur. Maintenez-le, alignez le haut sur le puits, insérez puis relâchez.",
+          "À vide, saisissez le levier avec Trigger, tirez à fond puis ramenez ou relâchez pour chambrer. Un rechargement avant épuisement conserve la cartouche chambrée."
+        ]
+      },
+      "de": {
+        "steps": [
+          "Eingesetztes Magazin mit Trigger der freien Hand greifen und in Entnahmerichtung herausziehen. B/Y wirft es nicht aus.",
+          "Trigger an einem Hüftmunitionsplatz neu drücken. Magazinoberseite ausrichten, bei gehaltenem Trigger einsetzen und danach loslassen.",
+          "Nach dem Leerschießen Hebel mit Trigger ganz zurückziehen und vorführen oder loslassen. Beim vorzeitigen Magazinwechsel bleibt die Patrone im Lager."
+        ]
+      },
+      "es": {
+        "steps": [
+          "Agarra el cargador con Trigger de la mano libre y sácalo en su dirección de extracción. B/Y no lo expulsa.",
+          "Pulsa de nuevo Trigger en la cintura para sacar un cargador. Mantenlo, alinea su parte superior, insértalo y suelta.",
+          "En vacío, agarra la palanca con Trigger, tira a fondo y devuelve o suelta para alimentar. La recarga táctica conserva el cartucho en recámara."
+        ]
+      },
+      "ru": {
+        "steps": [
+          "Свободной рукой зажмите Trigger на магазине и вытяните его по направлению снятия. B/Y его не сбрасывает.",
+          "Заново зажмите Trigger у пояса, возьмите магазин, совместите верх с приёмником, вставьте и отпустите.",
+          "После опустошения захватите рукоятку Trigger, полностью оттяните и верните либо отпустите. Тактическая перезарядка сохраняет патрон в патроннике."
+        ]
+      },
+      "ja": {
+        "steps": [
+          "空いた手の Trigger で装着済みマガジンをつかみ、取り外す方向へ引きます。B／Y では排出しません。",
+          "腰の弾薬位置で Trigger を新たに押して予備を取り、押したまま上端を合わせて挿入し、離します。",
+          "撃ち切り後は Trigger でハンドルを最後まで引き、戻すか離して装填します。撃ち切る前の交換では薬室の弾を保持します。"
+        ]
+      },
+      "ko": {
+        "steps": [
+          "빈손의 Trigger로 장착된 탄창을 잡고 분리 방향으로 당깁니다. B/Y로는 분리되지 않습니다.",
+          "허리 탄약 위치에서 Trigger를 새로 눌러 탄창을 꺼내고 윗부분을 맞춰 삽입한 뒤 놓습니다.",
+          "탄을 다 쓰면 Trigger로 장전 손잡이를 끝까지 당겨 되돌리거나 놓아 약실 장전합니다. 전술 재장전은 약실의 탄을 유지합니다."
+        ]
+      }
+    },
+    "pull-lock": {
+      "zh-CN": {
+        "steps": [
+          "空闲手用 Trigger 捏住旧弹匣，沿退出方向拉出。在腰侧弹药位新按住 Trigger 取出新弹匣，对齐插入，再松开 Trigger。",
+          "打空后枪机会保持打开。新弹匣插入后，用 Trigger 抓住机柄，继续拉后再送回或松开，让枪机闭合并上膛。",
+          "如果枪机已经闭合且膛内为空，仍需完整拉后、回位。带弹换匣会保留膛内的一发。"
+        ]
+      },
+      "en": {
+        "steps": [
+          "Pinch the old magazine with the free hand’s Trigger and pull it out. Newly hold Trigger at a waist ammunition area to draw a spare, align and insert it, then release Trigger.",
+          "The action stays open after the last shot. With a loaded magazine installed, grasp the handle with Trigger, pull it back farther, then return or release it to close and chamber.",
+          "A closed empty action still needs a full pull and return. Replacing a magazine before running empty retains the chambered round."
+        ]
+      },
+      "zh-TW": {
+        "steps": [
+          "空閑手用 Trigger 捏住舊彈匣，沿退出方向拉出。在腰側彈藥位新按住 Trigger 取出新彈匣，對齊插入，再松開 Trigger。",
+          "打空后槍機會保持打開。新彈匣插入后，用 Trigger 抓住機柄，繼續拉后再送回或松開，讓槍機閉合并上膛。",
+          "如果槍機已經閉合且膛內為空，仍需完整拉后、回位。帶彈換匣會保留膛內的一發。"
+        ]
+      },
+      "fr": {
+        "steps": [
+          "Pincez et retirez le chargeur avec Trigger de la main libre. Pressez à nouveau Trigger à la taille pour le remplacer ; alignez, insérez, puis relâchez.",
+          "La culasse reste ouverte au dernier tir. Insérez un chargeur plein, saisissez le levier avec Trigger, tirez encore vers l’arrière puis ramenez ou relâchez pour fermer et chambrer.",
+          "Une culasse fermée et vide exige un aller-retour complet. Changer le chargeur avant épuisement conserve la cartouche chambrée."
+        ]
+      },
+      "de": {
+        "steps": [
+          "Altes Magazin mit Trigger der freien Hand herausziehen. Trigger an der Hüfte neu drücken, Ersatz ausrichten und einsetzen, dann lösen.",
+          "Nach dem letzten Schuss bleibt der Verschluss offen. Volles Magazin einsetzen, Hebel mit Trigger noch weiter zurückziehen und vorführen oder lösen, um zu schließen und zu laden.",
+          "Ein geschlossener leerer Verschluss braucht weiterhin einen vollen Ladehub. Magazinwechsel vor dem Leerschießen erhält die Patrone im Lager."
+        ]
+      },
+      "es": {
+        "steps": [
+          "Sujeta y extrae el cargador con Trigger de la mano libre. Pulsa Trigger de nuevo en la cintura para sacar otro; alinea, inserta y suelta.",
+          "El cierre queda abierto tras el último disparo. Inserta un cargador lleno, agarra la palanca con Trigger, tira más atrás y devuelve o suelta para cerrar y alimentar.",
+          "Un cierre cerrado y vacío necesita un recorrido completo. Cambiar el cargador antes de agotarlo conserva el cartucho en recámara."
+        ]
+      },
+      "ru": {
+        "steps": [
+          "Вытяните магазин с помощью Trigger свободной руки. Заново нажмите Trigger у пояса, возьмите замену, совместите, вставьте и отпустите.",
+          "После последнего выстрела затвор остаётся открытым. Вставьте полный магазин, захватите рукоятку Trigger, потяните дальше назад и верните либо отпустите.",
+          "Закрытый пустой затвор требует полного цикла. Замена магазина до опустошения сохраняет патрон в патроннике."
+        ]
+      },
+      "ja": {
+        "steps": [
+          "空いた手の Trigger で古いマガジンを引き抜きます。腰で Trigger を新たに押して予備を取り、合わせて挿入し、離します。",
+          "最終弾後は機関部が開いたままです。装填済みマガジンを入れ、Trigger でハンドルをさらに後ろへ引き、戻すか離して閉鎖・装填します。",
+          "閉じた空の機関部には完全な往復操作が必要です。撃ち切る前のマガジン交換では薬室の弾が残ります。"
+        ]
+      },
+      "ko": {
+        "steps": [
+          "빈손의 Trigger로 기존 탄창을 잡아 빼고 허리에서 Trigger를 새로 눌러 새 탄창을 꺼냅니다. 맞춰 삽입한 뒤 놓습니다.",
+          "마지막 발사 후 노리쇠가 열린 채 유지됩니다. 탄창을 넣고 Trigger로 손잡이를 더 뒤로 당겼다가 되돌리거나 놓아 닫고 장전합니다.",
+          "닫힌 빈 노리쇠는 완전한 왕복 조작이 필요합니다. 탄을 다 쓰기 전에 탄창을 바꾸면 약실의 탄이 유지됩니다."
+        ]
+      }
+    },
+    "hk": {
+      "zh-CN": {
+        "steps": [
+          "用空闲手 Trigger 捏住弹匣并拉出，再从腰侧弹药位用 Trigger 取新弹匣装入。",
+          "用 Trigger 抓住机柄并拉到后端。接近后端时向上抬起或绕枪身轴转动，把机柄挂入卡槽，松开 Trigger 后它会停在那里。",
+          "装好弹匣并松开操作手后，空手向下拍已挂起的机柄，让它回位；也可以重新捏住机柄，放下并送回。",
+          "向下拍机柄不需要按键。先把手移开，再做明确的下拍动作；轻触或一直把手压在机柄上不会释放。"
+        ]
+      },
+      "en": {
+        "steps": [
+          "Pinch and pull out the magazine with the free hand’s Trigger, then draw and insert a replacement from a waist ammunition area.",
+          "Grasp the handle with Trigger and pull it fully back. Near the rear stop, lift or rotate it around the gun’s long axis to engage its catch; release Trigger to leave it there.",
+          "After seating the magazine and freeing your hand, slap the raised handle downward to return it. Alternatively, pinch it again, lower it and move it forward.",
+          "The downward slap needs no button. Move away first and make a deliberate downward approach; resting a hand on the handle does not release it."
+        ]
+      },
+      "zh-TW": {
+        "steps": [
+          "用空閑手 Trigger 捏住彈匣并拉出，再從腰側彈藥位用 Trigger 取新彈匣裝入。",
+          "用 Trigger 抓住機柄并拉到后端。接近后端時向上抬起或繞槍身軸轉動，把機柄掛入卡槽，松開 Trigger 后它會停在那里。",
+          "裝好彈匣并松開操作手后，空手向下拍已掛起的機柄，讓它回位；也可以重新捏住機柄，放下并送回。",
+          "向下拍機柄不需要按鍵。先把手移開，再做明確的下拍動作；輕觸或一直把手壓在機柄上不會釋放。"
+        ]
+      },
+      "fr": {
+        "steps": [
+          "Retirez le chargeur avec Trigger de la main libre, puis prenez et insérez un remplacement depuis la taille.",
+          "Saisissez le levier avec Trigger et tirez à fond. Près de la butée arrière, levez ou tournez autour de l’axe du canon pour l’accrocher ; relâchez Trigger.",
+          "Chargeur inséré et main libre, frappez le levier levé vers le bas pour le libérer. Sinon, pincez-le à nouveau, abaissez-le et poussez vers l’avant.",
+          "La frappe vers le bas n’exige aucun bouton. Éloignez d’abord la main puis frappez nettement ; la laisser posée ne libère rien."
+        ]
+      },
+      "de": {
+        "steps": [
+          "Magazin mit Trigger der freien Hand herausziehen und einen Ersatz vom Hüftmunitionsplatz einsetzen.",
+          "Hebel mit Trigger ganz zurückziehen. Am hinteren Anschlag anheben oder um die Waffenlängsachse drehen, bis er einrastet; Trigger lösen.",
+          "Nach dem Einsetzen und Freigeben der Hand den angehobenen Hebel nach unten schlagen. Alternativ erneut greifen, absenken und nach vorne führen.",
+          "Für den Schlag ist keine Taste nötig. Erst Abstand nehmen, dann bewusst nach unten schlagen; Auflegen der Hand löst nichts."
+        ]
+      },
+      "es": {
+        "steps": [
+          "Extrae el cargador con Trigger de la mano libre y coloca otro tomado de la cintura.",
+          "Agarra la palanca con Trigger y tira a fondo. Cerca del tope, levanta o gira alrededor del eje del arma para engancharla; suelta Trigger.",
+          "Con el cargador colocado y la mano libre, golpea la palanca elevada hacia abajo. También puedes agarrarla de nuevo, bajarla y llevarla adelante.",
+          "El golpe hacia abajo no usa botón. Aparta primero la mano y baja con un movimiento claro; dejarla apoyada no libera la palanca."
+        ]
+      },
+      "ru": {
+        "steps": [
+          "Вытяните магазин с Trigger свободной руки и вставьте замену с пояса.",
+          "Захватите рукоятку Trigger и оттяните полностью. У заднего упора поднимите или поверните вокруг оси оружия до фиксации; отпустите Trigger.",
+          "Вставив магазин и освободив руку, ударьте поднятую рукоятку вниз. Или снова захватите её, опустите и подайте вперёд.",
+          "Для удара вниз кнопка не нужна. Сначала отведите руку и сделайте явный удар; просто лежащая на рукоятке рука её не освобождает."
+        ]
+      },
+      "ja": {
+        "steps": [
+          "空いた手の Trigger でマガジンを引き抜き、腰から予備を取って挿入します。",
+          "Trigger でハンドルを最後まで引きます。後端付近で上げるか銃の長軸周りに回して溝に掛け、Trigger を離すと固定できます。",
+          "マガジンを挿入して手を空け、上がったハンドルを下に叩いて戻します。つかみ直して下げ、前に戻すこともできます。",
+          "下向きに叩く操作にはボタンは不要です。一度手を離してから明確に下へ動かしてください。手を置くだけでは解放しません。"
+        ]
+      },
+      "ko": {
+        "steps": [
+          "빈손의 Trigger로 탄창을 빼고 허리에서 새 탄창을 꺼내 넣습니다.",
+          "Trigger로 손잡이를 끝까지 당깁니다. 후방 끝에서 들어 올리거나 총의 긴 축을 중심으로 돌려 걸고 Trigger를 놓아 고정합니다.",
+          "탄창을 넣고 손을 비운 뒤 올라간 손잡이를 아래로 쳐서 복귀시킵니다. 다시 잡아 내리고 앞으로 밀어도 됩니다.",
+          "아래로 치는 동작에는 버튼이 필요 없습니다. 먼저 손을 떼고 확실하게 아래로 접근하세요. 손을 올려두는 것만으로는 해제되지 않습니다."
+        ]
+      }
+    },
+    "pump": {
+      "zh-CN": {
+        "steps": [
+          "打出一发后，保持前手 Grip 握住护木，向后拉到尽头退壳，再推到前端，让管内下一发上膛。每打一发都要完成一次前后循环。",
+          "空闲手在腰侧弹药位新按住 Trigger 取一发霰弹，送入枪身下方装填口，补充弹管。每次只拿一发。",
+          "泵动机构完全拉开时，也可以把一发霰弹放入侧面的空抛壳口，再把护木推回前端。",
+          "膛内有未发射子弹时，按住握枪手的 B/Y 解锁再开始泵动。完整拉后会退出这发子弹；只补弹管不会自动上膛。"
+        ]
+      },
+      "en": {
+        "steps": [
+          "After a shot, keep Grip on the fore-end, pull fully back to eject, then push fully forward to chamber the next tube round. Complete this cycle after every shot.",
+          "Newly hold Trigger at a waist ammunition area to draw one shell and feed it into the underside loading port. Draw one shell at a time.",
+          "With the pump fully open, you can also put one shell into the empty side port, then push the fore-end forward.",
+          "With a live chamber, hold B/Y on a holding hand to unlock the pump before starting a stroke. A full rear stroke ejects that round; filling the tube alone does not chamber it."
+        ]
+      },
+      "zh-TW": {
+        "steps": [
+          "打出一發后，保持前手 Grip 握住護木，向后拉到盡頭退殼，再推到前端，讓管內下一發上膛。每打一發都要完成一次前后循環。",
+          "空閑手在腰側彈藥位新按住 Trigger 取一發霰彈，送入槍身下方裝填口，補充彈管。每次只拿一發。",
+          "泵動機構完全拉開時，也可以把一發霰彈放入側面的空拋殼口，再把護木推回前端。",
+          "膛內有未發射子彈時，按住握槍手的 B/Y 解鎖再開始泵動。完整拉后會退出這發子彈；只補彈管不會自動上膛。"
+        ]
+      },
+      "fr": {
+        "steps": [
+          "Après chaque tir, gardez Grip sur la pompe, tirez à fond pour éjecter, puis poussez à fond pour chambrer la cartouche suivante.",
+          "Pressez à nouveau Trigger à la taille pour prendre une cartouche, puis introduisez-la dans l’orifice inférieur. Une cartouche à la fois.",
+          "Pompe entièrement ouverte, vous pouvez aussi placer une cartouche dans l’orifice latéral vide, puis pousser la pompe vers l’avant.",
+          "Avec une cartouche chambrée, maintenez B/Y d’une main tenant l’arme pour déverrouiller la pompe. Un recul complet éjecte cette cartouche ; remplir le tube seul ne chambre rien."
+        ]
+      },
+      "de": {
+        "steps": [
+          "Nach jedem Schuss Grip am Vorderschaft halten, zum Auswerfen ganz zurückziehen und zum Laden ganz vorschieben.",
+          "Trigger an der Hüfte neu drücken und eine Patrone in die untere Ladeöffnung einführen. Jeweils nur eine nehmen.",
+          "Bei ganz geöffneter Pumpe kann eine Patrone ins leere seitliche Fenster gelegt werden; dann den Vorderschaft vorschieben.",
+          "Bei geladener Kammer B/Y einer haltenden Hand zum Entriegeln halten. Ein voller Rückhub wirft die Patrone aus; das Füllen des Röhrenmagazins lädt nicht die Kammer."
+        ]
+      },
+      "es": {
+        "steps": [
+          "Tras cada disparo, mantén Grip en el guardamanos, tira a fondo para expulsar y empuja a fondo para alimentar el siguiente cartucho.",
+          "Pulsa de nuevo Trigger en la cintura y mete un cartucho por la abertura inferior. Toma uno cada vez.",
+          "Con la corredera totalmente abierta, también puedes poner un cartucho en el puerto lateral vacío y empujar adelante.",
+          "Con cartucho en recámara, mantén B/Y de una mano que sujete el arma para desbloquear. Tirar a fondo expulsa ese cartucho; llenar el tubo no alimenta la recámara."
+        ]
+      },
+      "ru": {
+        "steps": [
+          "После каждого выстрела держите Grip на цевье, полностью отведите назад для выброса и вперёд для подачи следующего патрона.",
+          "Заново нажмите Trigger у пояса и вставьте один патрон в нижнее загрузочное окно. Берите по одному.",
+          "При полностью открытой помпе можно вложить патрон в пустое боковое окно, затем подать цевьё вперёд.",
+          "При патроне в патроннике удерживайте B/Y держащей руки для разблокировки помпы. Полный ход назад выбрасывает патрон; заполнение трубки само по себе не досылает."
+        ]
+      },
+      "ja": {
+        "steps": [
+          "発射ごとにフォアエンドの Grip を保持し、最後まで引いて排莢、最後まで押して次弾を装填します。",
+          "腰で Trigger を新たに押して散弾を 1 発取り、下部の装填口へ入れます。1 発ずつ取り出してください。",
+          "ポンプを完全に開いた状態なら、空の側面ポートにも 1 発入れられます。その後フォアエンドを前へ押します。",
+          "薬室に実包があるときは保持する手の B／Y でポンプを解除してから操作します。最後まで引くとその弾を排出します。チューブへの補充だけでは薬室に装填されません。"
+        ]
+      },
+      "ko": {
+        "steps": [
+          "발사할 때마다 앞손잡이의 Grip을 유지하고 끝까지 당겨 배출한 뒤 끝까지 밀어 다음 탄을 장전합니다.",
+          "허리에서 Trigger를 새로 눌러 산탄 한 발을 꺼내 아래 장전구에 넣습니다. 한 번에 한 발씩 꺼내세요.",
+          "펌프가 완전히 열렸다면 빈 측면 포트에 한 발을 넣고 앞손잡이를 앞으로 밀 수도 있습니다.",
+          "약실에 탄이 있으면 무기를 잡은 손의 B/Y를 눌러 펌프를 해제한 뒤 움직입니다. 완전히 당기면 해당 탄이 배출되며 튜브 보충만으로 약실이 장전되지는 않습니다."
+        ]
+      }
+    },
+    "break": {
+      "zh-CN": {
+        "steps": [
+          "持枪手按 B/Y 解锁并折开枪管。完全打开时，已发射的弹壳会退出；尚未发射的子弹会保留。",
+          "空闲手在腰侧弹药位新按住 Trigger 取一发弹药，保持按下，送进打开的空膛。",
+          "松开装填手的 Trigger。用明确的向上甩腕合枪，或者用空闲手 Trigger 捏住前部，把枪管沿铰链抬回闭合位置。",
+          "B/Y 不会把已打开的枪合上。合枪后先松开射击 Trigger，再重新扣动；枪管未完全闭合时不能发射。"
+        ]
+      },
+      "en": {
+        "steps": [
+          "Press B/Y in the firing hand to unlock and fold the barrel open. Spent cases eject at full opening; unfired rounds remain.",
+          "Newly hold Trigger at a waist ammunition area to draw one cartridge. Keep it held and guide it into an empty open chamber.",
+          "Release the loading hand’s Trigger. Close with a deliberate upward wrist flick, or pinch the fore-end with the free hand’s Trigger and lift the barrel along its hinge.",
+          "B/Y does not close an already open gun. Release the firing Trigger before pressing it again after closure; a partly open barrel cannot fire."
+        ]
+      },
+      "zh-TW": {
+        "steps": [
+          "持槍手按 B/Y 解鎖并折開槍管。完全打開時，已發射的彈殼會退出；尚未發射的子彈會保留。",
+          "空閑手在腰側彈藥位新按住 Trigger 取一發彈藥，保持按下，送進打開的空膛。",
+          "松開裝填手的 Trigger。用明確的向上甩腕合槍，或者用空閑手 Trigger 捏住前部，把槍管沿鉸鏈抬回閉合位置。",
+          "B/Y 不會把已打開的槍合上。合槍后先松開射擊 Trigger，再重新扣動；槍管未完全閉合時不能發射。"
+        ]
+      },
+      "fr": {
+        "steps": [
+          "B/Y de la main armée déverrouille et ouvre le canon. Les douilles tirées sortent à pleine ouverture ; les cartouches intactes restent.",
+          "Pressez à nouveau Trigger à la taille pour prendre une cartouche. Maintenez et guidez-la dans une chambre ouverte et vide.",
+          "Relâchez Trigger de la main de chargement. Fermez d’un mouvement net du poignet vers le haut, ou saisissez l’avant avec Trigger et relevez le canon autour de la charnière.",
+          "B/Y ne ferme pas une arme ouverte. Relâchez la gâchette de tir puis pressez-la à nouveau après fermeture ; un canon entrouvert ne tire pas."
+        ]
+      },
+      "de": {
+        "steps": [
+          "B/Y der Schusshand entriegelt und klappt den Lauf auf. Ganz geöffnet werden Hülsen ausgeworfen; scharfe Patronen bleiben.",
+          "Trigger an der Hüfte neu drücken, eine Patrone nehmen und bei gedrückter Taste in eine offene leere Kammer führen.",
+          "Trigger der Ladehand lösen. Mit einem klaren Aufwärtsschwenk des Handgelenks schließen oder Vorderschaft mit Trigger greifen und den Lauf am Scharnier anheben.",
+          "B/Y schließt keine offene Waffe. Schuss-Trigger vor erneutem Drücken nach dem Schließen loslassen; teilweise offene Läufe feuern nicht."
+        ]
+      },
+      "es": {
+        "steps": [
+          "B/Y de la mano del arma desbloquea y abre el cañón. Las vainas se expulsan al abrir del todo; los cartuchos sin disparar quedan.",
+          "Pulsa de nuevo Trigger en la cintura, mantenlo e introduce un cartucho en una recámara abierta y vacía.",
+          "Suelta Trigger de la mano de carga. Cierra con un giro firme de muñeca hacia arriba o agarra el guardamanos con Trigger y levanta el cañón sobre su bisagra.",
+          "B/Y no cierra el arma abierta. Suelta el gatillo de disparo antes de pulsarlo tras cerrar; un cañón entreabierto no dispara."
+        ]
+      },
+      "ru": {
+        "steps": [
+          "B/Y руки с оружием отпирает и переламывает ствол. При полном открытии гильзы выбрасываются, целые патроны остаются.",
+          "Заново зажмите Trigger у пояса и направьте взятый патрон в открытую пустую камору.",
+          "Отпустите Trigger заряжающей руки. Закройте резким движением запястья вверх либо захватите цевьё Trigger и поднимите ствол вокруг шарнира.",
+          "B/Y не закрывает открытое оружие. После закрытия отпустите спуск перед новым нажатием; неполностью закрытый ствол не стреляет."
+        ]
+      },
+      "ja": {
+        "steps": [
+          "銃を持つ手の B／Y で銃身を解除して開きます。完全に開くと薬莢を排出し、未発射弾は残ります。",
+          "腰で Trigger を新たに押して弾を取り、押したまま開いた空の薬室に入れます。",
+          "装填する手の Trigger を離します。手首を明確に上へ振って閉じるか、空いた手の Trigger でフォアエンドをつかんでヒンジに沿って持ち上げます。",
+          "B／Y では開いた銃を閉じられません。閉鎖後は射撃 Trigger を一度離してから押してください。半開きでは発射できません。"
+        ]
+      },
+      "ko": {
+        "steps": [
+          "총을 든 손의 B/Y로 잠금을 풀고 총열을 엽니다. 완전히 열면 빈 탄피는 배출되고 미발사 탄은 남습니다.",
+          "허리에서 Trigger를 새로 눌러 탄을 꺼내고 누른 채 열린 빈 약실에 넣습니다.",
+          "장전하는 손의 Trigger를 놓습니다. 손목을 위로 확실하게 튕기거나 빈손의 Trigger로 앞부분을 잡고 경첩을 따라 총열을 올려 닫습니다.",
+          "B/Y로 열린 총을 닫을 수 없습니다. 닫은 뒤 사격 Trigger를 한 번 놓고 다시 누르세요. 덜 닫힌 총열은 발사되지 않습니다."
+        ]
+      }
+    },
+    "belt": {
+      "zh-CN": {
+        "steps": [
+          "让辅助握持手空出来，用 Trigger 抓住供弹盖并向上翻开。盖子打开后，捏住旧弹盒并拉出，旧弹链会一起退出。",
+          "在腰侧弹药位用 Trigger 取新弹盒并装上。松开弹盒，再用 Trigger 捏住弹链前端，放到供弹槽上。",
+          "合上供弹盖，确保扣合。用 Trigger 抓住拉机柄，完整拉后再松开；这一步也可以在换箱前做。",
+          "必须同时具备弹盒、放好的弹链、扣合的供弹盖和待发的枪机才能开火。只装弹盒或只合盖不能完成装填。"
+        ]
+      },
+      "en": {
+        "steps": [
+          "Free the support hand, grasp the feed cover with Trigger and rotate it upward. Pinch and pull out the old box while the cover is open; its belt withdraws with it.",
+          "Draw a replacement box with Trigger at a waist ammunition area and insert it. Release the box, then pinch the leading belt link and place it on the feed tray.",
+          "Close and latch the cover. Grasp the charging handle with Trigger, pull fully back and release; you can also cock it before changing the box.",
+          "Firing requires an installed loaded box, a placed belt, a latched cover and a cocked bolt. Installing a box or closing the cover alone does not finish loading."
+        ]
+      },
+      "zh-TW": {
+        "steps": [
+          "讓輔助握持手空出來，用 Trigger 抓住供彈蓋并向上翻開。蓋子打開后，捏住舊彈盒并拉出，舊彈鏈會一起退出。",
+          "在腰側彈藥位用 Trigger 取新彈盒并裝上。松開彈盒，再用 Trigger 捏住彈鏈前端，放到供彈槽上。",
+          "合上供彈蓋，確保扣合。用 Trigger 抓住拉機柄，完整拉后再松開；這一步也可以在換箱前做。",
+          "必須同時具備彈盒、放好的彈鏈、扣合的供彈蓋和待發的槍機才能開火。只裝彈盒或只合蓋不能完成裝填。"
+        ]
+      },
+      "fr": {
+        "steps": [
+          "Libérez la main d’appui, saisissez le couvercle avec Trigger et relevez-le. Couvercle ouvert, retirez la boîte ; sa bande vient avec.",
+          "Prenez une boîte à la taille avec Trigger et insérez-la. Relâchez, puis pincez le premier maillon et posez-le sur le plateau d’alimentation.",
+          "Fermez et verrouillez le couvercle. Tirez le levier à fond avec Trigger et relâchez ; vous pouvez aussi armer avant de changer la boîte.",
+          "Pour tirer : boîte pleine montée, bande placée, couvercle verrouillé et culasse armée. La boîte ou le couvercle seul ne suffit pas."
+        ]
+      },
+      "de": {
+        "steps": [
+          "Stützhand freimachen, Deckel mit Trigger hochklappen. Bei offenem Deckel alten Kasten herausziehen; der Gurt folgt.",
+          "Ersatzkasten mit Trigger an der Hüfte nehmen und einsetzen. Loslassen, erstes Gurtglied greifen und auf die Zuführung legen.",
+          "Deckel schließen und verriegeln. Spannhebel mit Trigger ganz zurückziehen und lösen; Spannen ist auch vor dem Kastenwechsel möglich.",
+          "Feuern erfordert einen vollen eingesetzten Kasten, aufgelegten Gurt, verriegelten Deckel und gespannten Verschluss. Kasten oder Deckel allein genügt nicht."
+        ]
+      },
+      "es": {
+        "steps": [
+          "Libera la mano de apoyo, levanta la tapa con Trigger y extrae la caja con la tapa abierta; la cinta sale con ella.",
+          "Saca una caja de la cintura con Trigger e insértala. Suéltala, toma el primer eslabón y colócalo en la bandeja de alimentación.",
+          "Cierra y asegura la tapa. Tira de la palanca a fondo con Trigger y suelta; también puedes montarla antes de cambiar la caja.",
+          "Para disparar hacen falta caja cargada, cinta colocada, tapa cerrada y cerrojo montado. Poner la caja o cerrar la tapa no basta."
+        ]
+      },
+      "ru": {
+        "steps": [
+          "Освободите поддерживающую руку, откройте крышку вверх с Trigger. При открытой крышке вытяните коробку вместе с лентой.",
+          "Возьмите коробку у пояса с Trigger и вставьте. Отпустите её, затем возьмите переднее звено ленты и уложите на лоток.",
+          "Закройте и защёлкните крышку. Полностью оттяните рукоятку Trigger и отпустите; взвести можно и до смены коробки.",
+          "Для стрельбы нужны полная коробка, уложенная лента, закрытая крышка и взведённый затвор. Одной коробки или закрытия крышки недостаточно."
+        ]
+      },
+      "ja": {
+        "steps": [
+          "支持する手を空け、Trigger で給弾カバーを上げます。開いたまま古い弾薬箱を引き抜くと、ベルトも一緒に外れます。",
+          "腰から Trigger で弾薬箱を取り、挿入して離します。その後ベルトの先端をつかみ、給弾トレーに置きます。",
+          "カバーを閉じてロックし、Trigger でハンドルを最後まで引いて離します。弾薬箱の交換前にコッキングしても構いません。",
+          "装填済みの弾薬箱、配置済みのベルト、ロックしたカバー、コッキング済みのボルトがそろうと発射できます。箱の装着やカバー閉鎖だけでは不十分です。"
+        ]
+      },
+      "ko": {
+        "steps": [
+          "보조 손을 비우고 Trigger로 급탄 덮개를 위로 엽니다. 열린 상태에서 기존 탄약 상자를 빼면 탄띠도 함께 빠집니다.",
+          "허리에서 Trigger로 새 상자를 꺼내 넣고 놓습니다. 탄띠의 첫 마디를 잡아 급탄판에 올립니다.",
+          "덮개를 닫아 잠그고 Trigger로 장전 손잡이를 끝까지 당겨 놓습니다. 상자를 바꾸기 전에 미리 장전해도 됩니다.",
+          "발사하려면 장착된 탄약 상자, 배치된 탄띠, 잠긴 덮개 및 장전된 노리쇠가 모두 필요합니다. 상자를 넣거나 덮개만 닫아서는 장전이 끝나지 않습니다."
+        ]
+      }
+    }
+  },
+  "articles": [
+    {
+      "id": "controls",
+      "category": "movement",
+      "text": {
+        "zh-CN": {
+          "title": "先认识手柄按键",
+          "intro": "以下按 Quest / Touch 默认绑定说明。其他手柄或自定义绑定请以 SteamVR 中的动作名称为准。",
+          "steps": [
+            "Grip 是手柄侧面的握持键：拿枪、辅助握枪、拿装备和使用世界物品时，按住它。",
+            "Trigger 是食指扳机：持枪时射击；空闲手靠近弹匣、机柄或弹药位时，用它捏取和操作。",
+            "右手 B / 左手 Y 是枪械的释放或机构操作键。不同枪械的作用不同，请查看对应枪械条目。",
+            "右手 A 可开关所持枪械的弹药显示。左手对应的显示动作可在 SteamVR 自定义绑定；默认左手 X 用于暂停与重定位。",
+            "不要一直握住按键再去碰所有目标。多数操作需要先靠近，再重新按下；暂停、读档或追踪恢复后先松开按键。"
+          ]
+        },
+        "en": {
+          "title": "Know your controller",
+          "intro": "These instructions use the default Quest / Touch bindings. For other controllers or custom bindings, follow the action names in SteamVR.",
+          "steps": [
+            "Grip is the side squeeze button. Hold it to carry a gun, support it, hold equipment or use a world object.",
+            "Trigger is the index-finger trigger. It fires a held gun; with a free hand at a magazine, handle or ammunition area, it pinches and manipulates that item.",
+            "Right B / left Y operates a weapon’s release or mechanism. Its effect depends on the weapon; read that weapon’s entry.",
+            "Right A toggles the held weapon’s ammo display. You can bind the equivalent left-hand display action in SteamVR; default left X handles pause and recenter.",
+            "Most acquisitions need a fresh press near the target. Release buttons before trying again after pause, loading a checkpoint or regaining tracking."
+          ]
+        },
+        "zh-TW": {
+          "title": "先認識手柄按鍵",
+          "intro": "以下按 Quest / Touch 默認綁定說明。其他手柄或自定義綁定請以 SteamVR 中的動作名稱為準。",
+          "steps": [
+            "Grip 是手柄側面的握持鍵：拿槍、輔助握槍、拿裝備和使用世界物品時，按住它。",
+            "Trigger 是食指扳機：持槍時射擊；空閑手靠近彈匣、機柄或彈藥位時，用它捏取和操作。",
+            "右手 B / 左手 Y 是槍械的釋放或機構操作鍵。不同槍械的作用不同，請查看對應槍械條目。",
+            "右手 A 可開關所持槍械的彈藥顯示。左手對應的顯示動作可在 SteamVR 自定義綁定；默認左手 X 用于暫停與重定位。",
+            "不要一直握住按鍵再去碰所有目標。多數操作需要先靠近，再重新按下；暫停、讀檔或追蹤恢復后先松開按鍵。"
+          ]
+        },
+        "fr": {
+          "title": "Comprendre les contrôleurs",
+          "intro": "Ces conseils utilisent les commandes Quest / Touch par défaut. Pour d’autres contrôleurs ou configurations, suivez les noms d’actions dans SteamVR.",
+          "steps": [
+            "Grip est le bouton latéral. Maintenez-le pour tenir ou soutenir une arme, porter un objet ou interagir.",
+            "Trigger est la gâchette d’index. Elle tire avec l’arme tenue ; une main libre près d’un chargeur, levier ou stock de munitions peut le saisir et le manipuler.",
+            "B à droite / Y à gauche commande une libération ou un mécanisme selon l’arme. Consultez sa fiche.",
+            "A à droite affiche ou masque les munitions de l’arme. L’action équivalente gauche peut être liée dans SteamVR ; X gauche sert par défaut à la pause et au recentrage.",
+            "La plupart des prises exigent une nouvelle pression près de la cible. Relâchez les boutons après pause, chargement ou récupération du suivi avant de réessayer."
+          ]
+        },
+        "de": {
+          "title": "Controller kennenlernen",
+          "intro": "Diese Anleitung nutzt die Quest-/Touch-Standardbelegung. Bei anderen Controllern oder eigenen Belegungen gelten die Aktionsnamen in SteamVR.",
+          "steps": [
+            "Grip ist die seitliche Greiftaste. Zum Tragen, Stützen, Halten von Ausrüstung oder Benutzen von Objekten gedrückt halten.",
+            "Trigger ist der Zeigefingerabzug. Mit gehaltener Waffe feuert er; eine freie Hand kann damit Magazine, Hebel oder Munition greifen und bedienen.",
+            "B rechts / Y links bedient je nach Waffe Auslöser oder Mechanismen. Siehe den jeweiligen Waffeneintrag.",
+            "A rechts schaltet die Munitionsanzeige um. Eine linke Anzeigeaktion lässt sich in SteamVR belegen; X links ist standardmäßig Pause und Zentrieren.",
+            "Meist muss nahe am Ziel neu gedrückt werden. Nach Pause, Kontrollpunktladen oder Tracking-Rückkehr erst Tasten lösen und dann erneut versuchen."
+          ]
+        },
+        "es": {
+          "title": "Conoce tus mandos",
+          "intro": "Estas instrucciones usan los controles Quest / Touch predeterminados. Para otros mandos o asignaciones, sigue los nombres de acciones de SteamVR.",
+          "steps": [
+            "Grip es el botón lateral. Mantenlo para llevar o apoyar un arma, sostener equipo o usar objetos.",
+            "Trigger es el gatillo del índice. Dispara el arma; con la mano libre junto a un cargador, palanca o munición, agarra y manipula esa pieza.",
+            "B derecho / Y izquierdo acciona liberadores o mecanismos según el arma. Consulta su ficha.",
+            "A derecho alterna la munición del arma. Puedes asignar la acción equivalente izquierda en SteamVR; X izquierdo se usa para pausa y recentrado.",
+            "La mayoría de agarres requieren pulsar de nuevo cerca del objetivo. Suelta los botones tras pausar, cargar o recuperar el seguimiento."
+          ]
+        },
+        "ru": {
+          "title": "Знакомство с контроллерами",
+          "intro": "Инструкции используют стандартную раскладку Quest / Touch. Для других контроллеров и раскладок ориентируйтесь на названия действий SteamVR.",
+          "steps": [
+            "Grip — боковая кнопка хвата. Удерживайте для оружия, поддержки второй рукой, снаряжения и взаимодействий.",
+            "Trigger — курок под указательным пальцем. Он стреляет, а свободной рукой позволяет брать магазины, рукоятки и боеприпасы.",
+            "Правый B / левый Y управляет защёлкой или механизмом оружия. Действие зависит от модели; смотрите её описание.",
+            "Правый A переключает отображение боеприпасов оружия. Левый аналог можно назначить в SteamVR; левый X по умолчанию отвечает за паузу и центрирование.",
+            "Обычно нужно новое нажатие возле цели. После паузы, загрузки контрольной точки или восстановления отслеживания сначала отпустите кнопки."
+          ]
+        },
+        "ja": {
+          "title": "コントローラーの操作",
+          "intro": "標準の Quest／Touch 割り当てを使用した説明です。他の機器や独自設定では SteamVR のアクション名を確認してください。",
+          "steps": [
+            "Grip は側面の握るボタンです。押し続けると銃の保持・支持、装備の保持、周囲の操作ができます。",
+            "Trigger は人差し指のトリガーです。銃を持つ手では射撃し、空いた手ではマガジン、ハンドル、弾薬などをつまんで操作します。",
+            "右 B／左 Y は武器の解放機構などを操作します。作用は武器ごとに異なるので各項目を確認してください。",
+            "右 A で保持武器の弾薬表示を切り替えます。左手用の同等アクションは SteamVR で設定できます。標準の左 X はポーズとリセンターです。",
+            "多くの取得操作では対象付近で新たな押下が必要です。ポーズ、チェックポイント読込、追跡復帰後はボタンを離してから試してください。"
+          ]
+        },
+        "ko": {
+          "title": "컨트롤러 알아보기",
+          "intro": "기본 Quest / Touch 버튼 배치를 기준으로 합니다. 다른 컨트롤러나 사용자 지정 배치는 SteamVR의 동작 이름을 따르세요.",
+          "steps": [
+            "Grip은 측면 그립 버튼입니다. 길게 눌러 총을 들거나 보조하고 장비를 잡거나 환경 오브젝트를 사용합니다.",
+            "Trigger는 검지 방아쇠입니다. 든 총을 발사하며 빈손으로 탄창, 손잡이 또는 탄약 위치에서 부품을 잡아 조작합니다.",
+            "오른쪽 B / 왼쪽 Y는 무기 해제 장치나 기구를 작동합니다. 무기에 따라 다르므로 해당 항목을 확인하세요.",
+            "오른쪽 A로 든 무기의 탄약 표시를 전환합니다. 왼손의 같은 동작은 SteamVR에서 지정할 수 있으며 기본 왼쪽 X는 일시 정지와 시점 재정렬입니다.",
+            "대부분의 잡기 동작은 대상 근처에서 새로 눌러야 합니다. 일시 정지, 체크포인트 로드 또는 추적 복구 후 버튼을 놓고 다시 시도하세요."
+          ]
+        }
+      },
+      "sources": [
+        "data/vr_input/oculus_touch.json",
+        "docs/vr-hand-interaction-runtime.md"
+      ]
+    },
+    {
+      "id": "move",
+      "category": "movement",
+      "text": {
+        "zh-CN": {
+          "title": "走动、冲刺与转向",
+          "intro": "左摇杆移动，右摇杆转向；行走方向以头显的水平方向为参考。",
+          "steps": [
+            "左摇杆前后左右控制移动。转头后，摇杆的前方也会跟随你看的水平方向。",
+            "按下左摇杆请求冲刺；能否冲刺仍取决于当前武器、姿态和剧情阶段。",
+            "右摇杆左右控制转向。在“VR 设置 → 游戏玩法”中可选择平滑转向或分段转向，并调整速度或角度。",
+            "乘车、攀爬或操作固定武器时，控制方式会变化，请查看对应剧情提示。"
+          ]
+        },
+        "en": {
+          "title": "Walking, sprinting and turning",
+          "intro": "The left stick moves and the right stick turns. Movement follows the headset’s horizontal heading.",
+          "steps": [
+            "Use the left stick to move forward, backward or sideways. Turning your head changes the horizontal direction treated as forward.",
+            "Click the left stick to request sprint. The current weapon, stance and mission can restrict it.",
+            "Move the right stick sideways to turn. In VR Settings → Gameplay, choose smooth or snap turning and adjust speed or angle.",
+            "Driving, climbing and fixed weapons use different controls; see their story tips."
+          ]
+        },
+        "zh-TW": {
+          "title": "走動、沖刺與轉向",
+          "intro": "左搖桿移動，右搖桿轉向；行走方向以頭顯的水平方向為參考。",
+          "steps": [
+            "左搖桿前后左右控制移動。轉頭后，搖桿的前方也會跟隨你看的水平方向。",
+            "按下左搖桿請求沖刺；能否沖刺仍取決于當前武器、姿態和劇情階段。",
+            "右搖桿左右控制轉向。在“VR 設置 → 游戲玩法”中可選擇平滑轉向或分段轉向，并調整速度或角度。",
+            "乘車、攀爬或操作固定武器時，控制方式會變化，請查看對應劇情提示。"
+          ]
+        },
+        "fr": {
+          "title": "Marche, sprint et rotation",
+          "intro": "Le stick gauche déplace, le droit tourne. Le déplacement suit l’orientation horizontale du casque.",
+          "steps": [
+            "Déplacez le stick gauche vers l’avant, l’arrière ou les côtés. Tourner la tête change la direction horizontale considérée comme l’avant.",
+            "Cliquez sur le stick gauche pour sprinter. L’arme, la posture et la mission peuvent l’interdire.",
+            "Déplacez le stick droit latéralement pour tourner. Dans Paramètres VR → Jouabilité, choisissez rotation continue ou par crans et réglez vitesse ou angle.",
+            "Conduite, escalade et armes fixes ont des commandes différentes ; consultez les conseils de scénario."
+          ]
+        },
+        "de": {
+          "title": "Gehen, Sprinten und Drehen",
+          "intro": "Linker Stick bewegt, rechter dreht. Die Bewegung folgt der horizontalen Headset-Richtung.",
+          "steps": [
+            "Mit links vorwärts, rückwärts oder seitwärts gehen. Kopfdrehungen ändern die als vorwärts geltende horizontale Richtung.",
+            "Linken Stick zum Sprinten einklicken. Waffe, Haltung oder Mission können Sprinten einschränken.",
+            "Rechten Stick seitlich zum Drehen bewegen. Unter VR-Einstellungen → Gameplay Drehart und Geschwindigkeit oder Winkel einstellen.",
+            "Fahren, Klettern und stationäre Waffen haben eigene Steuerungen; siehe Story-Tipps."
+          ]
+        },
+        "es": {
+          "title": "Caminar, esprintar y girar",
+          "intro": "El stick izquierdo mueve y el derecho gira. El movimiento sigue la orientación horizontal del visor.",
+          "steps": [
+            "Usa el stick izquierdo para avanzar, retroceder o desplazarte lateralmente. Girar la cabeza cambia qué dirección horizontal se considera delante.",
+            "Pulsa el stick izquierdo para esprintar. El arma, la postura o la misión pueden impedirlo.",
+            "Mueve el stick derecho de lado para girar. En Ajustes de RV → Jugabilidad elige giro suave o por pasos y ajusta velocidad o ángulo.",
+            "Conducir, escalar y usar armas fijas requiere otros controles; consulta los consejos de historia."
+          ]
+        },
+        "ru": {
+          "title": "Ходьба, спринт и повороты",
+          "intro": "Левый стик перемещает, правый поворачивает. Движение следует горизонтальному направлению шлема.",
+          "steps": [
+            "Двигайтесь левым стиком вперёд, назад и в стороны. Поворот головы меняет горизонтальное направление «вперёд».",
+            "Нажмите левый стик для спринта. Оружие, стойка и миссия могут его ограничивать.",
+            "Отклоняйте правый стик в стороны для поворота. В «Настройки VR → Игровой процесс» выберите плавный или ступенчатый поворот, скорость или угол.",
+            "Транспорт, лазание и стационарное оружие управляются иначе; смотрите сюжетные подсказки."
+          ]
+        },
+        "ja": {
+          "title": "歩行・ダッシュ・旋回",
+          "intro": "左スティックで移動、右で旋回します。移動方向はヘッドセットの水平方向に従います。",
+          "steps": [
+            "左スティックで前後左右に移動します。頭を回すと水平方向の「前」が変わります。",
+            "左スティックを押し込むとダッシュします。武器、姿勢、ミッションによって制限される場合があります。",
+            "右スティックの左右で旋回します。VR 設定 → ゲームプレイでスムーズ／スナップと速度・角度を調整できます。",
+            "運転、登攀、固定武器は操作が異なります。ストーリーの項目を確認してください。"
+          ]
+        },
+        "ko": {
+          "title": "걷기, 전력 질주 및 회전",
+          "intro": "왼쪽 스틱은 이동, 오른쪽은 회전입니다. 이동은 헤드셋의 수평 방향을 따릅니다.",
+          "steps": [
+            "왼쪽 스틱으로 앞뒤와 좌우로 이동합니다. 머리를 돌리면 정면으로 취급되는 수평 방향이 바뀝니다.",
+            "왼쪽 스틱을 눌러 전력 질주합니다. 무기, 자세 및 임무가 이를 제한할 수 있습니다.",
+            "오른쪽 스틱을 좌우로 기울여 회전합니다. VR 설정 → 게임플레이에서 회전 방식과 속도 또는 각도를 조정하세요.",
+            "운전, 등반 및 고정 무기는 조작이 다릅니다. 스토리 안내를 확인하세요."
+          ]
+        }
+      },
+      "sources": [
+        "docs/vr-controller-interaction.md",
+        "src/client/resources/main.html"
+      ]
+    },
+    {
+      "id": "stance",
+      "category": "movement",
+      "text": {
+        "en": {
+          "title": "Crouching, going prone and jumping",
+          "intro": "Crouch or lie down for real, or use the right stick's vertical axis.",
+          "steps": [
+            "Physical stance: lowering your head about 35 cm below your standing height crouches; about 85 cm goes prone. Rising back stands you up. The standing height is the highest head position since the last recenter, so recenter while standing.",
+            "Stick: push the right stick firmly down to crouch, then again to go prone; firm upward pushes step back toward standing. Return to centre between pushes.",
+            "Clicking while crouched or prone stands you up; click again once standing to jump.",
+            "If you play seated, turn physical stance off (console vr_physicalStance 0). Low ceilings, ladders and scripted scenes can restrict stance."
+          ]
+        },
+        "ko": {
+          "title": "앉기, 엎드리기, 점프",
+          "intro": "실제로 웅크리거나 엎드리면 자세가 바뀝니다. 오른쪽 스틱 위아래로도 바꿀 수 있습니다.",
+          "steps": [
+            "실제 자세: 서 있을 때보다 머리가 약 35cm 내려가면 앉고, 약 85cm 내려가면 엎드립니다. 다시 일어나면 섭니다. 서 있는 높이는 마지막 리센터 뒤 가장 높았던 머리 위치이니, 선 채로 리센터하세요.",
+            "스틱: 오른쪽 스틱을 아래로 확실히 밀면 앉고, 한 번 더 밀면 엎드립니다. 위로 밀면 한 단계씩 일어납니다. 밀 때마다 스틱을 가운데로 돌려놓으세요.",
+            "앉거나 엎드린 상태에서 스틱을 누르면 일어납니다. 선 뒤에 다시 누르면 점프합니다.",
+            "앉아서 플레이한다면 콘솔에서 vr_physicalStance 0으로 실제 자세 인식을 끄세요. 낮은 천장, 사다리, 일부 장면에서는 자세가 제한됩니다."
+          ]
+        }
+      },
+      "sources": [
+        "docs/vr-stance-controls.md",
+        "src/client/component/vr/gameplay/controller_stance.hpp"
+      ]
+    },
+    {
+      "id": "menu",
+      "category": "movement",
+      "text": {
+        "zh-CN": {
+          "title": "暂停、菜单与重定位",
+          "intro": "默认左手 X 短按暂停或返回，长按约一秒重定位。",
+          "steps": [
+            "短按并松开 X 打开暂停菜单，或返回上一层。长按 X 约一秒重新设置当前头显朝向和菜单位置。",
+            "按住 X 3 秒进入身高测量等待状态，然后站直、双臂向两侧伸直（T 字姿势）并同时扣下两只扳机。肩膀和手臂长度也会一并调整。",
+            "菜单默认使用右手射线：指向选项，再扣 Trigger 点击。用另一只手的新 Trigger 按下可切换指针手，先松开后再点击。",
+            "也可以用左摇杆选择菜单项，再用指针手 Trigger 或确认键确认，用 B/Y 返回。",
+            "如果按键没有反应，先松开再按。自定义 SteamVR 绑定可能需要重新指定“暂停 / 返回”和“重定位”动作。"
+          ]
+        },
+        "en": {
+          "title": "Pause, menus and recenter",
+          "intro": "Default left X pauses or goes Back on a short press, and recentres after a one-second hold.",
+          "steps": [
+            "Tap and release X to pause or go back one menu level. Hold X for about one second to recenter the headset heading and menu anchor.",
+            "Hold X for 3 seconds to open height measurement. Follow the T-pose silhouette and hold both triggers for 2 seconds until the gauge fills. Height, shoulders and arm length are saved together.",
+            "Menus start with the right controller ray: point and press Trigger to click. A fresh Trigger press on the other hand transfers the pointer; release it before clicking.",
+            "You can also use the left stick to select, then the pointer hand’s Trigger or Confirm button to confirm, and B/Y to go Back.",
+            "If a press is ignored, release and press again. Existing custom SteamVR bindings may need the Pause / Back and Recenter actions assigned."
+          ]
+        },
+        "zh-TW": {
+          "title": "暫停、菜單與重定位",
+          "intro": "默認左手 X 短按暫停或返回，長按約一秒重定位。",
+          "steps": [
+            "短按并松開 X 打開暫停菜單，或返回上一層。長按 X 約一秒重新設置當前頭顯朝向和菜單位置。",
+            "按住 X 3 秒進入身高測量等待狀態，然後站直、雙臂向兩側伸直（T 字姿勢）並同時扣下兩隻扳機。肩膀和手臂長度也會一併調整。",
+            "菜單默認使用右手射線：指向選項，再扣 Trigger 點擊。用另一只手的新 Trigger 按下可切換指針手，先松開后再點擊。",
+            "也可以用左搖桿選擇菜單項，再用指針手 Trigger 或確認鍵確認，用 B/Y 返回。",
+            "如果按鍵沒有反應，先松開再按。自定義 SteamVR 綁定可能需要重新指定“暫停 / 返回”和“重定位”動作。"
+          ]
+        },
+        "fr": {
+          "title": "Pause, menus et recentrage",
+          "intro": "X gauche : appui bref pour pause/retour ; maintien d’une seconde pour recentrer.",
+          "steps": [
+            "Pressez et relâchez X pour pause ou retour d’un niveau. Maintenez environ une seconde pour recentrer la direction du casque et l’ancrage du menu.",
+            "Maintenez X 3 secondes pour mesurer votre taille : tenez-vous droit, bras tendus sur les côtés (en T), puis pressez les deux gâchettes. Les épaules et la longueur des bras sont aussi ajustées.",
+            "Le pointeur commence à droite : visez et cliquez avec Trigger. Une nouvelle pression de l’autre main transfère le pointeur ; relâchez avant de cliquer.",
+            "Vous pouvez aussi sélectionner au stick gauche, confirmer avec Trigger de la main du pointeur ou Confirmer, et revenir avec B/Y.",
+            "Si rien ne se passe, relâchez puis pressez de nouveau. Les anciennes configurations SteamVR peuvent nécessiter l’ajout de Pause / Retour et Recentrer."
+          ]
+        },
+        "de": {
+          "title": "Pause, Menüs und Zentrieren",
+          "intro": "X links: kurz für Pause/Zurück, eine Sekunde halten zum Zentrieren.",
+          "steps": [
+            "X kurz drücken und lösen für Pause oder eine Menüebene zurück. Etwa eine Sekunde halten zentriert Headset-Richtung und Menüanker.",
+            "Halte X 3 Sekunden, um deine Größe zu messen: dann aufrecht mit seitlich ausgestreckten Armen (T-Pose) stehen und beide Trigger ziehen. Schultern und Armlänge werden ebenfalls angepasst.",
+            "Der Menüzeiger startet rechts: zeigen und mit Trigger klicken. Neuer Triggerdruck der anderen Hand übernimmt den Zeiger; vor dem Klick wieder lösen.",
+            "Alternativ links auswählen, mit Trigger der Zeigerhand oder Bestätigen bestätigen und mit B/Y zurückgehen.",
+            "Bei ignoriertem Druck loslassen und erneut drücken. In älteren SteamVR-Belegungen müssen Pause/Zurück und Zentrieren eventuell zugewiesen werden."
+          ]
+        },
+        "es": {
+          "title": "Pausa, menús y recentrado",
+          "intro": "X izquierdo: toque corto para pausa/atrás, mantener un segundo para recentrar.",
+          "steps": [
+            "Pulsa y suelta X para pausar o retroceder un nivel. Mantén un segundo para recentrar la orientación del visor y el anclaje del menú.",
+            "Mantén X 3 segundos para medir tu altura: luego ponte de pie con los brazos rectos a los lados (pose de T) y aprieta ambos gatillos. También se ajustan los hombros y la longitud del brazo.",
+            "El puntero empieza a la derecha: apunta y pulsa Trigger. Un nuevo Trigger de la otra mano transfiere el puntero; suelta antes de hacer clic.",
+            "También puedes seleccionar con el stick izquierdo, confirmar con Trigger de la mano del puntero o Confirmar, y volver con B/Y.",
+            "Si no responde, suelta y pulsa otra vez. Las asignaciones antiguas de SteamVR pueden necesitar Pausa / Atrás y Recentrar."
+          ]
+        },
+        "ru": {
+          "title": "Пауза, меню и центрирование",
+          "intro": "Левый X: коротко — пауза/назад, удержание секунду — центрирование.",
+          "steps": [
+            "Нажмите и отпустите X для паузы или возврата на уровень меню. Удерживайте около секунды для центрирования направления шлема и положения меню.",
+            "Удерживайте X 3 секунды, чтобы измерить рост: затем встаньте прямо, разведите руки в стороны (Т-поза) и нажмите оба курка. Плечи и длина рук тоже подстраиваются.",
+            "Указатель меню начинается справа: наведите и нажмите Trigger. Новое нажатие другой рукой передаёт указатель; отпустите перед щелчком.",
+            "Можно выбирать левым стиком, подтверждать Trigger руки с указателем или кнопкой подтверждения, возвращаться B/Y.",
+            "Если нажатие игнорируется, отпустите и повторите. В старых раскладках SteamVR может потребоваться назначить «Пауза / Назад» и «Центрирование»."
+          ]
+        },
+        "ja": {
+          "title": "ポーズ・メニュー・リセンター",
+          "intro": "標準の左 X は短押しでポーズ／戻る、1 秒長押しでリセンターです。",
+          "steps": [
+            "X を押して離すとポーズまたはメニューを一段戻します。約 1 秒保持するとヘッドセットの正面とメニュー位置を合わせます。",
+            "X を 3 秒押し続けると身長計測の待機状態になります。まっすぐ立って両腕を横に伸ばし（T ポーズ）、両手のトリガーを同時に引いてください。肩と腕の長さも合わせます。",
+            "メニューのポインターは右手から始まります。向けて Trigger でクリック。反対の手で新たに Trigger を押すと移り、一度離してからクリックできます。",
+            "左スティックで選択し、ポインター側の Trigger または決定ボタンで確定、B／Y で戻る操作もできます。",
+            "反応しない場合は離して再度押してください。以前の独自 SteamVR 設定では Pause／Back と Recenter の割り当てが必要な場合があります。"
+          ]
+        },
+        "ko": {
+          "title": "일시 정지, 메뉴 및 시점 재정렬",
+          "intro": "기본 왼쪽 X는 짧게 눌러 일시 정지/뒤로, 1초간 길게 눌러 시점 재정렬입니다.",
+          "steps": [
+            "X를 눌렀다 놓으면 일시 정지하거나 메뉴를 한 단계 돌아갑니다. 약 1초 유지하면 헤드셋 방향과 메뉴 위치가 재정렬됩니다.",
+            "X를 3초 동안 누르면 키 측정 화면이 열립니다. 실루엣처럼 T자 자세로 서서 양손 트리거를 게이지가 찰 때까지 2초간 누르면 키·어깨·팔 길이를 함께 저장합니다.",
+            "메뉴 포인터는 오른손에서 시작합니다. 가리킨 뒤 Trigger로 클릭합니다. 다른 손에서 Trigger를 새로 누르면 포인터가 이동하므로 놓은 뒤 클릭하세요.",
+            "왼쪽 스틱으로 선택하고 포인터 손의 Trigger나 확인 버튼으로 확정하며 B/Y로 돌아갈 수도 있습니다.",
+            "입력이 무시되면 놓았다 다시 누르세요. 기존 사용자 지정 SteamVR 배치에는 Pause / Back과 Recenter 지정이 필요할 수 있습니다."
+          ]
+        }
+      },
+      "sources": [
+        "data/vr_input/oculus_touch.json",
+        "docs/vr-native-menus.md"
+      ]
+    },
+    {
+      "id": "world-use",
+      "category": "world",
+      "text": {
+        "zh-CN": {
+          "title": "指向、拾取与使用",
+          "intro": "用空闲手指向物品或接近它，看到提示后按住 Grip。",
+          "steps": [
+            "先让手空出来：松开辅助握枪，或把手里的物品收好。持枪或正在捏住部件的手不能同时使用世界物品。",
+            "指向可用物品，或者直接靠近其可见表面。默认可交互距离约为 2.2 米，手和头都需要在有效范围内。",
+            "根据提示按住对应手 Grip。枪械会进入发起拾取的那只手；门、装置和任务物品会执行原任务的使用动作。",
+            "需要持续使用的物品要保持 Grip，直到进度完成。隔墙、距离过远或任务尚未开放时不会强行使用。"
+          ]
+        },
+        "en": {
+          "title": "Pointing, picking up and using",
+          "intro": "Point at or approach an object with a free hand, then hold Grip when its prompt appears.",
+          "steps": [
+            "Free the hand first: release a support grip or stow its item. A hand holding a gun or manipulating a part cannot also use a world object.",
+            "Aim at the object or approach its visible surface. Default interaction reach is about 2.2 metres; both the hand and head must be in range.",
+            "Hold the prompted hand’s Grip. Guns go into the picking hand; doors, devices and mission props run their normal use action.",
+            "Keep Grip down for actions with a hold duration until they finish. Walls, distance and mission restrictions still apply."
+          ]
+        },
+        "zh-TW": {
+          "title": "指向、拾取與使用",
+          "intro": "用空閑手指向物品或接近它，看到提示后按住 Grip。",
+          "steps": [
+            "先讓手空出來：松開輔助握槍，或把手里的物品收好。持槍或正在捏住部件的手不能同時使用世界物品。",
+            "指向可用物品，或者直接靠近其可見表面。默認可交互距離約為 2.2 米，手和頭都需要在有效范圍內。",
+            "根據提示按住對應手 Grip。槍械會進入發起拾取的那只手；門、裝置和任務物品會執行原任務的使用動作。",
+            "需要持續使用的物品要保持 Grip，直到進度完成。隔墻、距離過遠或任務尚未開放時不會強行使用。"
+          ]
+        },
+        "fr": {
+          "title": "Viser, ramasser et utiliser",
+          "intro": "Visez ou approchez l’objet d’une main libre, puis maintenez Grip quand l’indication apparaît.",
+          "steps": [
+            "Libérez d’abord la main : lâchez l’appui ou rangez l’objet. Une main occupée par une arme ou une pièce ne peut pas interagir en même temps.",
+            "Visez la surface visible ou approchez-la. La portée par défaut est d’environ 2,2 m ; main et tête doivent toutes deux être à portée.",
+            "Maintenez Grip de la main indiquée. Les armes vont dans cette main ; portes, appareils et objets de mission effectuent leur action normale.",
+            "Pour une action chronométrée, maintenez Grip jusqu’à la fin. Murs, distance et règles de mission restent applicables."
+          ]
+        },
+        "de": {
+          "title": "Zeigen, Aufheben und Benutzen",
+          "intro": "Mit freier Hand auf ein Objekt zeigen oder herangehen; bei Hinweis Grip halten.",
+          "steps": [
+            "Hand zuerst freimachen: Stützgriff lösen oder Gegenstand verstauen. Waffen- oder Teilebedienung verhindert gleichzeitiges Benutzen von Weltobjekten.",
+            "Auf sichtbare Oberfläche zeigen oder annähern. Standardreichweite etwa 2,2 m; Hand und Kopf müssen beide in Reichweite sein.",
+            "Grip der angezeigten Hand halten. Waffen landen in dieser Hand; Türen, Geräte und Missionsobjekte führen ihre normale Aktion aus.",
+            "Bei Halteaktionen Grip bis zum Abschluss drücken. Wände, Entfernung und Missionsregeln gelten weiterhin."
+          ]
+        },
+        "es": {
+          "title": "Señalar, recoger y usar",
+          "intro": "Apunta o acerca una mano libre al objeto y mantén Grip cuando aparezca la indicación.",
+          "steps": [
+            "Libera la mano soltando el apoyo o guardando el objeto. Una mano con arma o pieza no puede usar un objeto a la vez.",
+            "Apunta o acerca la mano a la superficie visible. El alcance predeterminado es unos 2,2 m; mano y cabeza deben estar dentro.",
+            "Mantén Grip de la mano indicada. Las armas van a esa mano; puertas, aparatos y objetos ejecutan su acción normal.",
+            "En acciones de mantener, conserva Grip hasta completarlas. Siguen vigentes paredes, distancia y restricciones de misión."
+          ]
+        },
+        "ru": {
+          "title": "Наведение, подбор и использование",
+          "intro": "Наведите свободную руку или приблизьте её к объекту; при появлении подсказки удерживайте Grip.",
+          "steps": [
+            "Сначала освободите руку: отпустите поддержку или уберите предмет. Рука с оружием или деталью не может одновременно использовать объект.",
+            "Наведитесь на видимую поверхность или приблизьтесь. Стандартная дальность около 2,2 м; и рука, и голова должны быть в пределах.",
+            "Удерживайте Grip указанной руки. Оружие попадает в неё; двери, устройства и сюжетные предметы выполняют обычное действие.",
+            "При действиях с удержанием держите Grip до завершения. Стены, расстояние и ограничения миссии сохраняются."
+          ]
+        },
+        "ja": {
+          "title": "向ける・拾う・使う",
+          "intro": "空いた手を対象へ向けるか近づけ、表示が出たら Grip を長押しします。",
+          "steps": [
+            "先に支持を離すか持ち物を収納して手を空けます。銃を持つ手や部品を操作中の手では同時に周囲の物を使えません。",
+            "見えている表面に向けるか近づけます。標準範囲は約 2.2 m で、手と頭の両方が範囲内にある必要があります。",
+            "表示された手の Grip を押し続けます。銃はその手に入り、扉や装置、任務の小道具は通常の使用処理を行います。",
+            "長押し時間のある操作は完了まで Grip を保持します。壁、距離、ミッションの制限は引き続き適用されます。"
+          ]
+        },
+        "ko": {
+          "title": "가리키기, 줍기 및 사용",
+          "intro": "빈손으로 대상을 가리키거나 접근한 뒤 안내가 나타나면 Grip을 길게 누릅니다.",
+          "steps": [
+            "먼저 보조 잡기를 풀거나 물건을 보관해 손을 비우세요. 총이나 부품을 잡은 손은 동시에 환경 오브젝트를 사용할 수 없습니다.",
+            "보이는 표면을 가리키거나 접근합니다. 기본 거리는 약 2.2m이며 손과 머리 모두 범위 안에 있어야 합니다.",
+            "표시된 손의 Grip을 길게 누릅니다. 총은 해당 손으로 들어오고 문, 장치 및 임무 소품은 기본 사용 동작을 실행합니다.",
+            "시간이 필요한 동작은 완료될 때까지 Grip을 유지하세요. 벽, 거리 및 임무 제한은 계속 적용됩니다."
+          ]
+        }
+      },
+      "sources": [
+        "docs/vr-world-interaction.md"
+      ]
+    },
+    {
+      "id": "resupply",
+      "category": "world",
+      "text": {
+        "zh-CN": {
+          "title": "弹药箱与补给",
+          "intro": "空闲手指向补给箱的箱体，按住 Grip 补充弹药。",
+          "steps": [
+            "靠近弹药箱，指向箱体或触及它的边缘，找到“补充弹药”提示。",
+            "保持提示手的 Grip，等待补给动作完成。补给是否可用、能补多少由当前任务决定。",
+            "补给增加可用弹药，不会替你装入手上的弹匣、合上供弹盖或完成手动上膛。"
+          ]
+        },
+        "en": {
+          "title": "Ammunition caches",
+          "intro": "Point a free hand at the cache body and hold Grip to resupply.",
+          "steps": [
+            "Approach the cache and aim at its body or touch an edge until the resupply prompt appears.",
+            "Hold Grip in the prompted hand until resupply finishes. The mission controls availability and the amount supplied.",
+            "Resupply does not replace a held magazine, close a feed cover or finish manual chambering for you."
+          ]
+        },
+        "zh-TW": {
+          "title": "彈藥箱與補給",
+          "intro": "空閑手指向補給箱的箱體，按住 Grip 補充彈藥。",
+          "steps": [
+            "靠近彈藥箱，指向箱體或觸及它的邊緣，找到“補充彈藥”提示。",
+            "保持提示手的 Grip，等待補給動作完成。補給是否可用、能補多少由當前任務決定。",
+            "補給增加可用彈藥，不會替你裝入手上的彈匣、合上供彈蓋或完成手動上膛。"
+          ]
+        },
+        "fr": {
+          "title": "Caches de munitions",
+          "intro": "Visez le corps de la caisse d’une main libre et maintenez Grip.",
+          "steps": [
+            "Approchez et visez la caisse, ou touchez son bord, jusqu’à voir l’indication de ravitaillement.",
+            "Maintenez Grip de la main indiquée jusqu’à la fin. La mission décide de la disponibilité et de la quantité.",
+            "Le ravitaillement ne remplace pas le chargeur tenu, ne ferme pas le couvercle et n’arme pas l’arme à votre place."
+          ]
+        },
+        "de": {
+          "title": "Munitionsdepots",
+          "intro": "Mit freier Hand auf den Kasten zeigen und Grip zum Auffüllen halten.",
+          "steps": [
+            "Herangehen und auf den Kasten zeigen oder eine Kante berühren, bis der Versorgungshinweis erscheint.",
+            "Grip der angezeigten Hand bis zum Ende halten. Mission bestimmt Verfügbarkeit und Menge.",
+            "Auffüllen wechselt kein gehaltenes Magazin, schließt keinen Deckel und lädt nicht manuell für dich durch."
+          ]
+        },
+        "es": {
+          "title": "Depósitos de munición",
+          "intro": "Apunta con una mano libre a la caja y mantén Grip para reabastecerte.",
+          "steps": [
+            "Acércate y apunta al cuerpo o toca un borde hasta que aparezca la indicación.",
+            "Mantén Grip de la mano indicada hasta terminar. La misión controla disponibilidad y cantidad.",
+            "Reabastecer no cambia el cargador, no cierra la tapa ni monta el arma por ti."
+          ]
+        },
+        "ru": {
+          "title": "Ящики боеприпасов",
+          "intro": "Наведите свободную руку на корпус ящика и удерживайте Grip для пополнения.",
+          "steps": [
+            "Подойдите и наведитесь на корпус либо коснитесь края до появления подсказки.",
+            "Держите Grip указанной руки до конца. Доступность и количество определяет миссия.",
+            "Пополнение не меняет удерживаемый магазин, не закрывает крышку и не досылает патрон за вас."
+          ]
+        },
+        "ja": {
+          "title": "弾薬補給箱",
+          "intro": "空いた手を補給箱本体に向け、Grip を長押しして補給します。",
+          "steps": [
+            "近づいて本体に向けるか端に触れ、補給表示を出します。",
+            "表示された手の Grip を完了まで保持します。利用可否と補充量はミッション側で決まります。",
+            "補給は保持中のマガジン交換、給弾カバー閉鎖、手動装填操作を代行しません。"
+          ]
+        },
+        "ko": {
+          "title": "탄약 보급함",
+          "intro": "빈손으로 보급함 본체를 가리키고 Grip을 길게 눌러 보충합니다.",
+          "steps": [
+            "다가가 본체를 가리키거나 가장자리에 닿아 보충 안내를 표시합니다.",
+            "표시된 손의 Grip을 끝날 때까지 누르세요. 사용 가능 여부와 보충량은 임무가 결정합니다.",
+            "보급은 든 탄창을 교체하거나 급탄 덮개를 닫거나 약실 장전을 대신하지 않습니다."
+          ]
+        }
+      },
+      "related": [
+        "reload"
+      ],
+      "sources": [
+        "docs/vr-world-interaction.md"
+      ]
+    },
+    {
+      "id": "world-trouble",
+      "category": "world",
+      "text": {
+        "zh-CN": {
+          "title": "物品没有响应时",
+          "intro": "先确认手部占用、距离和提示，再重新按下。",
+          "steps": [
+            "松开辅助握枪或部件操作，让准备交互的手空出来。",
+            "靠近物品并直接指向可见部分，避开墙壁、地板或其他遮挡。",
+            "先松开 Grip，再在提示出现后重新按住。只有看得到模型不代表任务已允许使用。",
+            "读档、暂停或追踪恢复后，先让按键和摇杆回到中立，再重新尝试。"
+          ]
+        },
+        "en": {
+          "title": "When an object does not respond",
+          "intro": "Check your hand, reach and prompt before pressing again.",
+          "steps": [
+            "Release the support grip or mechanical part so the interacting hand is free.",
+            "Move closer and aim directly at a visible part, avoiding walls, floors and other obstruction.",
+            "Release Grip, then press again after the prompt appears. Seeing the model does not mean the mission has enabled its use.",
+            "After loading, pausing or regaining tracking, neutralise buttons and sticks before trying again."
+          ]
+        },
+        "zh-TW": {
+          "title": "物品沒有響應時",
+          "intro": "先確認手部占用、距離和提示，再重新按下。",
+          "steps": [
+            "松開輔助握槍或部件操作，讓準備交互的手空出來。",
+            "靠近物品并直接指向可見部分，避開墻壁、地板或其他遮擋。",
+            "先松開 Grip，再在提示出現后重新按住。只有看得到模型不代表任務已允許使用。",
+            "讀檔、暫停或追蹤恢復后，先讓按鍵和搖桿回到中立，再重新嘗試。"
+          ]
+        },
+        "fr": {
+          "title": "Si un objet ne répond pas",
+          "intro": "Vérifiez main libre, portée et indication avant de réessayer.",
+          "steps": [
+            "Lâchez l’appui ou la pièce manipulée pour libérer la main.",
+            "Rapprochez-vous et visez une partie visible, sans mur, sol ou obstacle devant.",
+            "Relâchez Grip puis pressez après l’apparition de l’indication. Un modèle visible n’est pas forcément utilisable dans la mission.",
+            "Après chargement, pause ou retour du suivi, relâchez boutons et sticks avant de réessayer."
+          ]
+        },
+        "de": {
+          "title": "Wenn ein Objekt nicht reagiert",
+          "intro": "Vor erneutem Drücken Hand, Reichweite und Hinweis prüfen.",
+          "steps": [
+            "Stützgriff oder mechanisches Teil lösen, damit die Hand frei ist.",
+            "Nähern und direkt auf einen sichtbaren Teil zeigen, ohne Wand, Boden oder anderes Hindernis dazwischen.",
+            "Grip lösen und nach Erscheinen des Hinweises neu drücken. Sichtbares Modell bedeutet nicht freigegebene Missionsbenutzung.",
+            "Nach Laden, Pause oder Tracking-Rückkehr Tasten und Sticks neutral stellen."
+          ]
+        },
+        "es": {
+          "title": "Si un objeto no responde",
+          "intro": "Comprueba mano, alcance e indicación antes de repetir.",
+          "steps": [
+            "Suelta el apoyo o la pieza para liberar la mano.",
+            "Acércate y apunta a una parte visible evitando paredes, suelo y otros obstáculos.",
+            "Suelta Grip y pulsa al aparecer la indicación. Ver el modelo no garantiza que la misión permita usarlo.",
+            "Tras cargar, pausar o recuperar seguimiento, neutraliza botones y sticks antes de repetir."
+          ]
+        },
+        "ru": {
+          "title": "Если объект не реагирует",
+          "intro": "Перед повтором проверьте руку, расстояние и подсказку.",
+          "steps": [
+            "Отпустите поддержку или механическую деталь, чтобы освободить руку.",
+            "Подойдите ближе и наведитесь на видимую часть без стен, пола и других преград.",
+            "Отпустите Grip и нажмите после появления подсказки. Видимая модель не означает, что миссия разрешила использование.",
+            "После загрузки, паузы или восстановления отслеживания отпустите кнопки и верните стики в центр."
+          ]
+        },
+        "ja": {
+          "title": "物が反応しないとき",
+          "intro": "手の状態、距離、表示を確認してから押し直してください。",
+          "steps": [
+            "支持や機械部品を離し、操作する手を空けます。",
+            "近づいて見える部分へ直接向け、壁や床などの障害物を避けます。",
+            "Grip を離し、表示が出てから押し直します。モデルが見えていても、ミッションで使用が許可されているとは限りません。",
+            "読込、ポーズ、追跡復帰後はボタンとスティックを中立にしてから再試行します。"
+          ]
+        },
+        "ko": {
+          "title": "오브젝트가 반응하지 않을 때",
+          "intro": "다시 누르기 전에 손, 거리 및 안내를 확인하세요.",
+          "steps": [
+            "보조 잡기나 기계 부품을 놓아 손을 비우세요.",
+            "가까이 가서 벽, 바닥 및 장애물을 피해 보이는 부분을 직접 가리키세요.",
+            "Grip을 놓고 안내가 나타나면 다시 누르세요. 모델이 보여도 임무에서 사용을 허용한 것은 아닙니다.",
+            "로드, 일시 정지 또는 추적 복구 후 버튼과 스틱을 중립으로 두고 다시 시도하세요."
+          ]
+        }
+      },
+      "sources": [
+        "docs/vr-world-interaction.md",
+        "docs/vr-hand-interaction-runtime.md"
+      ]
+    },
+    {
+      "id": "carry",
+      "category": "equipment",
+      "text": {
+        "zh-CN": {
+          "title": "拿枪、收枪与换手",
+          "intro": "Grip 维持握持；松手时的位置决定收纳、交换或丢下。",
+          "steps": [
+            "用 Grip 拿枪，另一只手靠近辅助握位后按住 Grip，可双手持枪。",
+            "在兼容的空装备位内松开 Grip 收纳；已有枪的兼容位置会交换。交换后先重新握住，才能再次松手操作。",
+            "两侧腰位接受手枪、部分紧凑冲锋枪和 Ranger。背部普通装备位可放一把枪，背部枪可能不显示模型，但仍可取出。",
+            "在装备位之外松开最后一只持枪手，会请求把枪丢到世界中。空间被遮挡或装备位不兼容时可能仍保持在手上，重新握住并松开再试。",
+            "步枪只剩前手握持时可以携带，但要重新抓住控制握把才能射击；手枪可把控制交给仍握着它的另一只手。"
+          ]
+        },
+        "en": {
+          "title": "Holding, stowing and changing hands",
+          "intro": "Grip maintains holding. Where you release determines stowing, swapping or dropping.",
+          "steps": [
+            "Hold a gun with Grip. Bring the other hand to its support position and hold Grip for two-handed aiming.",
+            "Release inside an empty compatible body slot to stow. An occupied compatible slot swaps guns; regrip before releasing the exchanged gun again.",
+            "Waist slots accept pistols, selected compact SMGs and Ranger. The ordinary back slot holds one gun; its model may be hidden while it remains drawable.",
+            "Releasing the last holding hand outside a slot requests a world drop. Obstruction or an incompatible slot can retain the gun; regrip and release to retry.",
+            "A rifle held only by its fore-end can be carried but needs its control grip reacquired to fire. A pistol can transfer control to its remaining holding hand."
+          ]
+        },
+        "zh-TW": {
+          "title": "拿槍、收槍與換手",
+          "intro": "Grip 維持握持；松手時的位置決定收納、交換或丟下。",
+          "steps": [
+            "用 Grip 拿槍，另一只手靠近輔助握位后按住 Grip，可雙手持槍。",
+            "在兼容的空裝備位內松開 Grip 收納；已有槍的兼容位置會交換。交換后先重新握住，才能再次松手操作。",
+            "兩側腰位接受手槍、部分緊湊沖鋒槍和 Ranger。背部普通裝備位可放一把槍，背部槍可能不顯示模型，但仍可取出。",
+            "在裝備位之外松開最后一只持槍手，會請求把槍丟到世界中。空間被遮擋或裝備位不兼容時可能仍保持在手上，重新握住并松開再試。",
+            "步槍只剩前手握持時可以攜帶，但要重新抓住控制握把才能射擊；手槍可把控制交給仍握著它的另一只手。"
+          ]
+        },
+        "fr": {
+          "title": "Tenir, ranger et changer de main",
+          "intro": "Grip maintient la prise. L’endroit où vous relâchez détermine rangement, échange ou abandon.",
+          "steps": [
+            "Tenez l’arme avec Grip. Placez l’autre main au point d’appui et maintenez Grip pour viser à deux mains.",
+            "Relâchez dans un emplacement vide compatible pour ranger. S’il est occupé, les armes s’échangent ; reprenez Grip avant de relâcher l’arme échangée.",
+            "La taille accepte pistolets, certains petits PM et Ranger. Le dos ordinaire porte une arme ; son modèle peut être masqué tout en restant accessible.",
+            "Lâcher la dernière main hors d’un emplacement demande de jeter l’arme. Un obstacle ou un emplacement incompatible peut la retenir ; reprenez et relâchez pour réessayer.",
+            "Un fusil tenu seulement par l’avant peut être transporté, mais il faut reprendre la poignée de tir pour tirer. Un pistolet peut transférer le contrôle à la main restante."
+          ]
+        },
+        "de": {
+          "title": "Halten, Verstauen und Handwechsel",
+          "intro": "Grip hält die Waffe. Der Ort des Loslassens bestimmt Verstauen, Tauschen oder Fallenlassen.",
+          "steps": [
+            "Waffe mit Grip halten. Andere Hand an den Stützpunkt führen und Grip für beidhändiges Zielen halten.",
+            "In einem freien passenden Körperplatz loslassen zum Verstauen. Belegter Platz tauscht Waffen; vor erneutem Loslassen die getauschte Waffe neu greifen.",
+            "Hüftplätze nehmen Pistolen, ausgewählte kompakte MPs und Ranger auf. Am normalen Rückenplatz liegt eine Waffe; sie kann unsichtbar, aber weiterhin ziehbar sein.",
+            "Letzte Hand außerhalb eines Platzes lösen lässt die Waffe fallen. Hindernisse oder ungeeignete Plätze können sie festhalten; neu greifen und lösen.",
+            "Ein Gewehr nur am Vorderschaft lässt sich tragen, aber erst nach erneutem Griff am Abzug feuern. Eine Pistole kann die Kontrolle an die verbleibende Hand übertragen."
+          ]
+        },
+        "es": {
+          "title": "Sujetar, guardar y cambiar de mano",
+          "intro": "Grip mantiene el agarre. Dónde lo sueltes determina guardar, intercambiar o tirar.",
+          "steps": [
+            "Sujeta el arma con Grip. Acerca la otra mano al apoyo y mantén Grip para apuntar a dos manos.",
+            "Suelta en un espacio corporal vacío compatible para guardar. Si está ocupado, intercambia armas; vuelve a agarrar antes de soltar la intercambiada.",
+            "La cintura admite pistolas, algunos subfusiles compactos y Ranger. La espalda normal guarda un arma; puede ocultarse el modelo y seguir disponible.",
+            "Soltar la última mano fuera de un espacio intenta tirar el arma. Un obstáculo o espacio incompatible puede retenerla; agarra y suelta de nuevo.",
+            "Un fusil sujeto solo por el guardamanos se puede llevar, pero necesita recuperar la empuñadura para disparar. Una pistola puede pasar el control a la mano restante."
+          ]
+        },
+        "ru": {
+          "title": "Удержание, уборка и смена рук",
+          "intro": "Grip удерживает предмет. Место отпускания определяет уборку, обмен или бросок.",
+          "steps": [
+            "Держите оружие Grip. Подведите другую руку к опоре и зажмите Grip для двуручного прицеливания.",
+            "Отпустите в пустом подходящем слоте для уборки. Занятый слот меняет оружие местами; перехватите Grip перед новым отпусканием.",
+            "Пояс принимает пистолеты, некоторые компактные ПП и Ranger. Обычный слот спины хранит одно оружие; модель может быть скрыта, но оружие доступно.",
+            "Отпускание последней руки вне слота запрашивает сброс. Преграда или несовместимый слот могут удержать оружие; снова схватите и отпустите.",
+            "Винтовку можно нести за цевьё, но для стрельбы нужно вернуть управляющий хват. Пистолет может передать управление оставшейся руке."
+          ]
+        },
+        "ja": {
+          "title": "保持・収納・持ち替え",
+          "intro": "Grip で保持します。離す位置によって収納、交換、落下が決まります。",
+          "steps": [
+            "Grip で銃を保持し、反対の手を支持位置へ伸ばして Grip を押すと両手で構えます。",
+            "対応する空きスロットで離すと収納します。埋まっている対応スロットでは銃を交換します。交換した銃を再び離す前に握り直してください。",
+            "腰にはピストル、一部の小型 SMG、Ranger を収納できます。通常の背中スロットは銃 1 丁です。モデルが非表示でも取り出せます。",
+            "最後の手をスロット外で離すと落とそうとします。障害物や非対応スロットでは保持される場合があるため、握り直して再度離してください。",
+            "ライフルは前部だけでも運べますが、射撃には操作グリップを握り直す必要があります。ピストルは残った手へ操作権を移せます。"
+          ]
+        },
+        "ko": {
+          "title": "들기, 보관 및 손 바꾸기",
+          "intro": "Grip으로 잡기를 유지합니다. 놓는 위치에 따라 보관, 교환 또는 떨어뜨리기가 결정됩니다.",
+          "steps": [
+            "Grip으로 총을 듭니다. 다른 손을 보조 위치에 대고 Grip을 눌러 양손으로 조준합니다.",
+            "호환되는 빈 신체 슬롯에서 놓으면 보관합니다. 차 있으면 무기가 교환되며 교환된 총을 다시 놓기 전에 다시 잡아야 합니다.",
+            "허리에는 권총, 일부 소형 기관단총 및 Ranger를 보관합니다. 일반 등 슬롯은 총 한 정이며 모델이 숨겨져도 꺼낼 수 있습니다.",
+            "슬롯 밖에서 마지막 손을 놓으면 총을 떨어뜨립니다. 장애물이나 비호환 슬롯으로 총이 남으면 다시 잡고 놓아 재시도하세요.",
+            "소총은 앞부분만 잡아 운반할 수 있지만 발사하려면 조작 그립을 다시 잡아야 합니다. 권총은 남은 손으로 조작을 넘길 수 있습니다."
+          ]
+        }
+      },
+      "related": [
+        "reload"
+      ],
+      "sources": [
+        "docs/vr-weapon-carry.md"
+      ]
+    },
+    {
+      "id": "reload",
+      "category": "equipment",
+      "text": {
+        "zh-CN": {
+          "title": "通用实体换弹",
+          "intro": "Grip 拿枪，Trigger 操作弹匣和机柄。各枪械的机构不同，请再查看对应枪械条目。",
+          "steps": [
+            "先让操作手空出来。用 Trigger 在腰侧弹药位取弹匣、单发弹药或弹箱；需要持续拿着的物品要保持 Trigger。",
+            "旧弹匣的拆卸方式可能是 B/Y 按键、Trigger 捏住后拉出，或用备用弹匣击打卡笋。B/Y 不适用于所有枪械，也并非所有枪械能够直接拔取弹匣。这些都是有意为之而非 Bug。具体操作详见枪械操作。",
+            "对齐弹匣顶部与弹匣井，或者把单发弹药送入正确的装填口。插入后松开操作手，才方便继续上膛。",
+            "换好弹药不总是可以立即发射。检查空仓挂机、机柄、泵动护木、折开枪管或供弹盖是否完成闭合和上膛。",
+            "半途拉动不会自动补完。完整拉动有弹的枪机，可能退出一发尚未发射的子弹。"
+          ]
+        },
+        "en": {
+          "title": "Physical reload basics",
+          "intro": "Grip holds the gun; Trigger manipulates magazines and handles. Check the weapon entry for its mechanism.",
+          "steps": [
+            "Free the operating hand. Use Trigger at a waist ammunition area to draw a magazine, individual round or ammunition box; keep Trigger held for items that remain in hand.",
+            "Removal can use B/Y, a Trigger pinch and pull, or a spare-magazine latch strike. B/Y does not work for every weapon, and not every weapon allows the magazine to be pulled out directly. These differences are intentional, not bugs. See Weapons for the specific controls.",
+            "Align the magazine top with the well, or guide the individual round into its proper loading port. Release the loading hand after seating to continue chambering.",
+            "New ammunition does not always make the gun ready. Check hold-open, charging handle, pump, break-action barrel and feed cover as applicable.",
+            "Partial strokes do not finish themselves. Fully cycling a loaded action can eject an unfired round."
+          ]
+        },
+        "zh-TW": {
+          "title": "通用實體換彈",
+          "intro": "Grip 拿槍，Trigger 操作彈匣和機柄。各槍械的機構不同，請再查看對應槍械條目。",
+          "steps": [
+            "先讓操作手空出來。用 Trigger 在腰側彈藥位取彈匣、單發彈藥或彈箱；需要持續拿著的物品要保持 Trigger。",
+            "舊彈匣的拆卸方式可能是 B/Y 按鍵、Trigger 捏住后拉出，或用備用彈匣擊打卡筍。B/Y 不適用于所有槍械，也并非所有槍械能夠直接拔取彈匣。這些都是有意為之而非 Bug。具體操作詳見槍械操作。",
+            "對齊彈匣頂部與彈匣井，或者把單發彈藥送入正確的裝填口。插入后松開操作手，才方便繼續上膛。",
+            "換好彈藥不總是可以立即發射。檢查空倉掛機、機柄、泵動護木、折開槍管或供彈蓋是否完成閉合和上膛。",
+            "半途拉動不會自動補完。完整拉動有彈的槍機，可能退出一發尚未發射的子彈。"
+          ]
+        },
+        "fr": {
+          "title": "Bases du rechargement physique",
+          "intro": "Grip tient l’arme ; Trigger manipule chargeurs et leviers. Consultez la fiche de l’arme.",
+          "steps": [
+            "Libérez la main. Avec Trigger à la taille, prenez chargeur, cartouche ou boîte ; maintenez Trigger pour garder l’objet en main.",
+            "Selon l’arme : B/Y, pincement et retrait avec Trigger, ou frappe du verrou avec un chargeur neuf. Toutes n’acceptent pas B/Y ni le retrait direct : ce sont des différences prévues. Consultez Armes.",
+            "Alignez le haut du chargeur avec le puits, ou la cartouche avec le bon orifice. Après insertion, libérez la main pour poursuivre l’armement.",
+            "Des munitions neuves ne suffisent pas toujours. Vérifiez culasse bloquée, levier, pompe, canon basculant ou couvercle selon l’arme.",
+            "Une course partielle ne se termine pas seule. Un cycle complet d’une arme chargée peut éjecter une cartouche intacte."
+          ]
+        },
+        "de": {
+          "title": "Physisches Nachladen: Grundlagen",
+          "intro": "Grip hält die Waffe; Trigger bedient Magazine und Hebel. Mechanik im Waffeneintrag nachlesen.",
+          "steps": [
+            "Bedienhand freimachen. An der Hüfte mit Trigger Magazin, Patrone oder Kasten nehmen; zum Halten Trigger gedrückt lassen.",
+            "Je nach Waffe B/Y, Herausziehen mit Trigger oder Magazinentriegelung per Ersatzmagazinschlag. Nicht jede Waffe erlaubt B/Y oder direktes Herausziehen. Das ist beabsichtigt; siehe Waffen.",
+            "Magazinoberseite am Schacht oder Patrone an der richtigen Öffnung ausrichten. Nach dem Einsetzen Ladehand lösen, um weiter durchzuladen.",
+            "Neue Munition macht die Waffe nicht immer bereit. Verschlussfang, Hebel, Pumpe, Kipplauf oder Deckel entsprechend prüfen.",
+            "Teilbewegungen werden nicht automatisch beendet. Vollständiges Durchladen kann eine unverschossene Patrone auswerfen."
+          ]
+        },
+        "es": {
+          "title": "Recarga física básica",
+          "intro": "Grip sujeta el arma; Trigger manipula cargadores y palancas. Consulta su mecanismo en la ficha.",
+          "steps": [
+            "Libera la mano y usa Trigger en la cintura para sacar cargador, cartucho o caja. Mantenlo para conservar el objeto en la mano.",
+            "Según el arma: B/Y, agarrar y tirar con Trigger o golpear el retén con otro cargador. No todas permiten B/Y ni extracción directa; es intencional. Consulta Armas.",
+            "Alinea el cargador con su alojamiento o el cartucho con el puerto correcto. Suelta la mano tras insertar para continuar montando el arma.",
+            "La munición nueva no siempre deja el arma lista. Revisa retén, palanca, corredera, cañón basculante o tapa según corresponda.",
+            "Los recorridos parciales no se completan solos. Accionar del todo un arma cargada puede expulsar un cartucho sin disparar."
+          ]
+        },
+        "ru": {
+          "title": "Основы физической перезарядки",
+          "intro": "Grip держит оружие, Trigger управляет магазинами и рукоятками. Механизм описан в статье оружия.",
+          "steps": [
+            "Освободите рабочую руку. Trigger у пояса берёт магазин, отдельный патрон или коробку; держите Trigger для удерживаемых предметов.",
+            "Снятие зависит от оружия: B/Y, захват и вытягивание Trigger либо удар запасным магазином по защёлке. Не все модели допускают B/Y или прямое вытягивание — это задумано. См. «Оружие».",
+            "Совместите верх магазина с приёмником либо патрон с нужным окном. После установки отпустите предмет для дальнейшего взведения.",
+            "Новые боеприпасы не всегда означают готовность. Проверьте задержку, рукоятку, помпу, переломный ствол и крышку по типу оружия.",
+            "Неполный ход сам не завершается. Полный цикл заряженного затвора может выбросить нестреляный патрон."
+          ]
+        },
+        "ja": {
+          "title": "手動リロードの基本",
+          "intro": "Grip は銃の保持、Trigger はマガジンやハンドルの操作です。機構は各武器の説明を確認してください。",
+          "steps": [
+            "操作する手を空け、腰の弾薬位置で Trigger を押してマガジン、単発弾、弾薬箱を取ります。保持が必要な物は押し続けてください。",
+            "取り外しは B／Y、Trigger でつまんで引く、予備マガジンでラッチを叩くなど武器ごとに異なります。すべての銃で B／Y や直接引き抜きが使えるわけではありません。仕様なので武器の項目を確認してください。",
+            "マガジンの上端を挿入口へ合わせるか、単発弾を正しい装填口へ導きます。装着後は装填する手を離し、続けて機関部を操作します。",
+            "弾薬を入れるだけで撃てるとは限りません。必要に応じてボルトストップ、ハンドル、ポンプ、中折れ銃身、給弾カバーを確認します。",
+            "途中までの操作は自動で完了しません。装填済みの機関部を完全に往復させると未発射弾を排出する場合があります。"
+          ]
+        },
+        "ko": {
+          "title": "물리 재장전 기본",
+          "intro": "Grip은 총을 잡고 Trigger는 탄창과 손잡이를 조작합니다. 무기별 기구는 해당 항목을 확인하세요.",
+          "steps": [
+            "조작할 손을 비우고 허리에서 Trigger로 탄창, 낱탄 또는 탄약 상자를 꺼냅니다. 손에 남는 물건은 Trigger를 유지하세요.",
+            "분리는 B/Y, Trigger로 잡아 당기기 또는 예비 탄창으로 걸쇠 치기 등 무기마다 다릅니다. 모든 무기에 B/Y나 직접 당기기가 적용되지는 않으며 이는 의도된 차이입니다. 무기 항목을 보세요.",
+            "탄창 윗부분을 삽입구에 맞추거나 낱탄을 올바른 장전구에 넣습니다. 넣은 뒤 손을 놓고 약실 장전을 이어가세요.",
+            "새 탄약만 넣었다고 발사 준비가 끝나지는 않습니다. 무기에 맞춰 노리쇠 멈치, 손잡이, 펌프, 중절식 총열 및 급탄 덮개를 확인하세요.",
+            "부분 동작은 자동으로 끝나지 않습니다. 장전된 기구를 완전히 왕복하면 미발사 탄이 배출될 수 있습니다."
+          ]
+        }
+      },
+      "sources": [
+        "docs/vr-hand-interaction-runtime.md",
+        "docs/vr-m9-reload.md"
+      ]
+    },
+    {
+      "id": "quick-load",
+      "category": "equipment",
+      "text": {
+        "zh-CN": {
+          "title": "腰侧快速装填",
+          "intro": "部分小型武器可在腰侧停留一秒装填，仍要先清空对应装填位置。",
+          "steps": [
+            "适用：M9、USP、沙漠之鹰、M1911、G18、TMP、Mini Uzi、PP2000、.44 Magnum 和 Ranger。可在“VR 设置 → 游戏玩法”中开关。",
+            "弹匣武器先退掉旧弹匣；留下空弹匣也不会换新。.44 Magnum 要把弹巢完全打开并清空弹壳和子弹；Ranger 要完全折开并清空两膛。",
+            "持续握住武器，把持枪手停在任一腰位内一秒。看到快速装填提示后保持位置，过早移开会取消。",
+            "完成后检查机构：空仓挂机仍需释放，弹巢和枪管仍需合上。它只从现有备弹装填，不会增加总弹药。"
+          ]
+        },
+        "en": {
+          "title": "Waist quick loading",
+          "intro": "Selected small weapons can load after a one-second waist dwell, once their feed is cleared.",
+          "steps": [
+            "Supported: M9, USP, Desert Eagle, M1911, G18, TMP, Mini Uzi, PP2000, .44 Magnum and Ranger. Toggle it in VR Settings → Gameplay.",
+            "Remove the old magazine first; an inserted empty magazine blocks replacement. Open and empty the Magnum cylinder or both Ranger chambers, including spent cases.",
+            "Keep holding the weapon and hold that hand in either waist slot for one continuous second. Stay there during the quick-loading prompt; moving away cancels it.",
+            "Finish any required lock release or closure afterward. The cylinder and barrels stay open, and loading uses existing reserves."
+          ]
+        },
+        "zh-TW": {
+          "title": "腰側快速裝填",
+          "intro": "部分小型武器可在腰側停留一秒裝填，仍要先清空對應裝填位置。",
+          "steps": [
+            "適用：M9、USP、沙漠之鷹、M1911、G18、TMP、Mini Uzi、PP2000、.44 Magnum 和 Ranger。可在“VR 設置 → 游戲玩法”中開關。",
+            "彈匣武器先退掉舊彈匣；留下空彈匣也不會換新。.44 Magnum 要把彈巢完全打開并清空彈殼和子彈；Ranger 要完全折開并清空兩膛。",
+            "持續握住武器，把持槍手停在任一腰位內一秒。看到快速裝填提示后保持位置，過早移開會取消。",
+            "完成后檢查機構：空倉掛機仍需釋放，彈巢和槍管仍需合上。它只從現有備彈裝填，不會增加總彈藥。"
+          ]
+        },
+        "fr": {
+          "title": "Chargement rapide à la taille",
+          "intro": "Certaines petites armes se remplissent après une seconde à la taille, une fois l’alimentation vidée.",
+          "steps": [
+            "Compatibles : M9, USP, Desert Eagle, M1911, G18, TMP, Mini Uzi, PP2000, .44 Magnum et Ranger. Option dans Paramètres VR → Jouabilité.",
+            "Retirez d’abord l’ancien chargeur : même vide, il bloque le remplacement. Ouvrez et videz le barillet du Magnum ou les deux chambres du Ranger, douilles comprises.",
+            "Gardez l’arme en main à l’un des emplacements de taille pendant une seconde continue. Restez pendant l’indication ; s’éloigner annule.",
+            "Terminez ensuite les libérations ou fermetures nécessaires. Barillet et canons restent ouverts ; le chargement consomme la réserve existante."
+          ]
+        },
+        "de": {
+          "title": "Schnellladen an der Hüfte",
+          "intro": "Ausgewählte kleine Waffen laden nach einer Sekunde an der Hüfte, wenn ihre Zuführung geleert ist.",
+          "steps": [
+            "Unterstützt: M9, USP, Desert Eagle, M1911, G18, TMP, Mini Uzi, PP2000, .44 Magnum und Ranger. Unter VR-Einstellungen → Gameplay umschalten.",
+            "Altes Magazin zuerst entfernen; auch ein leeres eingesetztes blockiert. Magnum-Trommel oder beide Ranger-Kammern öffnen und vollständig leeren, auch Hülsen.",
+            "Waffe weiter halten und die Hand eine volle Sekunde an einem Hüftplatz lassen. Während des Ladehinweises dort bleiben; Wegbewegen bricht ab.",
+            "Anschließend nötige Entriegelungen oder Verschlüsse bedienen. Trommel und Läufe bleiben offen; geladen wird aus dem vorhandenen Vorrat."
+          ]
+        },
+        "es": {
+          "title": "Carga rápida en la cintura",
+          "intro": "Algunas armas pequeñas se cargan tras un segundo en la cintura con la alimentación despejada.",
+          "steps": [
+            "Compatibles: M9, USP, Desert Eagle, M1911, G18, TMP, Mini Uzi, PP2000, .44 Magnum y Ranger. Actívalo en Ajustes de RV → Jugabilidad.",
+            "Quita primero el cargador, aunque esté vacío. Abre y vacía el tambor del Magnum o ambas recámaras del Ranger, incluidas las vainas.",
+            "Mantén el arma y esa mano en cualquier espacio de cintura durante un segundo continuo. Quédate durante el aviso; alejarte cancela.",
+            "Después libera o cierra los mecanismos necesarios. Tambor y cañones quedan abiertos y se consume la reserva existente."
+          ]
+        },
+        "ru": {
+          "title": "Быстрая зарядка у пояса",
+          "intro": "Некоторое небольшое оружие заряжается после секунды у пояса, если тракт подачи освобождён.",
+          "steps": [
+            "Поддерживаются M9, USP, Desert Eagle, M1911, G18, TMP, Mini Uzi, PP2000, .44 Magnum и Ranger. Переключатель: «Настройки VR → Игровой процесс».",
+            "Сначала извлеките магазин: даже пустой установленный мешает замене. Откройте и очистите барабан Magnum либо обе каморы Ranger, включая гильзы.",
+            "Держите оружие и руку у любого поясного слота непрерывно секунду. Не убирайте во время подсказки: отход отменяет зарядку.",
+            "Затем завершите снятие с задержки или закрытие. Барабан и стволы остаются открытыми; используются имеющиеся боеприпасы."
+          ]
+        },
+        "ja": {
+          "title": "腰位置でのクイック装填",
+          "intro": "対応する小型武器は給弾部を空にして腰で 1 秒保持すると補充できます。",
+          "steps": [
+            "対応：M9、USP、Desert Eagle、M1911、G18、TMP、Mini Uzi、PP2000、.44 Magnum、Ranger。VR 設定 → ゲームプレイで切り替えます。",
+            "古いマガジンは先に外します。空でも装着されていると補充できません。Magnum のシリンダーや Ranger の両薬室は、薬莢も含めて空にし開いておきます。",
+            "銃を持った手を左右いずれかの腰スロットに連続 1 秒間保持します。装填表示中もその位置を維持し、離すと中止します。",
+            "その後に必要なストップ解除や閉鎖を行います。シリンダーと銃身は開いたままで、補充には既存の予備弾薬を使います。"
+          ]
+        },
+        "ko": {
+          "title": "허리 빠른 장전",
+          "intro": "일부 소형 무기는 급탄부를 비운 뒤 허리에 1초간 대면 장전됩니다.",
+          "steps": [
+            "지원: M9, USP, Desert Eagle, M1911, G18, TMP, Mini Uzi, PP2000, .44 Magnum, Ranger. VR 설정 → 게임플레이에서 전환합니다.",
+            "빈 탄창도 끼워져 있으면 교체를 막으므로 먼저 빼세요. Magnum 실린더나 Ranger 양쪽 약실을 열고 탄피까지 모두 비우세요.",
+            "무기를 계속 잡고 해당 손을 어느 허리 슬롯이든 1초 동안 유지하세요. 장전 안내 중 자리를 떠나면 취소됩니다.",
+            "이후 필요한 멈치 해제나 닫기를 완료하세요. 실린더와 총열은 열린 채 남으며 기존 예비 탄약을 사용합니다."
+          ]
+        }
+      },
+      "sources": [
+        "docs/vr-quick-reload.md"
+      ]
+    },
+    {
+      "id": "grenades",
+      "category": "equipment",
+      "text": {
+        "zh-CN": {
+          "title": "手雷、闪光弹与烟雾弹",
+          "intro": "胸前中央是战术装备，右侧是致命装备。用 Grip 拿取，用另一只手 Trigger 拉保险。",
+          "steps": [
+            "空闲手靠近胸前对应物品，按住 Grip 取出。未拉保险前松开 Grip 会安全放回，不消耗弹药。",
+            "另一只手靠近拉环，按住 Trigger 并沿保险销方向拉出约 8 厘米。拉到位才完成拔销；提前松开会取消。",
+            "拔销后挥手并松开持有手 Grip 投掷。已经拔销的手雷不能放回，也不能退还弹药。",
+            "破片手雷拔销后，重新按持有手 B/Y 可开始捏雷计时。再次按不会重置引信；一直拿着会在手边爆炸。闪光弹和烟雾弹不支持捏雷计时。",
+            "另一只空闲手用 Grip 接触弹体可换手。正在拉保险时不能换手。"
+          ]
+        },
+        "en": {
+          "title": "Grenades, flashbangs and smoke",
+          "intro": "Tactical equipment sits at the chest centre and lethal equipment on the right. Grip holds it; the other hand’s Trigger pulls the pin.",
+          "steps": [
+            "Approach the chest item with a free hand and hold Grip to take it. Releasing Grip before pin removal safely returns it without spending ammunition.",
+            "Bring the other hand to the ring, hold Trigger and pull about 8 cm along the pin. Finish the pull to remove it; releasing early cancels.",
+            "After pin removal, swing and release the holding Grip to throw. An armed grenade cannot be stowed or refunded.",
+            "A fresh B/Y press in the holding hand cooks a pinned-out frag. Further presses do not reset the fuse; holding too long explodes it beside your hand. Flash and smoke cannot be cooked.",
+            "Touch the body with the other free hand and press Grip to transfer it. Handoffs are blocked during an unfinished pin pull."
+          ]
+        },
+        "zh-TW": {
+          "title": "手雷、閃光彈與煙霧彈",
+          "intro": "胸前中央是戰術裝備，右側是致命裝備。用 Grip 拿取，用另一只手 Trigger 拉保險。",
+          "steps": [
+            "空閑手靠近胸前對應物品，按住 Grip 取出。未拉保險前松開 Grip 會安全放回，不消耗彈藥。",
+            "另一只手靠近拉環，按住 Trigger 并沿保險銷方向拉出約 8 厘米。拉到位才完成拔銷；提前松開會取消。",
+            "拔銷后揮手并松開持有手 Grip 投擲。已經拔銷的手雷不能放回，也不能退還彈藥。",
+            "破片手雷拔銷后，重新按持有手 B/Y 可開始捏雷計時。再次按不會重置引信；一直拿著會在手邊爆炸。閃光彈和煙霧彈不支持捏雷計時。",
+            "另一只空閑手用 Grip 接觸彈體可換手。正在拉保險時不能換手。"
+          ]
+        },
+        "fr": {
+          "title": "Grenades, flash et fumigènes",
+          "intro": "L’équipement tactique est au centre de la poitrine, le létal à droite. Grip le tient ; Trigger de l’autre main retire la goupille.",
+          "steps": [
+            "Approchez la main libre et maintenez Grip pour prendre l’objet. Relâcher avant de retirer la goupille le range sans dépenser de munition.",
+            "Placez l’autre main sur l’anneau, maintenez Trigger et tirez environ 8 cm dans l’axe. Allez au bout ; relâcher tôt annule.",
+            "Goupille retirée, balancez et relâchez Grip pour lancer. Une grenade armée ne peut plus être rangée ni remboursée.",
+            "Une nouvelle pression de B/Y dans la main tenant une grenade à fragmentation dégoupillée lance la mèche. Réappuyer ne la réinitialise pas ; trop attendre la fait exploser près de la main. Pas de cuisson pour flash et fumigènes.",
+            "Touchez le corps avec l’autre main libre et pressez Grip pour transférer. Le transfert est bloqué pendant un retrait de goupille inachevé."
+          ]
+        },
+        "de": {
+          "title": "Granaten, Blend- und Rauchgranaten",
+          "intro": "Taktische Ausrüstung liegt mittig an der Brust, tödliche rechts. Grip hält sie; Trigger der anderen Hand zieht den Stift.",
+          "steps": [
+            "Mit freier Hand annähern und Grip halten. Vor dem Stiftziehen loslassen verstaut ohne Munitionsverbrauch.",
+            "Andere Hand an den Ring führen, Trigger halten und etwa 8 cm entlang des Stifts ziehen. Ganz herausziehen; frühes Loslassen bricht ab.",
+            "Nach dem Stiftziehen schwingen und Grip zum Werfen lösen. Scharfe Granaten können nicht verstaut oder zurückerstattet werden.",
+            "Neues B/Y an der Haltehand startet bei entsicherter Splittergranate den Zünder. Erneutes Drücken setzt ihn nicht zurück; zu langes Halten explodiert an der Hand. Blend- und Rauchgranaten lassen sich nicht vorkochen.",
+            "Mit anderer freier Hand den Körper berühren und Grip zur Übergabe drücken. Während eines unvollständigen Stiftzugs ist die Übergabe gesperrt."
+          ]
+        },
+        "es": {
+          "title": "Granadas, cegadoras y humo",
+          "intro": "El equipo táctico va al centro del pecho y el letal a la derecha. Grip sujeta; Trigger de la otra mano saca la anilla.",
+          "steps": [
+            "Acerca una mano libre y mantén Grip para tomarlo. Soltar antes de sacar la anilla lo guarda sin consumir munición.",
+            "Lleva la otra mano a la anilla, mantén Trigger y tira unos 8 cm en su eje. Completa el recorrido; soltar antes cancela.",
+            "Con la anilla fuera, mueve el brazo y suelta Grip para lanzar. Una granada armada no se guarda ni devuelve.",
+            "Una nueva pulsación B/Y en la mano que sostiene una fragmentaria sin anilla inicia la mecha. No se reinicia al pulsar otra vez; esperar demasiado la hace explotar junto a la mano. No funciona con flash ni humo.",
+            "Toca el cuerpo con la otra mano libre y pulsa Grip para transferir. No se puede durante una extracción de anilla incompleta."
+          ]
+        },
+        "ru": {
+          "title": "Гранаты, светошумовые и дымовые",
+          "intro": "Тактическое снаряжение в центре груди, летальное справа. Grip удерживает, Trigger другой руки вытягивает чеку.",
+          "steps": [
+            "Свободной рукой зажмите Grip у предмета. Отпускание до извлечения чеки безопасно возвращает его без расхода.",
+            "Поднесите другую руку к кольцу, удерживайте Trigger и вытяните примерно на 8 см вдоль чеки. Раннее отпускание отменяет.",
+            "После извлечения чеки размахнитесь и отпустите Grip. Взведённую гранату нельзя убрать или вернуть в запас.",
+            "Новое B/Y держащей руки запускает запал осколочной гранаты без чеки. Повтор не сбрасывает время; передержка взрывает у руки. Светошумовые и дымовые так не готовятся.",
+            "Коснитесь корпуса другой свободной рукой и нажмите Grip для передачи. При незавершённом вытягивании чеки передача заблокирована."
+          ]
+        },
+        "ja": {
+          "title": "手榴弾・フラッシュ・スモーク",
+          "intro": "戦術装備は胸の中央、致死装備は右側です。Grip で持ち、反対の手の Trigger でピンを抜きます。",
+          "steps": [
+            "空いた手で近づき Grip を押して取ります。ピンを抜く前に離すと弾薬を使わず安全に戻せます。",
+            "反対の手をリングへ伸ばし、Trigger を保持してピンの方向へ約 8 cm 引きます。最後まで抜き、途中で離すと中止します。",
+            "ピンを抜いたら腕を振って Grip を離し、投げます。作動状態の手榴弾は収納や返却ができません。",
+            "ピンを抜いたフラグを持つ手で B／Y を新たに押すと信管が進みます。押し直してもリセットされず、待ちすぎると手元で爆発します。フラッシュとスモークはこの操作に非対応です。",
+            "空いた反対の手で本体に触れ Grip を押すと持ち替えます。ピンを抜く途中は持ち替えできません。"
+          ]
+        },
+        "ko": {
+          "title": "수류탄, 섬광탄 및 연막탄",
+          "intro": "전술 장비는 가슴 중앙, 살상 장비는 오른쪽입니다. Grip으로 들고 다른 손의 Trigger로 안전핀을 뽑습니다.",
+          "steps": [
+            "빈손을 가까이 대고 Grip을 길게 눌러 꺼냅니다. 핀을 뽑기 전에 놓으면 탄약 소모 없이 안전하게 보관됩니다.",
+            "다른 손을 고리에 대고 Trigger를 누른 채 핀 방향으로 약 8cm 당깁니다. 끝까지 뽑아야 하며 일찍 놓으면 취소됩니다.",
+            "핀을 뽑은 뒤 팔을 휘두르며 Grip을 놓아 던집니다. 활성화된 수류탄은 보관하거나 되돌릴 수 없습니다.",
+            "핀이 빠진 세열 수류탄을 든 손에서 B/Y를 새로 누르면 지연 신관이 시작됩니다. 다시 눌러도 초기화되지 않으며 오래 들면 손 옆에서 폭발합니다. 섬광탄과 연막탄에는 적용되지 않습니다.",
+            "다른 빈손으로 본체를 만지고 Grip을 누르면 옮겨 잡습니다. 핀을 뽑는 도중에는 손 바꾸기가 차단됩니다."
+          ]
+        }
+      },
+      "sources": [
+        "docs/vr-grenades.md"
+      ]
+    },
+    {
+      "id": "knife",
+      "category": "equipment",
+      "text": {
+        "zh-CN": {
+          "title": "胸前刀具与近战",
+          "intro": "胸前左侧的刀具用 Grip 取用。实体近战需要手或武器真正挥到目标。",
+          "steps": [
+            "用空闲手靠近刀柄并按住 Grip，挥动刀刃接触目标。松开握持可收回胸前刀具。",
+            "空手握 Grip 可以进行拳击式近战；枪械或盾牌的物理打击也需要实际挥动和接触。",
+            "正在操作弹匣、机柄或任务物品时，优先完成该操作，不要同时依赖同一只手的近战。"
+          ]
+        },
+        "en": {
+          "title": "Chest knife and melee",
+          "intro": "Take the chest-left knife with Grip. Physical melee needs actual hand or weapon motion into a target.",
+          "steps": [
+            "Approach the knife handle with a free hand and hold Grip. Strike with the blade; release to return the chest knife.",
+            "Grip with an empty hand permits fist melee. Gun and shield strikes likewise need real motion and contact.",
+            "While handling a magazine, action or mission object, finish that interaction before relying on the same hand for melee."
+          ]
+        },
+        "zh-TW": {
+          "title": "胸前刀具與近戰",
+          "intro": "胸前左側的刀具用 Grip 取用。實體近戰需要手或武器真正揮到目標。",
+          "steps": [
+            "用空閑手靠近刀柄并按住 Grip，揮動刀刃接觸目標。松開握持可收回胸前刀具。",
+            "空手握 Grip 可以進行拳擊式近戰；槍械或盾牌的物理打擊也需要實際揮動和接觸。",
+            "正在操作彈匣、機柄或任務物品時，優先完成該操作，不要同時依賴同一只手的近戰。"
+          ]
+        },
+        "fr": {
+          "title": "Couteau de poitrine et mêlée",
+          "intro": "Prenez le couteau à gauche de la poitrine avec Grip. La mêlée exige un mouvement réel de la main ou de l’arme vers la cible.",
+          "steps": [
+            "Approchez la poignée d’une main libre et maintenez Grip. Frappez avec la lame ; relâchez pour ranger le couteau.",
+            "Grip avec une main vide permet les coups de poing. Coups d’arme et de bouclier exigent aussi mouvement et contact réels.",
+            "Terminez la manipulation d’un chargeur, mécanisme ou objet de mission avant d’utiliser la même main en mêlée."
+          ]
+        },
+        "de": {
+          "title": "Brustmesser und Nahkampf",
+          "intro": "Messer links an der Brust mit Grip nehmen. Nahkampf braucht echte Hand- oder Waffenbewegung ins Ziel.",
+          "steps": [
+            "Freie Hand an den Griff führen und Grip halten. Mit der Klinge treffen; Loslassen verstaut das Brustmesser.",
+            "Grip mit leerer Hand erlaubt Faustschläge. Auch Waffen- und Schildschläge brauchen Bewegung und Kontakt.",
+            "Magazin-, Mechanik- oder Missionsobjektbedienung erst beenden, bevor dieselbe Hand Nahkampf ausführt."
+          ]
+        },
+        "es": {
+          "title": "Cuchillo del pecho y cuerpo a cuerpo",
+          "intro": "Toma el cuchillo del lado izquierdo del pecho con Grip. El cuerpo a cuerpo requiere movimiento real hacia el objetivo.",
+          "steps": [
+            "Acerca la mano libre al mango y mantén Grip. Golpea con la hoja; suelta para devolverlo.",
+            "Grip con una mano vacía permite puñetazos. Los golpes con arma o escudo también necesitan movimiento y contacto reales.",
+            "Termina de manipular cargadores, mecanismos u objetos de misión antes de usar esa mano para golpear."
+          ]
+        },
+        "ru": {
+          "title": "Нож на груди и ближний бой",
+          "intro": "Возьмите нож слева на груди с Grip. Ближний бой требует реального движения руки или оружия в цель.",
+          "steps": [
+            "Подведите свободную руку к рукояти и зажмите Grip. Ударьте лезвием; отпустите для возврата ножа.",
+            "Grip пустой рукой позволяет бить кулаком. Удары оружием и щитом тоже требуют движения и контакта.",
+            "Завершите работу с магазином, механизмом или сюжетным предметом перед ударом той же рукой."
+          ]
+        },
+        "ja": {
+          "title": "胸のナイフと近接攻撃",
+          "intro": "胸の左側のナイフを Grip で取ります。近接攻撃には手や武器を実際に目標へ動かす必要があります。",
+          "steps": [
+            "空いた手を柄に近づけ Grip を保持します。刃で攻撃し、離すと胸のナイフは戻ります。",
+            "素手の Grip で拳による近接攻撃ができます。銃や盾での攻撃にも実際の動きと接触が必要です。",
+            "マガジン、機関部、任務アイテムを操作している場合は、その操作を終えてから同じ手で近接攻撃してください。"
+          ]
+        },
+        "ko": {
+          "title": "가슴 칼과 근접 공격",
+          "intro": "가슴 왼쪽의 칼을 Grip으로 꺼냅니다. 근접 공격은 손이나 무기를 실제로 목표에 움직여야 합니다.",
+          "steps": [
+            "빈손을 손잡이에 대고 Grip을 길게 누릅니다. 칼날로 타격하고 놓으면 가슴 칼이 돌아갑니다.",
+            "빈손의 Grip으로 주먹 공격을 할 수 있습니다. 총이나 방패 타격도 실제 움직임과 접촉이 필요합니다.",
+            "탄창, 기구 또는 임무 물건 조작을 마친 뒤 같은 손으로 근접 공격하세요."
+          ]
+        }
+      },
+      "sources": [
+        "docs/vr-melee.md",
+        "docs/vr-hand-interaction-runtime.md"
+      ]
+    },
+    {
+      "id": "nightvision",
+      "category": "equipment",
+      "text": {
+        "zh-CN": {
+          "title": "夜视仪",
+          "intro": "任务提供夜视仪时，可用空闲手把它拉到眼前或推回头顶。",
+          "steps": [
+            "在头显前上方，用空闲手新按住 Grip 或 Trigger 抓住收起的夜视仪。",
+            "保持同一按键，向下拉到眼前开启。开启后在眼前重新抓住，向上推回头顶关闭。",
+            "动作需要约 12 厘米明确的上下移动；另一只手也可操作，但同一时刻只允许一只手抓住它。"
+          ]
+        },
+        "en": {
+          "title": "Night vision",
+          "intro": "When the mission provides goggles, pull them to eye level or push them back up with a free hand.",
+          "steps": [
+            "With a free hand in front of and above the headset, newly hold Grip or Trigger to grasp the stowed goggles.",
+            "Keep that button held and pull down to eye level to enable them. Grasp again in front of the eyes and push up to stow them.",
+            "Use roughly 12 cm of deliberate vertical travel. Either hand works, but only one can hold the goggles at a time."
+          ]
+        },
+        "zh-TW": {
+          "title": "夜視儀",
+          "intro": "任務提供夜視儀時，可用空閑手把它拉到眼前或推回頭頂。",
+          "steps": [
+            "在頭顯前上方，用空閑手新按住 Grip 或 Trigger 抓住收起的夜視儀。",
+            "保持同一按鍵，向下拉到眼前開啟。開啟后在眼前重新抓住，向上推回頭頂關閉。",
+            "動作需要約 12 厘米明確的上下移動；另一只手也可操作，但同一時刻只允許一只手抓住它。"
+          ]
+        },
+        "fr": {
+          "title": "Vision nocturne",
+          "intro": "Si la mission fournit des lunettes, abaissez-les aux yeux ou relevez-les d’une main libre.",
+          "steps": [
+            "Placez une main libre devant et au-dessus du casque, puis pressez à nouveau Grip ou Trigger pour saisir les lunettes rangées.",
+            "Maintenez le bouton et tirez jusqu’aux yeux pour activer. Saisissez de nouveau devant les yeux et poussez vers le haut pour ranger.",
+            "Faites un mouvement vertical net d’environ 12 cm. Les deux mains conviennent, une seule à la fois."
+          ]
+        },
+        "de": {
+          "title": "Nachtsicht",
+          "intro": "Wenn die Mission ein Gerät stellt, mit freier Hand vor die Augen ziehen oder hochschieben.",
+          "steps": [
+            "Freie Hand vor und über das Headset führen, Grip oder Trigger neu drücken und das hochgeklappte Gerät greifen.",
+            "Taste halten und bis Augenhöhe herunterziehen. Vor den Augen erneut greifen und zum Verstauen hochschieben.",
+            "Etwa 12 cm deutlich vertikal bewegen. Beide Hände funktionieren, aber jeweils nur eine hält das Gerät."
+          ]
+        },
+        "es": {
+          "title": "Visión nocturna",
+          "intro": "Si la misión ofrece gafas, bájalas a los ojos o súbelas con una mano libre.",
+          "steps": [
+            "Pon la mano libre delante y encima del visor y pulsa de nuevo Grip o Trigger para agarrar las gafas guardadas.",
+            "Mantén el botón y baja a los ojos para activar. Agarra otra vez delante de los ojos y empuja arriba para guardar.",
+            "Haz un recorrido vertical claro de unos 12 cm. Sirve cualquier mano, pero solo una a la vez."
+          ]
+        },
+        "ru": {
+          "title": "Ночное видение",
+          "intro": "Если миссия выдаёт ПНВ, свободной рукой опустите к глазам или поднимите обратно.",
+          "steps": [
+            "Поднесите свободную руку перед шлемом и выше него, заново нажмите Grip или Trigger для захвата убранного ПНВ.",
+            "Держите кнопку и тяните вниз до глаз для включения. Снова возьмитесь перед глазами и поднимите для уборки.",
+            "Сделайте уверенное вертикальное движение примерно 12 см. Подходит любая рука, но держать может только одна."
+          ]
+        },
+        "ja": {
+          "title": "暗視装置",
+          "intro": "ミッションで支給される場合、空いた手で目の位置へ下ろすか上へ戻せます。",
+          "steps": [
+            "空いた手をヘッドセットの前上方に置き、Grip または Trigger を新たに押して収納中の装置をつかみます。",
+            "ボタンを保持して目の位置へ引くと有効になります。目の前でつかみ直し、上へ押すと収納します。",
+            "約 12 cm の明確な上下移動を行います。どちらの手でも操作できますが、同時に持てるのは片手だけです。"
+          ]
+        },
+        "ko": {
+          "title": "야간 투시경",
+          "intro": "임무에서 지급되면 빈손으로 눈높이까지 내리거나 다시 위로 밀 수 있습니다.",
+          "steps": [
+            "빈손을 헤드셋 앞 위쪽으로 뻗고 Grip 또는 Trigger를 새로 눌러 접힌 투시경을 잡습니다.",
+            "버튼을 누른 채 눈높이까지 당겨 켭니다. 눈앞에서 다시 잡아 위로 밀면 접힙니다.",
+            "약 12cm의 확실한 수직 이동을 하세요. 어느 손이든 가능하지만 한 번에 한 손만 잡을 수 있습니다."
+          ]
+        }
+      },
+      "sources": [
+        "docs/vr-nightvision.md"
+      ]
+    },
+    {
+      "id": "claymore",
+      "category": "equipment",
+      "text": {
+        "en": {
+          "title": "Claymores",
+          "intro": "Claymores sit in an equipment slot when the mission gives them (e.g. One Shot, One Kill).",
+          "steps": [
+            "Reach one hand down to the floor (within about 35 cm of your feet) and press Grip.",
+            "A held gun is holstered for a moment, one claymore is planted at your feet facing where you look, and the gun returns to the same hand.",
+            "Repeat for each claymore. Plant where the enemy will pass in front of it."
+          ]
+        },
+        "ko": {
+          "title": "클레이모어",
+          "intro": "미션에서 주어지면 장비 슬롯에 들어 있습니다(예: One Shot, One Kill).",
+          "steps": [
+            "한 손을 바닥 가까이(발밑 약 35cm 이내) 내리고 그립을 누릅니다.",
+            "들고 있던 총이 잠깐 홀스터에 들어가고, 바라보는 방향으로 발밑에 클레이모어 하나가 설치된 뒤 총이 같은 손으로 돌아옵니다.",
+            "개수만큼 반복하세요. 적이 앞을 지나갈 곳에 설치하세요."
+          ]
+        }
+      },
+      "sources": [
+        "docs/vr-special-equipment.md"
+      ]
+    },
+    {
+      "id": "throwables",
+      "category": "equipment",
+      "text": {
+        "zh-CN": {
+          "title": "特殊投掷物",
+          "intro": "任务或已启用的特殊模式提供石榴手雷、足球时，沿用胸前装备位。",
+          "steps": [
+            "石榴手雷沿用破片手雷的双手拉保险和 B/Y 捏雷操作；接触点在果实顶部附近，不会显示额外的拉环模型。",
+            "足球没有保险或引信。用 Grip 取出，挥动后松开 Grip 即可投出。",
+            "未投出的足球可把持有手移回它原来的胸前位置，再松开 Grip 放回。"
+          ]
+        },
+        "en": {
+          "title": "Special throwables",
+          "intro": "When supplied by the mission or an enabled special mode, the pomegranate and football use the chest slots.",
+          "steps": [
+            "The pomegranate uses frag-style two-hand pin gestures and B/Y cooking. Its interaction point is near the crown; there is no added ring model.",
+            "The football has no pin or fuse. Take it with Grip, swing and release Grip to throw.",
+            "To stow an unthrown ball, return the holding hand to its original chest slot before releasing Grip."
+          ]
+        },
+        "zh-TW": {
+          "title": "特殊投擲物",
+          "intro": "任務或已啟用的特殊模式提供石榴手雷、足球時，沿用胸前裝備位。",
+          "steps": [
+            "石榴手雷沿用破片手雷的雙手拉保險和 B/Y 捏雷操作；接觸點在果實頂部附近，不會顯示額外的拉環模型。",
+            "足球沒有保險或引信。用 Grip 取出，揮動后松開 Grip 即可投出。",
+            "未投出的足球可把持有手移回它原來的胸前位置，再松開 Grip 放回。"
+          ]
+        },
+        "fr": {
+          "title": "Projectiles spéciaux",
+          "intro": "La grenade-fruit et le ballon occupent les emplacements de poitrine lorsqu’une mission ou un mode spécial activé les fournit.",
+          "steps": [
+            "La grenade-fruit utilise les gestes à deux mains et B/Y de la grenade normale. Le point d’action est près de la couronne ; aucun anneau n’est ajouté.",
+            "Le ballon n’a ni goupille ni mèche. Prenez-le avec Grip, balancez et relâchez pour lancer.",
+            "Pour ranger un ballon non lancé, ramenez la main à son emplacement de poitrine d’origine puis relâchez Grip."
+          ]
+        },
+        "de": {
+          "title": "Besondere Wurfobjekte",
+          "intro": "Granatapfel und Football nutzen Brustplätze, wenn die Mission oder ein aktivierter Spezialmodus sie bereitstellt.",
+          "steps": [
+            "Der Granatapfel nutzt beidhändiges Stiftziehen und B/Y-Vorzünden wie die Splittergranate. Interaktionspunkt nahe der Krone, ohne zusätzliches Ringmodell.",
+            "Der Football hat weder Stift noch Zünder. Mit Grip nehmen, schwingen und loslassen.",
+            "Zum Verstauen des ungeworfenen Balls die Hand an seinen ursprünglichen Brustplatz bringen und Grip lösen."
+          ]
+        },
+        "es": {
+          "title": "Objetos arrojadizos especiales",
+          "intro": "La granada de fruta y el balón usan espacios del pecho cuando la misión o un modo especial activado los proporciona.",
+          "steps": [
+            "La granada de fruta usa extracción a dos manos y B/Y como la fragmentaria. El punto está cerca de la corona; no se añade modelo de anilla.",
+            "El balón no tiene anilla ni mecha. Tómalo con Grip, mueve el brazo y suelta.",
+            "Para guardar un balón sin lanzar, lleva la mano a su espacio original del pecho y suelta Grip."
+          ]
+        },
+        "ru": {
+          "title": "Особые метательные предметы",
+          "intro": "Гранат-фрукт и мяч занимают грудные слоты, если их даёт миссия или включённый особый режим.",
+          "steps": [
+            "Гранат-фрукт использует двуручное извлечение чеки и B/Y как осколочная граната. Точка возле верхушки; отдельного кольца нет.",
+            "У мяча нет чеки или запала. Возьмите Grip, размахнитесь и отпустите для броска.",
+            "Чтобы убрать неброшенный мяч, верните руку к исходному грудному слоту и отпустите Grip."
+          ]
+        },
+        "ja": {
+          "title": "特殊な投擲物",
+          "intro": "ミッションや有効な特殊モードで支給されるザクロとフットボールは、胸のスロットを使います。",
+          "steps": [
+            "ザクロはフラグ同様に両手でピンを抜く動作と B／Y の信管操作を使います。操作位置は冠部付近で、リングモデルは追加されていません。",
+            "ボールにはピンや信管はありません。Grip で持ち、振って離すと投げます。",
+            "投げる前に収納するには、保持する手を元の胸スロットに戻して Grip を離します。"
+          ]
+        },
+        "ko": {
+          "title": "특수 투척물",
+          "intro": "임무나 활성화된 특수 모드에서 제공하는 석류와 미식축구공은 가슴 슬롯을 사용합니다.",
+          "steps": [
+            "석류는 세열 수류탄처럼 양손 핀 뽑기와 B/Y 신관 조작을 사용합니다. 조작점은 꼭지 근처이며 별도 고리 모델은 없습니다.",
+            "공에는 핀이나 신관이 없습니다. Grip으로 잡고 휘두르다 놓으면 던집니다.",
+            "던지지 않은 공을 보관하려면 잡은 손을 원래 가슴 슬롯으로 돌린 뒤 Grip을 놓습니다."
+          ]
+        }
+      },
+      "related": [
+        "grenades"
+      ],
+      "sources": [
+        "docs/vr-grenades.md"
+      ]
+    },
+    {
+      "id": "m9",
+      "category": "weapons",
+      "text": {
+        "zh-CN": {
+          "title": "M9 / 92FS",
+          "intro": "可拆弹匣、套筒空仓挂机。",
+          "steps": [
+            "想接住退出的短弹匣：辅助握枪手同时按住 Grip 和 Trigger，再由持枪手按 B/Y。成功接住后 Trigger 维持弹匣，Grip 可独立松开。"
+          ]
+        },
+        "en": {
+          "title": "M9 / 92FS",
+          "intro": "Detachable magazine with last-round slide lock.",
+          "steps": [
+            "To catch the short magazine, hold both Grip and Trigger in the support hand before the firing hand presses B/Y. Trigger retains the caught magazine; Grip can then be released."
+          ]
+        },
+        "zh-TW": {
+          "title": "M9 / 92FS",
+          "intro": "可拆彈匣、套筒空倉掛機。",
+          "steps": [
+            "想接住退出的短彈匣：輔助握槍手同時按住 Grip 和 Trigger，再由持槍手按 B/Y。成功接住后 Trigger 維持彈匣，Grip 可獨立松開。"
+          ]
+        },
+        "fr": {
+          "title": "M9 / 92FS",
+          "intro": "Chargeur amovible, glissière bloquée après la dernière cartouche.",
+          "steps": [
+            "Pour rattraper le petit chargeur, maintenez Grip et Trigger de la main d’appui avant B/Y de la main armée. Trigger garde le chargeur ; vous pouvez ensuite relâcher Grip."
+          ]
+        },
+        "de": {
+          "title": "M9 / 92FS",
+          "intro": "Wechselmagazin mit Schlittenfang nach dem letzten Schuss.",
+          "steps": [
+            "Zum Fangen des kurzen Magazins vor B/Y der Schusshand Grip und Trigger der Stützhand halten. Trigger hält das gefangene Magazin; Grip kann dann gelöst werden."
+          ]
+        },
+        "es": {
+          "title": "M9 / 92FS",
+          "intro": "Cargador extraíble con bloqueo de corredera al último disparo.",
+          "steps": [
+            "Para atrapar el cargador corto, mantén Grip y Trigger en la mano de apoyo antes de pulsar B/Y con la otra. Trigger retiene el cargador; después puedes soltar Grip."
+          ]
+        },
+        "ru": {
+          "title": "M9 / 92FS",
+          "intro": "Съёмный магазин, задержка кожуха после последнего выстрела.",
+          "steps": [
+            "Чтобы поймать короткий магазин, зажмите Grip и Trigger поддерживающей руки до B/Y стреляющей руки. Trigger удерживает пойманный магазин, Grip можно отпустить."
+          ]
+        },
+        "ja": {
+          "title": "M9 / 92FS",
+          "intro": "着脱式マガジン。最終弾後にスライドが開いたままになります。",
+          "steps": [
+            "短いマガジンを受けるには、銃を持つ手で B／Y を押す前に支持手の Grip と Trigger を保持します。受けたマガジンは Trigger で保持され、Grip は離せます。"
+          ]
+        },
+        "ko": {
+          "title": "M9 / 92FS",
+          "intro": "분리식 탄창이며 마지막 발사 후 슬라이드가 후퇴 고정됩니다.",
+          "steps": [
+            "짧은 탄창을 받으려면 총을 든 손의 B/Y를 누르기 전에 보조 손의 Grip과 Trigger를 누르세요. Trigger가 받은 탄창을 유지하므로 이후 Grip은 놓아도 됩니다."
+          ]
+        }
+      },
+      "recipe": "button-lock",
+      "aliases": [
+        "beretta"
+      ],
+      "related": [
+        "reload",
+        "quick-load"
+      ],
+      "sources": [
+        "src/client/component/vr/gameplay/weapons/m9/mechanics.hpp",
+        "docs/vr-button-magazine-catch.md"
+      ]
+    },
+    {
+      "id": "usp",
+      "category": "weapons",
+      "text": {
+        "zh-CN": {
+          "title": "USP .45",
+          "intro": "可拆弹匣、套筒空仓挂机。",
+          "steps": [
+            "想接住退出的短弹匣：辅助握枪手同时按住 Grip 和 Trigger，再由持枪手按 B/Y。成功接住后 Trigger 维持弹匣，Grip 可独立松开。"
+          ]
+        },
+        "en": {
+          "title": "USP .45",
+          "intro": "Detachable magazine with last-round slide lock.",
+          "steps": [
+            "To catch the short magazine, hold both Grip and Trigger in the support hand before the firing hand presses B/Y. Trigger retains the caught magazine; Grip can then be released."
+          ]
+        },
+        "zh-TW": {
+          "title": "USP .45",
+          "intro": "可拆彈匣、套筒空倉掛機。",
+          "steps": [
+            "想接住退出的短彈匣：輔助握槍手同時按住 Grip 和 Trigger，再由持槍手按 B/Y。成功接住后 Trigger 維持彈匣，Grip 可獨立松開。"
+          ]
+        },
+        "fr": {
+          "title": "USP .45",
+          "intro": "Chargeur amovible, glissière bloquée après la dernière cartouche.",
+          "steps": [
+            "Pour rattraper le petit chargeur, maintenez Grip et Trigger de la main d’appui avant B/Y de la main armée. Trigger garde le chargeur ; vous pouvez ensuite relâcher Grip."
+          ]
+        },
+        "de": {
+          "title": "USP .45",
+          "intro": "Wechselmagazin mit Schlittenfang nach dem letzten Schuss.",
+          "steps": [
+            "Zum Fangen des kurzen Magazins vor B/Y der Schusshand Grip und Trigger der Stützhand halten. Trigger hält das gefangene Magazin; Grip kann dann gelöst werden."
+          ]
+        },
+        "es": {
+          "title": "USP .45",
+          "intro": "Cargador extraíble con bloqueo de corredera al último disparo.",
+          "steps": [
+            "Para atrapar el cargador corto, mantén Grip y Trigger en la mano de apoyo antes de pulsar B/Y con la otra. Trigger retiene el cargador; después puedes soltar Grip."
+          ]
+        },
+        "ru": {
+          "title": "USP .45",
+          "intro": "Съёмный магазин, задержка кожуха после последнего выстрела.",
+          "steps": [
+            "Чтобы поймать короткий магазин, зажмите Grip и Trigger поддерживающей руки до B/Y стреляющей руки. Trigger удерживает пойманный магазин, Grip можно отпустить."
+          ]
+        },
+        "ja": {
+          "title": "USP .45",
+          "intro": "着脱式マガジン。最終弾後にスライドが開いたままになります。",
+          "steps": [
+            "短いマガジンを受けるには、銃を持つ手で B／Y を押す前に支持手の Grip と Trigger を保持します。受けたマガジンは Trigger で保持され、Grip は離せます。"
+          ]
+        },
+        "ko": {
+          "title": "USP .45",
+          "intro": "분리식 탄창이며 마지막 발사 후 슬라이드가 후퇴 고정됩니다.",
+          "steps": [
+            "짧은 탄창을 받으려면 총을 든 손의 B/Y를 누르기 전에 보조 손의 Grip과 Trigger를 누르세요. Trigger가 받은 탄창을 유지하므로 이후 Grip은 놓아도 됩니다."
+          ]
+        }
+      },
+      "recipe": "button-lock",
+      "aliases": [
+        "usp45"
+      ],
+      "related": [
+        "reload",
+        "quick-load"
+      ],
+      "sources": [
+        "src/client/component/vr/gameplay/weapons/usp/mechanics.hpp",
+        "docs/vr-button-magazine-catch.md"
+      ]
+    },
+    {
+      "id": "deagle",
+      "category": "weapons",
+      "text": {
+        "zh-CN": {
+          "title": "Desert Eagle / 沙漠之鹰",
+          "intro": "可拆弹匣、套筒空仓挂机。",
+          "steps": [
+            "想接住退出的短弹匣：辅助握枪手同时按住 Grip 和 Trigger，再由持枪手按 B/Y。成功接住后 Trigger 维持弹匣，Grip 可独立松开。"
+          ]
+        },
+        "en": {
+          "title": "Desert Eagle",
+          "intro": "Detachable magazine with last-round slide lock.",
+          "steps": [
+            "To catch the short magazine, hold both Grip and Trigger in the support hand before the firing hand presses B/Y. Trigger retains the caught magazine; Grip can then be released."
+          ]
+        },
+        "zh-TW": {
+          "title": "Desert Eagle / 沙漠之鷹",
+          "intro": "可拆彈匣、套筒空倉掛機。",
+          "steps": [
+            "想接住退出的短彈匣：輔助握槍手同時按住 Grip 和 Trigger，再由持槍手按 B/Y。成功接住后 Trigger 維持彈匣，Grip 可獨立松開。"
+          ]
+        },
+        "fr": {
+          "title": "Desert Eagle",
+          "intro": "Chargeur amovible, glissière bloquée après la dernière cartouche.",
+          "steps": [
+            "Pour rattraper le petit chargeur, maintenez Grip et Trigger de la main d’appui avant B/Y de la main armée. Trigger garde le chargeur ; vous pouvez ensuite relâcher Grip."
+          ]
+        },
+        "de": {
+          "title": "Desert Eagle",
+          "intro": "Wechselmagazin mit Schlittenfang nach dem letzten Schuss.",
+          "steps": [
+            "Zum Fangen des kurzen Magazins vor B/Y der Schusshand Grip und Trigger der Stützhand halten. Trigger hält das gefangene Magazin; Grip kann dann gelöst werden."
+          ]
+        },
+        "es": {
+          "title": "Desert Eagle",
+          "intro": "Cargador extraíble con bloqueo de corredera al último disparo.",
+          "steps": [
+            "Para atrapar el cargador corto, mantén Grip y Trigger en la mano de apoyo antes de pulsar B/Y con la otra. Trigger retiene el cargador; después puedes soltar Grip."
+          ]
+        },
+        "ru": {
+          "title": "Desert Eagle",
+          "intro": "Съёмный магазин, задержка кожуха после последнего выстрела.",
+          "steps": [
+            "Чтобы поймать короткий магазин, зажмите Grip и Trigger поддерживающей руки до B/Y стреляющей руки. Trigger удерживает пойманный магазин, Grip можно отпустить."
+          ]
+        },
+        "ja": {
+          "title": "Desert Eagle",
+          "intro": "着脱式マガジン。最終弾後にスライドが開いたままになります。",
+          "steps": [
+            "短いマガジンを受けるには、銃を持つ手で B／Y を押す前に支持手の Grip と Trigger を保持します。受けたマガジンは Trigger で保持され、Grip は離せます。"
+          ]
+        },
+        "ko": {
+          "title": "Desert Eagle",
+          "intro": "분리식 탄창이며 마지막 발사 후 슬라이드가 후퇴 고정됩니다.",
+          "steps": [
+            "짧은 탄창을 받으려면 총을 든 손의 B/Y를 누르기 전에 보조 손의 Grip과 Trigger를 누르세요. Trigger가 받은 탄창을 유지하므로 이후 Grip은 놓아도 됩니다."
+          ]
+        }
+      },
+      "recipe": "button-lock",
+      "aliases": [
+        "de50",
+        "gold"
+      ],
+      "related": [
+        "reload",
+        "quick-load"
+      ],
+      "sources": [
+        "src/client/component/vr/gameplay/weapons/de50/mechanics.hpp",
+        "docs/vr-button-magazine-catch.md"
+      ]
+    },
+    {
+      "id": "m1911",
+      "category": "weapons",
+      "text": {
+        "zh-CN": {
+          "title": "M1911 .45",
+          "intro": "可拆弹匣、套筒空仓挂机。",
+          "steps": [
+            "想接住退出的短弹匣：辅助握枪手同时按住 Grip 和 Trigger，再由持枪手按 B/Y。成功接住后 Trigger 维持弹匣，Grip 可独立松开。"
+          ]
+        },
+        "en": {
+          "title": "M1911 .45",
+          "intro": "Detachable magazine with last-round slide lock.",
+          "steps": [
+            "To catch the short magazine, hold both Grip and Trigger in the support hand before the firing hand presses B/Y. Trigger retains the caught magazine; Grip can then be released."
+          ]
+        },
+        "zh-TW": {
+          "title": "M1911 .45",
+          "intro": "可拆彈匣、套筒空倉掛機。",
+          "steps": [
+            "想接住退出的短彈匣：輔助握槍手同時按住 Grip 和 Trigger，再由持槍手按 B/Y。成功接住后 Trigger 維持彈匣，Grip 可獨立松開。"
+          ]
+        },
+        "fr": {
+          "title": "M1911 .45",
+          "intro": "Chargeur amovible, glissière bloquée après la dernière cartouche.",
+          "steps": [
+            "Pour rattraper le petit chargeur, maintenez Grip et Trigger de la main d’appui avant B/Y de la main armée. Trigger garde le chargeur ; vous pouvez ensuite relâcher Grip."
+          ]
+        },
+        "de": {
+          "title": "M1911 .45",
+          "intro": "Wechselmagazin mit Schlittenfang nach dem letzten Schuss.",
+          "steps": [
+            "Zum Fangen des kurzen Magazins vor B/Y der Schusshand Grip und Trigger der Stützhand halten. Trigger hält das gefangene Magazin; Grip kann dann gelöst werden."
+          ]
+        },
+        "es": {
+          "title": "M1911 .45",
+          "intro": "Cargador extraíble con bloqueo de corredera al último disparo.",
+          "steps": [
+            "Para atrapar el cargador corto, mantén Grip y Trigger en la mano de apoyo antes de pulsar B/Y con la otra. Trigger retiene el cargador; después puedes soltar Grip."
+          ]
+        },
+        "ru": {
+          "title": "M1911 .45",
+          "intro": "Съёмный магазин, задержка кожуха после последнего выстрела.",
+          "steps": [
+            "Чтобы поймать короткий магазин, зажмите Grip и Trigger поддерживающей руки до B/Y стреляющей руки. Trigger удерживает пойманный магазин, Grip можно отпустить."
+          ]
+        },
+        "ja": {
+          "title": "M1911 .45",
+          "intro": "着脱式マガジン。最終弾後にスライドが開いたままになります。",
+          "steps": [
+            "短いマガジンを受けるには、銃を持つ手で B／Y を押す前に支持手の Grip と Trigger を保持します。受けたマガジンは Trigger で保持され、Grip は離せます。"
+          ]
+        },
+        "ko": {
+          "title": "M1911 .45",
+          "intro": "분리식 탄창이며 마지막 발사 후 슬라이드가 후퇴 고정됩니다.",
+          "steps": [
+            "짧은 탄창을 받으려면 총을 든 손의 B/Y를 누르기 전에 보조 손의 Grip과 Trigger를 누르세요. Trigger가 받은 탄창을 유지하므로 이후 Grip은 놓아도 됩니다."
+          ]
+        }
+      },
+      "recipe": "button-lock",
+      "related": [
+        "reload",
+        "quick-load"
+      ],
+      "sources": [
+        "src/client/component/vr/gameplay/weapons/m1911/mechanics.hpp",
+        "docs/vr-button-magazine-catch.md"
+      ]
+    },
+    {
+      "id": "miniuzi",
+      "category": "weapons",
+      "text": {
+        "zh-CN": {
+          "title": "Mini Uzi",
+          "intro": "开膛待击；换弹不会留下额外的膛内一发。",
+          "steps": [
+            "持枪手按 B/Y 退弹匣。用空闲手 Trigger 从腰位取新弹匣装入，再松开。",
+            "枪机未待发时，用 Trigger 拉机柄到后端后松开，让它处于待击位置。",
+            "没有单独的空仓挂机释放步骤；不要按闭膛武器的方式去找额外一发。"
+          ]
+        },
+        "en": {
+          "title": "Mini Uzi",
+          "intro": "Open-bolt operation; no extra chambered round.",
+          "steps": [
+            "Press B/Y to eject. Draw and insert a waist magazine with the free hand’s Trigger, then release.",
+            "If the bolt is not cocked, use Trigger to pull the handle fully back and release it into the ready position.",
+            "There is no separate last-round lock release or chambered bonus round."
+          ]
+        },
+        "zh-TW": {
+          "title": "Mini Uzi",
+          "intro": "開膛待擊；換彈不會留下額外的膛內一發。",
+          "steps": [
+            "持槍手按 B/Y 退彈匣。用空閑手 Trigger 從腰位取新彈匣裝入，再松開。",
+            "槍機未待發時，用 Trigger 拉機柄到后端后松開，讓它處于待擊位置。",
+            "沒有單獨的空倉掛機釋放步驟；不要按閉膛武器的方式去找額外一發。"
+          ]
+        },
+        "fr": {
+          "title": "Mini Uzi",
+          "intro": "Fonctionnement à culasse ouverte, sans cartouche supplémentaire chambrée.",
+          "steps": [
+            "B/Y éjecte. Prenez un chargeur à la taille avec Trigger de la main libre, insérez et relâchez.",
+            "Si la culasse n’est pas armée, tirez le levier à fond avec Trigger puis relâchez en position prête.",
+            "Pas de libération séparée après la dernière cartouche, ni de cartouche bonus chambrée."
+          ]
+        },
+        "de": {
+          "title": "Mini Uzi",
+          "intro": "Offener Verschluss, keine zusätzliche Patrone im Lager.",
+          "steps": [
+            "B/Y wirft aus. Hüftmagazin mit Trigger der freien Hand nehmen, einsetzen und lösen.",
+            "Ist der Verschluss nicht gespannt, Hebel mit Trigger ganz zurückziehen und in Bereitschaftsstellung lösen.",
+            "Kein separater Verschlussfanglöser und keine Zusatzpatrone im Lager."
+          ]
+        },
+        "es": {
+          "title": "Mini Uzi",
+          "intro": "Dispara a cerrojo abierto, sin cartucho extra en recámara.",
+          "steps": [
+            "B/Y expulsa. Saca e inserta un cargador de cintura con Trigger de la mano libre y suelta.",
+            "Si el cerrojo no está montado, tira de la palanca a fondo con Trigger y suéltala en posición lista.",
+            "No hay liberador separado del último disparo ni cartucho extra en recámara."
+          ]
+        },
+        "ru": {
+          "title": "Mini Uzi",
+          "intro": "Стрельба с открытого затвора, без дополнительного патрона в патроннике.",
+          "steps": [
+            "B/Y сбрасывает магазин. Свободной рукой с Trigger возьмите поясной магазин, вставьте и отпустите.",
+            "Если затвор не взведён, оттяните рукоятку до конца с Trigger и отпустите в готовое положение.",
+            "Нет отдельного снятия задержки и дополнительного патрона в патроннике."
+          ]
+        },
+        "ja": {
+          "title": "Mini Uzi",
+          "intro": "オープンボルト方式。薬室の追加 1 発はありません。",
+          "steps": [
+            "B／Y で排出します。空いた手の Trigger で腰のマガジンを取って挿入し、離します。",
+            "ボルトがコッキングされていなければ Trigger でハンドルを最後まで引き、離して準備位置へ戻します。",
+            "最終弾後の独立した解除操作や、薬室の追加弾はありません。"
+          ]
+        },
+        "ko": {
+          "title": "Mini Uzi",
+          "intro": "오픈 볼트 방식이며 약실에 추가 한 발이 없습니다.",
+          "steps": [
+            "B/Y로 분리하고 빈손 Trigger로 허리 탄창을 꺼내 넣은 뒤 놓습니다.",
+            "노리쇠가 장전되지 않았으면 Trigger로 손잡이를 끝까지 당겨 놓아 준비 위치에 둡니다.",
+            "최종탄 후 별도 멈치 해제나 약실 추가 탄은 없습니다."
+          ]
+        }
+      },
+      "related": [
+        "reload",
+        "quick-load"
+      ],
+      "sources": [
+        "src/client/component/vr/gameplay/weapons/miniuzi/mechanics.hpp"
+      ]
+    },
+    {
+      "id": "mp5",
+      "category": "weapons",
+      "text": {
+        "zh-CN": {
+          "title": "MP5",
+          "intro": "弹匣实体拉出，机柄可手动挂起和下拍释放。",
+          "steps": [
+            "也可以拿备用弹匣，朝枪口方向击打弹匣后的释放拨片，使旧弹匣退出。B/Y 不会按键退匣。"
+          ]
+        },
+        "en": {
+          "title": "MP5",
+          "intro": "Physical magazine pull; charging handle can be caught and slapped down.",
+          "steps": [
+            "A spare magazine can strike the paddle behind the installed magazine toward the muzzle to release it. B/Y does not eject."
+          ]
+        },
+        "zh-TW": {
+          "title": "MP5",
+          "intro": "彈匣實體拉出，機柄可手動掛起和下拍釋放。",
+          "steps": [
+            "也可以拿備用彈匣，朝槍口方向擊打彈匣后的釋放撥片，使舊彈匣退出。B/Y 不會按鍵退匣。"
+          ]
+        },
+        "fr": {
+          "title": "MP5",
+          "intro": "Retrait physique du chargeur ; levier pouvant être accroché puis frappé vers le bas.",
+          "steps": [
+            "Un chargeur neuf peut frapper le levier derrière le chargeur monté vers le canon pour le libérer. B/Y n’éjecte pas."
+          ]
+        },
+        "de": {
+          "title": "MP5",
+          "intro": "Magazin von Hand ziehen; Spannhebel kann eingerastet und heruntergeschlagen werden.",
+          "steps": [
+            "Ersatzmagazin kann den Hebel hinter dem Magazin zur Mündung schlagen und entriegeln. B/Y wirft nicht aus."
+          ]
+        },
+        "es": {
+          "title": "MP5",
+          "intro": "Extracción manual; la palanca puede engancharse y golpearse hacia abajo.",
+          "steps": [
+            "Un cargador de repuesto puede golpear la paleta tras el instalado hacia la boca para soltarlo. B/Y no expulsa."
+          ]
+        },
+        "ru": {
+          "title": "MP5",
+          "intro": "Ручное извлечение магазина; рукоятка фиксируется и освобождается ударом вниз.",
+          "steps": [
+            "Запасным магазином можно ударить заднюю защёлку к дулу для сброса. B/Y не сбрасывает."
+          ]
+        },
+        "ja": {
+          "title": "MP5",
+          "intro": "マガジンを手で引き抜きます。ハンドルは固定し、下へ叩いて解除できます。",
+          "steps": [
+            "予備マガジンで装着済みマガジン後方のレバーを銃口方向へ叩くと外れます。B／Y では排出しません。"
+          ]
+        },
+        "ko": {
+          "title": "MP5",
+          "intro": "탄창을 직접 당겨 빼며 장전 손잡이를 걸고 아래로 쳐서 해제할 수 있습니다.",
+          "steps": [
+            "예비 탄창으로 장착된 탄창 뒤 패들을 총구 쪽으로 치면 분리됩니다. B/Y로는 빠지지 않습니다."
+          ]
+        }
+      },
+      "recipe": "hk",
+      "aliases": [
+        "mp5"
+      ],
+      "related": [
+        "reload"
+      ],
+      "sources": [
+        "src/client/component/vr/gameplay/weapons/mp5/mechanics.hpp",
+        "docs/vr-manual-handle-catch.md",
+        "docs/vr-impact-release.md"
+      ]
+    },
+    {
+      "id": "p90",
+      "category": "weapons",
+      "text": {
+        "zh-CN": {
+          "title": "P90",
+          "intro": "顶部横置弹匣向上抽出、向下装入。",
+          "steps": [
+            "空闲手用 Trigger 捏住顶部弹匣，向上抽出。B/Y 不会让它自动掉落。",
+            "用 Trigger 从腰侧取备用弹匣，保持横置方向，从上方装入枪顶并松开。",
+            "打空后捏住任一侧的拉机柄，完整拉后再回位。没有最后一发后的挂机释放步骤。"
+          ]
+        },
+        "en": {
+          "title": "P90",
+          "intro": "The horizontal top magazine withdraws upward and seats downward.",
+          "steps": [
+            "Pinch the top magazine with the free hand’s Trigger and pull upward. B/Y does not drop it free.",
+            "Draw a spare from the waist with Trigger, keep it horizontal and seat it downward onto the gun, then release.",
+            "After running empty, fully cycle either side charging handle. There is no last-round hold-open release."
+          ]
+        },
+        "zh-TW": {
+          "title": "P90",
+          "intro": "頂部橫置彈匣向上抽出、向下裝入。",
+          "steps": [
+            "空閑手用 Trigger 捏住頂部彈匣，向上抽出。B/Y 不會讓它自動掉落。",
+            "用 Trigger 從腰側取備用彈匣，保持橫置方向，從上方裝入槍頂并松開。",
+            "打空后捏住任一側的拉機柄，完整拉后再回位。沒有最后一發后的掛機釋放步驟。"
+          ]
+        },
+        "fr": {
+          "title": "P90",
+          "intro": "Le chargeur horizontal supérieur se retire vers le haut et s’insère vers le bas.",
+          "steps": [
+            "Pincez le chargeur supérieur avec Trigger et tirez vers le haut. B/Y ne le fait pas tomber.",
+            "Prenez un chargeur à la taille avec Trigger, gardez-le horizontal, insérez vers le bas puis relâchez.",
+            "À vide, effectuez un cycle complet avec l’un des leviers latéraux. Pas de libération séparée de fin de chargeur."
+          ]
+        },
+        "de": {
+          "title": "P90",
+          "intro": "Horizontales Obermagazin wird nach oben entnommen und nach unten eingesetzt.",
+          "steps": [
+            "Oberes Magazin mit Trigger greifen und hochziehen. B/Y lässt es nicht fallen.",
+            "Ersatz mit Trigger an der Hüfte nehmen, waagerecht halten, nach unten einsetzen und lösen.",
+            "Nach Leerschießen einen der seitlichen Spannhebel vollständig betätigen. Kein separater Verschlussfanglöser."
+          ]
+        },
+        "es": {
+          "title": "P90",
+          "intro": "El cargador horizontal superior sale hacia arriba y entra hacia abajo.",
+          "steps": [
+            "Sujeta el cargador superior con Trigger y tira arriba. B/Y no lo suelta.",
+            "Saca otro con Trigger de la cintura, mantenlo horizontal e insértalo hacia abajo; suelta.",
+            "En vacío, acciona por completo cualquiera de las palancas laterales. No hay retén final separado."
+          ]
+        },
+        "ru": {
+          "title": "P90",
+          "intro": "Горизонтальный верхний магазин извлекается вверх, устанавливается вниз.",
+          "steps": [
+            "Захватите верхний магазин Trigger и тяните вверх. B/Y его не сбрасывает.",
+            "Возьмите поясной запасной магазин Trigger, держите горизонтально, опустите на оружие и отпустите.",
+            "После опустошения полностью передёрните любую боковую рукоятку. Отдельного снятия задержки нет."
+          ]
+        },
+        "ja": {
+          "title": "P90",
+          "intro": "上部の水平マガジンは上に抜き、下に押して装着します。",
+          "steps": [
+            "空いた手の Trigger で上部マガジンをつかみ、上へ引きます。B／Y では落ちません。",
+            "Trigger で腰から予備を取り、水平を保って銃の上から下へ装着し、離します。",
+            "撃ち切り後は左右いずれかのハンドルを完全に往復させます。最終弾後の独立した解除機構はありません。"
+          ]
+        },
+        "ko": {
+          "title": "P90",
+          "intro": "상단 수평 탄창은 위로 빼고 아래로 넣습니다.",
+          "steps": [
+            "빈손 Trigger로 상단 탄창을 잡아 위로 당깁니다. B/Y로 떨어뜨릴 수 없습니다.",
+            "허리에서 Trigger로 새 탄창을 꺼내 수평으로 유지한 채 총 위에서 아래로 넣고 놓습니다.",
+            "탄을 다 쓰면 양쪽 중 하나의 손잡이를 완전히 왕복합니다. 별도 최종탄 멈치 해제는 없습니다."
+          ]
+        }
+      },
+      "related": [
+        "reload"
+      ],
+      "sources": [
+        "src/client/component/vr/gameplay/weapons/p90/reload_profile.hpp",
+        "docs/vr-p90-striker.md"
+      ]
+    },
+    {
+      "id": "ak47",
+      "category": "weapons",
+      "text": {
+        "en": {
+          "title": "AK-47",
+          "intro": "AK rock-in magazine: hook the front, rock it back; rock it forward to remove.",
+          "steps": [
+            "Insert: tilt the new magazine's bottom forward, hook its front lug at the front of the well, then rock it back until it latches.",
+            "Remove: hold Trigger on the installed magazine and rock its bottom forward about 12 degrees; it comes free into your hand.",
+            "Quick swap: strike the latch behind the installed magazine forward with a spare to drop the old one, then seat the spare.",
+            "The charging handle travels to the rear of its cut-out; pull it fully back and let it go."
+          ]
+        },
+        "ko": {
+          "title": "AK-47",
+          "intro": "AK식 탄창: 앞을 걸고 뒤로 젖혀 끼우고, 앞으로 젖혀 뺍니다.",
+          "steps": [
+            "끼우기: 새 탄창 아래쪽을 앞으로 기울여 앞 걸쇠를 탄창 구멍 앞에 건 뒤, 뒤로 젖혀 딸깍 걸리게 합니다.",
+            "빼기: 꽂힌 탄창을 트리거로 잡고 아래쪽을 앞으로 약 12° 젖히면 손으로 빠집니다.",
+            "빠른 교체: 새 탄창으로 꽂힌 탄창 뒤의 걸쇠를 앞쪽으로 치면 헌 탄창이 떨어집니다. 그다음 새 탄창을 끼우세요.",
+            "장전 손잡이는 홈 끝까지 당겼다가 놓습니다."
+          ]
+        }
+      },
+      "recipe": "pull-charge",
+      "related": [
+        "reload"
+      ],
+      "sources": [
+        "src/client/component/vr/gameplay/weapons/ak47/mechanics.hpp",
+        "docs/vr-impact-release.md"
+      ]
+    },
+    {
+      "id": "ak74u",
+      "category": "weapons",
+      "text": {
+        "en": {
+          "title": "AK-74U",
+          "intro": "AK rock-in magazine: hook the front, rock it back; rock it forward to remove.",
+          "steps": [
+            "Insert: tilt the new magazine's bottom forward, hook its front lug at the front of the well, then rock it back until it latches.",
+            "Remove: hold Trigger on the installed magazine and rock its bottom forward about 12 degrees; it comes free into your hand.",
+            "Quick swap: strike the latch behind the installed magazine forward with a spare to drop the old one, then seat the spare.",
+            "The charging handle travels to the rear of its cut-out; pull it fully back and let it go."
+          ]
+        },
+        "ko": {
+          "title": "AK-74U",
+          "intro": "AK식 탄창: 앞을 걸고 뒤로 젖혀 끼우고, 앞으로 젖혀 뺍니다.",
+          "steps": [
+            "끼우기: 새 탄창 아래쪽을 앞으로 기울여 앞 걸쇠를 탄창 구멍 앞에 건 뒤, 뒤로 젖혀 딸깍 걸리게 합니다.",
+            "빼기: 꽂힌 탄창을 트리거로 잡고 아래쪽을 앞으로 약 12° 젖히면 손으로 빠집니다.",
+            "빠른 교체: 새 탄창으로 꽂힌 탄창 뒤의 걸쇠를 앞쪽으로 치면 헌 탄창이 떨어집니다. 그다음 새 탄창을 끼우세요.",
+            "장전 손잡이는 홈 끝까지 당겼다가 놓습니다."
+          ]
+        }
+      },
+      "recipe": "pull-charge",
+      "related": [
+        "reload"
+      ],
+      "sources": [
+        "src/client/component/vr/gameplay/weapons/ak47/mechanics.hpp",
+        "docs/vr-impact-release.md"
+      ]
+    },
+    {
+      "id": "m4",
+      "category": "weapons",
+      "text": {
+        "zh-CN": {
+          "title": "M4A1",
+          "intro": "可按键退匣与释放挂机。",
+          "steps": [
+            "装入有弹弹匣并松开操作手后，空手向内拍枪身左侧挂机释放钮，也可上膛。带下挂武器时，主枪和下挂弹药分别装填。"
+          ]
+        },
+        "en": {
+          "title": "M4A1",
+          "intro": "Button magazine and bolt release.",
+          "steps": [
+            "After seating a loaded magazine and freeing the hand, slap the left receiver paddle inward as another bolt-release route. Underbarrel ammunition is loaded separately."
+          ]
+        },
+        "zh-TW": {
+          "title": "M4A1",
+          "intro": "可按鍵退匣與釋放掛機。",
+          "steps": [
+            "裝入有彈彈匣并松開操作手后，空手向內拍槍身左側掛機釋放鈕，也可上膛。帶下掛武器時，主槍和下掛彈藥分別裝填。"
+          ]
+        },
+        "fr": {
+          "title": "M4A1",
+          "intro": "Éjection du chargeur et libération de culasse par bouton.",
+          "steps": [
+            "Après insertion d’un chargeur plein et libération de la main, frappez la palette gauche vers l’intérieur pour libérer la culasse. L’accessoire sous canon se recharge séparément."
+          ]
+        },
+        "de": {
+          "title": "M4A1",
+          "intro": "Magazin- und Verschlussfreigabe per Taste.",
+          "steps": [
+            "Nach vollem Magazin und freier Hand linke Wippe nach innen schlagen als weitere Verschlussfreigabe. Unterlaufmunition wird separat geladen."
+          ]
+        },
+        "es": {
+          "title": "M4A1",
+          "intro": "Liberación de cargador y cerrojo por botón.",
+          "steps": [
+            "Tras poner un cargador lleno y liberar la mano, golpea la paleta izquierda hacia dentro para soltar el cerrojo. El accesorio bajo cañón se carga aparte."
+          ]
+        },
+        "ru": {
+          "title": "M4A1",
+          "intro": "Кнопочное освобождение магазина и затвора.",
+          "steps": [
+            "Вставив полный магазин и освободив руку, ударьте левый рычаг внутрь для освобождения затвора. Подствольное оружие заряжается отдельно."
+          ]
+        },
+        "ja": {
+          "title": "M4A1",
+          "intro": "ボタンでマガジン排出とボルト解放ができます。",
+          "steps": [
+            "装填済みマガジンを入れて手を空け、左レシーバーレバーを内側へ叩く方法でもボルトを解放できます。アンダーバレルの弾薬は別に装填します。"
+          ]
+        },
+        "ko": {
+          "title": "M4A1",
+          "intro": "버튼으로 탄창과 노리쇠를 해제합니다.",
+          "steps": [
+            "탄창을 넣고 손을 비운 뒤 왼쪽 리시버 패들을 안쪽으로 쳐서도 노리쇠를 해제합니다. 하부 부착 무기 탄약은 따로 장전합니다."
+          ]
+        }
+      },
+      "recipe": "button-lock",
+      "related": [
+        "reload",
+        "underbarrel"
+      ],
+      "sources": [
+        "src/client/component/vr/gameplay/weapons/m4/reload_profile.hpp",
+        "docs/vr-receiver-bolt-release.md"
+      ]
+    },
+    {
+      "id": "m16",
+      "category": "weapons",
+      "text": {
+        "zh-CN": {
+          "title": "M16A4",
+          "intro": "三发点射；换弹操作沿用可按键退匣机构。",
+          "steps": [
+            "装入有弹弹匣并松开操作手后，空手向内拍枪身左侧挂机释放钮，也可上膛。带下挂武器时，主枪和下挂弹药分别装填。"
+          ]
+        },
+        "en": {
+          "title": "M16A4",
+          "intro": "Three-round burst with button magazine release.",
+          "steps": [
+            "After seating a loaded magazine and freeing the hand, slap the left receiver paddle inward as another bolt-release route. Underbarrel ammunition is loaded separately."
+          ]
+        },
+        "zh-TW": {
+          "title": "M16A4",
+          "intro": "三發點射；換彈操作沿用可按鍵退匣機構。",
+          "steps": [
+            "裝入有彈彈匣并松開操作手后，空手向內拍槍身左側掛機釋放鈕，也可上膛。帶下掛武器時，主槍和下掛彈藥分別裝填。"
+          ]
+        },
+        "fr": {
+          "title": "M16A4",
+          "intro": "Rafales de trois coups et éjection du chargeur par bouton.",
+          "steps": [
+            "Après insertion d’un chargeur plein et libération de la main, frappez la palette gauche vers l’intérieur pour libérer la culasse. L’accessoire sous canon se recharge séparément."
+          ]
+        },
+        "de": {
+          "title": "M16A4",
+          "intro": "Dreischussfeuer mit Magazinauswurf per Taste.",
+          "steps": [
+            "Nach vollem Magazin und freier Hand linke Wippe nach innen schlagen als weitere Verschlussfreigabe. Unterlaufmunition wird separat geladen."
+          ]
+        },
+        "es": {
+          "title": "M16A4",
+          "intro": "Ráfagas de tres con expulsión por botón.",
+          "steps": [
+            "Tras poner un cargador lleno y liberar la mano, golpea la paleta izquierda hacia dentro para soltar el cerrojo. El accesorio bajo cañón se carga aparte."
+          ]
+        },
+        "ru": {
+          "title": "M16A4",
+          "intro": "Отсечка по три, сброс магазина кнопкой.",
+          "steps": [
+            "Вставив полный магазин и освободив руку, ударьте левый рычаг внутрь для освобождения затвора. Подствольное оружие заряжается отдельно."
+          ]
+        },
+        "ja": {
+          "title": "M16A4",
+          "intro": "3 点バーストで、ボタンによるマガジン排出に対応。",
+          "steps": [
+            "装填済みマガジンを入れて手を空け、左レシーバーレバーを内側へ叩く方法でもボルトを解放できます。アンダーバレルの弾薬は別に装填します。"
+          ]
+        },
+        "ko": {
+          "title": "M16A4",
+          "intro": "3점사이며 버튼으로 탄창을 분리합니다.",
+          "steps": [
+            "탄창을 넣고 손을 비운 뒤 왼쪽 리시버 패들을 안쪽으로 쳐서도 노리쇠를 해제합니다. 하부 부착 무기 탄약은 따로 장전합니다."
+          ]
+        }
+      },
+      "recipe": "button-lock",
+      "related": [
+        "reload",
+        "underbarrel"
+      ],
+      "sources": [
+        "src/client/component/vr/gameplay/weapons/m16/reload_profile.hpp",
+        "docs/vr-receiver-bolt-release.md"
+      ]
+    },
+    {
+      "id": "rpd",
+      "category": "weapons",
+      "text": {
+        "zh-CN": {
+          "title": "RPD",
+          "intro": "弹鼓向下取下，从下方向上装入；先打开瞄具桥架和供弹盖。",
+          "steps": [
+            "持枪手按 B/Y 可打开瞄具桥架，也可以用空闲手 Trigger 沿铰链翻开。按键只打开，不负责关闭。",
+            "用 Trigger 翻开供弹盖，捏住旧弹鼓向下拉出。上下方向以枪身为准。",
+            "用 Trigger 从腰侧取新弹鼓，从下方向上送入并装到位。松开弹鼓，再抓弹链前端放到供弹槽。",
+            "先扣合供弹盖，再合回瞄具桥架；完整拉机柄让枪机待发。"
+          ]
+        },
+        "en": {
+          "title": "RPD",
+          "intro": "Remove the drum downward; install upward from below. Open the optic bridge and feed cover first.",
+          "steps": [
+            "Press B/Y in the firing hand to open the optic bridge, or rotate it open with the free hand’s Trigger. The button opens it; it does not close it.",
+            "Lift the feed cover with Trigger, then pinch and pull the old drum downward relative to the gun.",
+            "Draw a waist drum with Trigger and guide it upward from below until seated. Release it, then grasp the leading belt and place it on the tray.",
+            "Latch the feed cover before closing the optic bridge, and fully cock the charging handle."
+          ]
+        },
+        "zh-TW": {
+          "title": "RPD",
+          "intro": "彈鼓向下取下，從下方向上裝入；先打開瞄具橋架和供彈蓋。",
+          "steps": [
+            "持槍手按 B/Y 可打開瞄具橋架，也可以用空閑手 Trigger 沿鉸鏈翻開。按鍵只打開，不負責關閉。",
+            "用 Trigger 翻開供彈蓋，捏住舊彈鼓向下拉出。上下方向以槍身為準。",
+            "用 Trigger 從腰側取新彈鼓，從下方向上送入并裝到位。松開彈鼓，再抓彈鏈前端放到供彈槽。",
+            "先扣合供彈蓋，再合回瞄具橋架；完整拉機柄讓槍機待發。"
+          ]
+        },
+        "fr": {
+          "title": "RPD",
+          "intro": "Retirez le tambour vers le bas, insérez depuis le bas vers le haut. Ouvrez d’abord le support optique et le couvercle.",
+          "steps": [
+            "B/Y de la main armée ouvre le support optique ; vous pouvez aussi le tourner avec Trigger de l’autre main. Le bouton ne le ferme pas.",
+            "Relevez le couvercle avec Trigger puis tirez l’ancien tambour vers le bas de l’arme.",
+            "Prenez un tambour à la taille avec Trigger, insérez vers le haut depuis le bas, relâchez puis posez le premier maillon sur le plateau.",
+            "Verrouillez le couvercle avant de fermer le support optique, puis armez complètement avec le levier."
+          ]
+        },
+        "de": {
+          "title": "RPD",
+          "intro": "Trommel nach unten entnehmen, von unten einsetzen. Zuerst Optikbrücke und Zuführdeckel öffnen.",
+          "steps": [
+            "B/Y der Schusshand öffnet die Optikbrücke, alternativ mit Trigger aufdrehen. Die Taste schließt sie nicht.",
+            "Deckel mit Trigger anheben, alte Trommel relativ zur Waffe nach unten ziehen.",
+            "Trommel an der Hüfte mit Trigger nehmen, von unten einsetzen und lösen. Dann Gurtanfang auf die Zuführung legen.",
+            "Deckel verriegeln, bevor die Optikbrücke geschlossen wird; Spannhebel vollständig betätigen."
+          ]
+        },
+        "es": {
+          "title": "RPD",
+          "intro": "Saca el tambor abajo e insértalo desde abajo. Abre antes el puente óptico y la tapa.",
+          "steps": [
+            "B/Y de la mano del arma abre el puente óptico; también puedes girarlo con Trigger de la otra. El botón no lo cierra.",
+            "Levanta la tapa con Trigger y tira del tambor hacia abajo respecto al arma.",
+            "Saca un tambor con Trigger en la cintura, insértalo desde abajo y suelta; coloca el inicio de la cinta en la bandeja.",
+            "Asegura la tapa antes de cerrar el puente óptico y monta completamente la palanca."
+          ]
+        },
+        "ru": {
+          "title": "RPD",
+          "intro": "Барабан снимается вниз, ставится снизу вверх. Сначала откройте оптический мост и крышку.",
+          "steps": [
+            "B/Y руки с оружием открывает оптический мост; можно повернуть его Trigger другой руки. Кнопка не закрывает.",
+            "Поднимите крышку Trigger и вытяните барабан вниз относительно оружия.",
+            "Возьмите барабан у пояса с Trigger, вставьте снизу вверх, отпустите, затем уложите передний конец ленты на лоток.",
+            "Защёлкните крышку до закрытия оптического моста и полностью взведите рукоятку."
+          ]
+        },
+        "ja": {
+          "title": "RPD",
+          "intro": "ドラムは下へ抜き、下から上へ挿入。先に光学ブリッジと給弾カバーを開きます。",
+          "steps": [
+            "持つ手の B／Y か空いた手の Trigger で光学ブリッジを開きます。ボタンでは開くだけで、閉じません。",
+            "Trigger で給弾カバーを上げ、古いドラムを銃基準で下へ引き抜きます。",
+            "Trigger で腰からドラムを取り、下から上へ入れて離します。その後ベルト先端をつかみ、トレーに置きます。",
+            "給弾カバーをロックしてから光学ブリッジを閉じ、ハンドルを完全にコッキングします。"
+          ]
+        },
+        "ko": {
+          "title": "RPD",
+          "intro": "드럼은 아래로 빼고 아래에서 위로 넣습니다. 먼저 조준경 브리지와 급탄 덮개를 여세요.",
+          "steps": [
+            "총을 든 손의 B/Y로 조준경 브리지를 열거나 빈손 Trigger로 회전시켜 엽니다. 버튼으로 닫을 수는 없습니다.",
+            "Trigger로 급탄 덮개를 올린 뒤 기존 드럼을 총 기준 아래로 당겨 빼세요.",
+            "허리에서 Trigger로 드럼을 꺼내 아래에서 위로 넣고 놓은 뒤 탄띠 앞부분을 급탄판에 올립니다.",
+            "급탄 덮개를 잠근 뒤 조준경 브리지를 닫고 장전 손잡이를 완전히 당기세요."
+          ]
+        }
+      },
+      "related": [
+        "reload"
+      ],
+      "sources": [
+        "src/client/component/vr/gameplay/weapons/rpd/reload_profile.hpp",
+        "docs/vr-belt-fed-weapons.md"
+      ]
+    },
+    {
+      "id": "m14",
+      "category": "weapons",
+      "text": {
+        "zh-CN": {
+          "title": "M14 EBR / M21",
+          "intro": "半自动，弹匣实体拆装，打空后挂机。",
+          "steps": [
+            "可用备用弹匣向前击打弹匣后方的卡笋。B/Y 不负责退匣或释放挂机，使用机柄完成上膛。"
+          ]
+        },
+        "en": {
+          "title": "M14 EBR / M21",
+          "intro": "Semi-automatic with physical magazine removal and last-round hold-open.",
+          "steps": [
+            "A spare can strike the rear magazine latch forward. B/Y does not eject or release hold-open; use the handle to chamber."
+          ]
+        },
+        "zh-TW": {
+          "title": "M14 EBR / M21",
+          "intro": "半自動，彈匣實體拆裝，打空后掛機。",
+          "steps": [
+            "可用備用彈匣向前擊打彈匣后方的卡筍。B/Y 不負責退匣或釋放掛機，使用機柄完成上膛。"
+          ]
+        },
+        "fr": {
+          "title": "M14 EBR / M21",
+          "intro": "Semi-automatique, retrait manuel et blocage après la dernière cartouche.",
+          "steps": [
+            "Le chargeur neuf peut frapper le verrou arrière vers l’avant. B/Y ne libère ni chargeur ni culasse ; armez avec le levier."
+          ]
+        },
+        "de": {
+          "title": "M14 EBR / M21",
+          "intro": "Halbautomatisch, manuelle Magazinentnahme und Verschlussfang.",
+          "steps": [
+            "Ersatzmagazin kann die hintere Raste nach vorne schlagen. B/Y löst weder Magazin noch Verschlussfang; Hebel zum Laden nutzen."
+          ]
+        },
+        "es": {
+          "title": "M14 EBR / M21",
+          "intro": "Semiautomático, extracción manual y retén al último disparo.",
+          "steps": [
+            "El repuesto puede golpear adelante el retén trasero. B/Y no expulsa ni libera el cerrojo; usa la palanca."
+          ]
+        },
+        "ru": {
+          "title": "M14 EBR / M21",
+          "intro": "Полуавтомат, ручное извлечение и задержка после последнего патрона.",
+          "steps": [
+            "Запасным можно ударить заднюю защёлку вперёд. B/Y не сбрасывает магазин и не снимает задержку; используйте рукоятку."
+          ]
+        },
+        "ja": {
+          "title": "M14 EBR / M21",
+          "intro": "セミオート。マガジンは手で外し、最終弾後にストップします。",
+          "steps": [
+            "予備で後部ラッチを前へ叩けます。B／Y はマガジン排出にもストップ解除にも使わず、ハンドルで装填します。"
+          ]
+        },
+        "ko": {
+          "title": "M14 EBR / M21",
+          "intro": "반자동이며 직접 탄창 분리와 최종탄 후퇴 고정을 지원합니다.",
+          "steps": [
+            "예비 탄창으로 뒤 걸쇠를 앞으로 칠 수 있습니다. B/Y는 탄창이나 후퇴 고정을 풀지 않으므로 손잡이로 장전하세요."
+          ]
+        }
+      },
+      "recipe": "pull-lock",
+      "aliases": [
+        "m14ebr"
+      ],
+      "related": [
+        "reload"
+      ],
+      "sources": [
+        "src/client/component/vr/gameplay/weapons/m14ebr/reload_profile.hpp",
+        "docs/vr-precision-rifles.md"
+      ]
+    },
+    {
+      "id": "m82",
+      "category": "weapons",
+      "text": {
+        "en": {
+          "title": "Barrett .50cal / M82A1",
+          "intro": "In One Shot, One Kill it rests on its bipod.",
+          "steps": [
+            "On the bipod: grip the rear with the right hand and steer the gun about the bipod within the mount's limits; the left hand may hold the handguard. Look through the actual scope; the right Trigger fires.",
+            "Carried: semi-automatic; charge after an empty magazine exchange."
+          ]
+        },
+        "ko": {
+          "title": "바렛 .50cal / M82A1",
+          "intro": "One Shot, One Kill에서는 양각대에 거치되어 있습니다.",
+          "steps": [
+            "거치 상태: 오른손으로 뒤쪽을 쥐고 양각대를 축으로 정해진 범위 안에서 돌립니다. 왼손은 총열 덮개를 잡아도 됩니다. 실제 조준경을 들여다보고 오른손 트리거로 쏩니다.",
+            "들고 다닐 때: 반자동이며, 빈 탄창을 갈고 나면 장전 손잡이를 당깁니다."
+          ]
+        }
+      },
+      "recipe": "pull-charge",
+      "related": [
+        "reload"
+      ],
+      "sources": [
+        "src/client/component/vr/gameplay/weapons/m82/reload_profile.hpp",
+        "docs/vr-precision-rifles.md"
+      ]
+    },
+    {
+      "id": "dragunov",
+      "category": "weapons",
+      "text": {
+        "en": {
+          "title": "Dragunov / SVD",
+          "intro": "Semi-automatic with the AK rock-in magazine.",
+          "steps": [
+            "Insert: hook the magazine's front lug at the front of the well, then rock it back to latch. Remove: hold Trigger on it and rock it forward about 12 degrees.",
+            "A spare magazine striking the latch forward also drops the installed one. Use the handle to chamber; B/Y does not release it."
+          ]
+        },
+        "ko": {
+          "title": "드라구노프 / SVD",
+          "intro": "AK식 탄창을 쓰는 반자동 저격총입니다.",
+          "steps": [
+            "끼우기: 탄창 앞 걸쇠를 탄창 구멍 앞에 걸고 뒤로 젖혀 겁니다. 빼기: 트리거로 잡고 앞으로 약 12° 젖힙니다.",
+            "새 탄창으로 걸쇠를 앞으로 쳐도 꽂힌 탄창이 빠집니다. 장전은 손잡이로 합니다. B/Y로는 빠지지 않습니다."
+          ]
+        }
+      },
+      "recipe": "pull-lock",
+      "related": [
+        "reload"
+      ],
+      "sources": [
+        "src/client/component/vr/gameplay/weapons/dragunov/reload_profile.hpp"
+      ]
+    },
+    {
+      "id": "m1014",
+      "category": "weapons",
+      "text": {
+        "zh-CN": {
+          "title": "M1014",
+          "intro": "半自动霰弹枪，逐发补弹，最后一发后枪机打开。",
+          "steps": [
+            "空闲手在腰位新按 Trigger 取一发霰弹。下方装填口补充弹管，不会自动把弹管里的子弹送进膛。",
+            "枪机挂机时，可把一发霰弹送进右侧抛壳口，直接装膛并闭合。",
+            "如果只补了弹管，用 Trigger 抓住右侧机柄，继续拉后再松开，让管内一发上膛。",
+            "它是半自动，每发之间不用泵动。完整拉动有弹枪机会退出一发未发射的霰弹。"
+          ]
+        },
+        "en": {
+          "title": "M1014",
+          "intro": "Semi-automatic tube shotgun; bolt stays open after the last shot.",
+          "steps": [
+            "Newly press Trigger at the waist to draw one shell. The underside port fills the tube without chambering it.",
+            "With the bolt locked open, place one shell in the right side port to chamber directly and close the bolt.",
+            "If you only filled the tube, pinch the right bolt handle with Trigger, pull farther back and release to chamber a tube round.",
+            "It is semi-automatic: no pump between shots. A full rack of a loaded action ejects an unfired shell."
+          ]
+        },
+        "zh-TW": {
+          "title": "M1014",
+          "intro": "半自動霰彈槍，逐發補彈，最后一發后槍機打開。",
+          "steps": [
+            "空閑手在腰位新按 Trigger 取一發霰彈。下方裝填口補充彈管，不會自動把彈管里的子彈送進膛。",
+            "槍機掛機時，可把一發霰彈送進右側拋殼口，直接裝膛并閉合。",
+            "如果只補了彈管，用 Trigger 抓住右側機柄，繼續拉后再松開，讓管內一發上膛。",
+            "它是半自動，每發之間不用泵動。完整拉動有彈槍機會退出一發未發射的霰彈。"
+          ]
+        },
+        "fr": {
+          "title": "M1014",
+          "intro": "Fusil semi-automatique à tube, culasse ouverte après le dernier tir.",
+          "steps": [
+            "Pressez à nouveau Trigger à la taille pour une cartouche. L’orifice inférieur remplit le tube sans chambrer.",
+            "Culasse bloquée ouverte, placez une cartouche dans l’orifice droit pour chambrer directement et fermer.",
+            "Si seul le tube est rempli, saisissez le levier droit avec Trigger, tirez encore vers l’arrière puis relâchez pour chambrer.",
+            "Semi-automatique : pas de pompe entre les tirs. Un cycle complet d’une arme chargée éjecte une cartouche intacte."
+          ]
+        },
+        "de": {
+          "title": "M1014",
+          "intro": "Halbautomatische Röhrenschrotflinte; Verschluss bleibt nach dem letzten Schuss offen.",
+          "steps": [
+            "Trigger an der Hüfte neu drücken für eine Patrone. Untere Öffnung füllt nur das Rohr, nicht die Kammer.",
+            "Bei offenem Verschluss eine Patrone rechts einlegen, um direkt zu laden und zu schließen.",
+            "Wenn nur das Rohr gefüllt wurde, rechten Hebel mit Trigger weiter zurückziehen und zum Laden lösen.",
+            "Halbautomatisch: kein Pumpen zwischen Schüssen. Volles Durchladen wirft eine scharfe Patrone aus."
+          ]
+        },
+        "es": {
+          "title": "M1014",
+          "intro": "Escopeta semiautomática de tubo; cierre abierto tras el último tiro.",
+          "steps": [
+            "Pulsa Trigger de nuevo en la cintura para un cartucho. El puerto inferior llena el tubo sin alimentar recámara.",
+            "Con cierre bloqueado abierto, mete un cartucho por el puerto derecho para alimentar directamente y cerrar.",
+            "Si solo llenaste el tubo, agarra la palanca derecha con Trigger, tira más atrás y suelta para alimentar.",
+            "Es semiautomática: no bombees entre disparos. Un ciclo completo cargada expulsa un cartucho sin disparar."
+          ]
+        },
+        "ru": {
+          "title": "M1014",
+          "intro": "Полуавтоматический трубчатый дробовик; затвор открыт после последнего выстрела.",
+          "steps": [
+            "Заново нажмите Trigger у пояса для патрона. Нижнее окно пополняет трубку, не патронник.",
+            "При открытой задержке вложите патрон в правое окно для прямого досылания и закрытия.",
+            "Если заполнена лишь трубка, захватите правую рукоятку Trigger, потяните дальше назад и отпустите для досылания.",
+            "Полуавтомат: помпа между выстрелами не нужна. Полный цикл заряженного затвора выбрасывает целый патрон."
+          ]
+        },
+        "ja": {
+          "title": "M1014",
+          "intro": "チューブ給弾のセミオート。最終弾後はボルトが開いたままです。",
+          "steps": [
+            "腰で Trigger を新たに押して 1 発取ります。下部ポートはチューブを補充し、薬室には装填しません。",
+            "ボルトが開いて固定されているときは右側ポートに 1 発入れると直接装填し、閉じます。",
+            "チューブだけを補充した場合、Trigger で右ボルトハンドルをさらに引いて離すと装填します。",
+            "セミオートなので発射ごとのポンプ操作は不要。装填済み状態で完全に操作すると未発射弾を排出します。"
+          ]
+        },
+        "ko": {
+          "title": "M1014",
+          "intro": "튜브식 반자동 산탄총이며 마지막 발사 후 노리쇠가 열립니다.",
+          "steps": [
+            "허리에서 Trigger를 새로 눌러 한 발을 꺼냅니다. 아래 장전구는 튜브만 채우며 약실 장전은 하지 않습니다.",
+            "노리쇠가 후퇴 고정되면 오른쪽 포트에 한 발을 넣어 바로 약실 장전하고 닫습니다.",
+            "튜브만 채웠다면 Trigger로 오른쪽 노리쇠 손잡이를 더 뒤로 당겼다가 놓아 장전하세요.",
+            "반자동이므로 발사 사이 펌프 조작이 없습니다. 장전 상태에서 완전히 왕복하면 미발사 탄이 배출됩니다."
+          ]
+        }
+      },
+      "related": [
+        "reload"
+      ],
+      "sources": [
+        "docs/vr-m1014.md"
+      ]
+    },
+    {
+      "id": "w1200",
+      "category": "weapons",
+      "text": {
+        "zh-CN": {
+          "title": "W1200",
+          "intro": "泵动霰弹枪，每发射击后拉后、推前。",
+          "steps": []
+        },
+        "en": {
+          "title": "W1200",
+          "intro": "Pump shotgun; pull back and push forward after each shot.",
+          "steps": []
+        },
+        "zh-TW": {
+          "title": "W1200",
+          "intro": "泵動霰彈槍，每發射擊后拉后、推前。",
+          "steps": []
+        },
+        "fr": {
+          "title": "W1200",
+          "intro": "Fusil à pompe : tirez puis poussez après chaque tir.",
+          "steps": []
+        },
+        "de": {
+          "title": "W1200",
+          "intro": "Pump-Schrotflinte: nach jedem Schuss zurückziehen und vorschieben.",
+          "steps": []
+        },
+        "es": {
+          "title": "W1200",
+          "intro": "Escopeta de corredera: tira atrás y empuja adelante tras cada tiro.",
+          "steps": []
+        },
+        "ru": {
+          "title": "W1200",
+          "intro": "Помповый дробовик: назад и вперёд после каждого выстрела.",
+          "steps": []
+        },
+        "ja": {
+          "title": "W1200",
+          "intro": "ポンプ式。発射ごとに引いて押します。",
+          "steps": []
+        },
+        "ko": {
+          "title": "W1200",
+          "intro": "펌프식으로 매 발사 후 뒤로 당기고 앞으로 밉니다.",
+          "steps": []
+        }
+      },
+      "recipe": "pump",
+      "related": [
+        "reload"
+      ],
+      "sources": [
+        "docs/vr-pump-shotguns.md"
+      ]
+    },
+    {
+      "id": "rpg",
+      "category": "weapons",
+      "text": {
+        "zh-CN": {
+          "title": "RPG-7",
+          "intro": "手动把新火箭弹装到筒口；左右手均可控制。",
+          "steps": [
+            "释放辅助握持，用空闲手在腰侧新按住 Trigger 取一枚火箭弹。",
+            "从筒口前方接近，让火箭弹尾部对准筒口，向后送入到位。倒着插或刚取出就重叠不会装填。",
+            "装好后先让射击 Trigger 回到松开状态，再重新扣动。无需再拉枪机。"
+          ]
+        },
+        "en": {
+          "title": "RPG-7",
+          "intro": "Manually seat a new rocket at the tube mouth; either hand can control.",
+          "steps": [
+            "Release support and newly hold Trigger at the waist with the free hand to draw a rocket.",
+            "Approach from in front of the tube mouth, align the rocket tail and seat it backward into the tube. A reversed rocket or a newly drawn overlap will not load.",
+            "Neutralise the firing Trigger after seating, then press again to fire. No charging-handle cycle is required."
+          ]
+        },
+        "zh-TW": {
+          "title": "RPG-7",
+          "intro": "手動把新火箭彈裝到筒口；左右手均可控制。",
+          "steps": [
+            "釋放輔助握持，用空閑手在腰側新按住 Trigger 取一枚火箭彈。",
+            "從筒口前方接近，讓火箭彈尾部對準筒口，向后送入到位。倒著插或剛取出就重疊不會裝填。",
+            "裝好后先讓射擊 Trigger 回到松開狀態，再重新扣動。無需再拉槍機。"
+          ]
+        },
+        "fr": {
+          "title": "RPG-7",
+          "intro": "Insérez une roquette manuellement à l’entrée du tube ; contrôle possible des deux mains.",
+          "steps": [
+            "Lâchez l’appui et pressez à nouveau Trigger à la taille avec la main libre pour prendre une roquette.",
+            "Approchez par l’avant, alignez la queue et insérez vers l’arrière dans le tube. Une roquette inversée ou apparue déjà superposée ne se charge pas.",
+            "Relâchez la gâchette de tir après insertion, puis pressez de nouveau. Aucun levier à manœuvrer."
+          ]
+        },
+        "de": {
+          "title": "RPG-7",
+          "intro": "Rakete manuell an der Rohrmündung einsetzen; beide Hände können steuern.",
+          "steps": [
+            "Stützgriff lösen und mit freier Hand Trigger an der Hüfte neu drücken, um eine Rakete zu nehmen.",
+            "Von vorne annähern, Raketenheck ausrichten und rückwärts ins Rohr setzen. Verkehrte Raketen oder frische Überlappung laden nicht.",
+            "Schuss-Trigger nach Einsetzen lösen, dann neu drücken. Kein Spannhebelhub nötig."
+          ]
+        },
+        "es": {
+          "title": "RPG-7",
+          "intro": "Inserta manualmente un cohete por la boca; cualquiera de las manos controla.",
+          "steps": [
+            "Suelta el apoyo y pulsa de nuevo Trigger en la cintura con la mano libre para un cohete.",
+            "Acércate desde delante, alinea la cola e insértala hacia atrás en el tubo. Invertida o recién extraída ya superpuesta no carga.",
+            "Neutraliza Trigger de disparo tras insertar y pulsa de nuevo. No hace falta accionar palanca."
+          ]
+        },
+        "ru": {
+          "title": "RPG-7",
+          "intro": "Вручную вставьте ракету в устье трубы; управлять может любая рука.",
+          "steps": [
+            "Отпустите поддержку и свободной рукой заново зажмите Trigger у пояса для ракеты.",
+            "Подведите спереди, совместите хвост и вставьте назад в трубу. Перевёрнутая ракета или только что появившееся перекрытие не заряжается.",
+            "После вставки отпустите стреляющий Trigger и нажмите снова. Взводить рукоятку не нужно."
+          ]
+        },
+        "ja": {
+          "title": "RPG-7",
+          "intro": "筒の口にロケットを手で装着します。左右どちらの手でも操作できます。",
+          "steps": [
+            "支持を離し、空いた手で腰の Trigger を新たに押してロケットを取ります。",
+            "筒の前から近づけ、尾部を合わせて後方へ挿入します。逆向きや、取り出した直後から重なっている状態では装填しません。",
+            "装着後は射撃 Trigger を離してから再度押します。チャージングハンドル操作は不要です。"
+          ]
+        },
+        "ko": {
+          "title": "RPG-7",
+          "intro": "발사관 입구에 로켓을 직접 넣으며 어느 손이든 조작할 수 있습니다.",
+          "steps": [
+            "보조 잡기를 풀고 빈손을 허리에 대어 Trigger를 새로 눌러 로켓을 꺼냅니다.",
+            "입구 앞에서 접근해 로켓 꼬리를 맞추고 뒤쪽으로 넣습니다. 거꾸로 된 로켓이나 꺼내자마자 겹친 상태는 장전되지 않습니다.",
+            "넣은 뒤 사격 Trigger를 중립으로 두고 다시 누릅니다. 장전 손잡이 조작은 필요 없습니다."
+          ]
+        }
+      },
+      "related": [
+        "reload"
+      ],
+      "sources": [
+        "docs/vr-launchers.md"
+      ]
+    },
+    {
+      "id": "at4",
+      "category": "weapons",
+      "text": {
+        "zh-CN": {
+          "title": "AT4",
+          "intro": "右手控制、左手辅助；这一实体武器打空后不能换弹。",
+          "steps": [
+            "右手用 Grip 握住控制握把，左手 Grip 可辅助。只用左手拿着时可以携带，但不能射击。",
+            "抬到瞄准位置，让任务原有的锁定流程工作。等待所需锁定完成，再用右手 Trigger 发射。",
+            "打空后仍会留在手上；手动松开 Grip 丢弃或更换。没有腰侧实体换弹或按键换弹。"
+          ]
+        },
+        "en": {
+          "title": "AT4",
+          "intro": "Right-hand control and left-hand support; this physical instance cannot be reloaded.",
+          "steps": [
+            "Grip the control handle with the right hand; use left Grip for support. A left-hand-only hold carries but cannot fire.",
+            "Raise it into the aiming position for the mission’s native lock-on flow. Wait for the required lock, then fire with right Trigger.",
+            "The spent launcher stays held. Release Grip to discard or exchange it; there is no physical waist or button reload."
+          ]
+        },
+        "zh-TW": {
+          "title": "AT4",
+          "intro": "右手控制、左手輔助；這一實體武器打空后不能換彈。",
+          "steps": [
+            "右手用 Grip 握住控制握把，左手 Grip 可輔助。只用左手拿著時可以攜帶，但不能射擊。",
+            "抬到瞄準位置，讓任務原有的鎖定流程工作。等待所需鎖定完成，再用右手 Trigger 發射。",
+            "打空后仍會留在手上；手動松開 Grip 丟棄或更換。沒有腰側實體換彈或按鍵換彈。"
+          ]
+        },
+        "fr": {
+          "title": "AT4",
+          "intro": "Contrôle à droite, appui à gauche ; cet exemplaire ne se recharge pas.",
+          "steps": [
+            "Grip droit sur la poignée de contrôle, Grip gauche en appui. La main gauche seule transporte mais ne tire pas.",
+            "Levez en position de visée pour le verrouillage normal de la mission. Attendez le verrouillage requis et tirez avec Trigger droit.",
+            "Le lanceur vide reste tenu. Relâchez Grip pour jeter ou échanger ; aucun rechargement à la taille ni par bouton."
+          ]
+        },
+        "de": {
+          "title": "AT4",
+          "intro": "Rechte Hand steuert, linke stützt; dieses Exemplar ist nicht nachladbar.",
+          "steps": [
+            "Rechts Steuergriff mit Grip halten, links stützen. Nur links tragen erlaubt kein Feuern.",
+            "Zum nativen Zielerfassen in Zielposition heben. Erforderliche Zielerfassung abwarten und rechts Trigger drücken.",
+            "Leeres Rohr bleibt gehalten. Grip lösen zum Wegwerfen oder Tauschen; keine Hüft- oder Tastennachladung."
+          ]
+        },
+        "es": {
+          "title": "AT4",
+          "intro": "Control derecho, apoyo izquierdo; este ejemplar no se recarga.",
+          "steps": [
+            "Grip derecho en la empuñadura y Grip izquierdo de apoyo. Solo la izquierda transporta, pero no dispara.",
+            "Levanta a posición de apuntado para el bloqueo original de la misión. Espera el bloqueo necesario y dispara con Trigger derecho.",
+            "El lanzador vacío sigue en mano. Suelta Grip para descartarlo o cambiarlo; no recarga por cintura ni botón."
+          ]
+        },
+        "ru": {
+          "title": "AT4",
+          "intro": "Правая управляет, левая поддерживает; этот экземпляр не перезаряжается.",
+          "steps": [
+            "Правым Grip держите управляющую рукоять, левым поддерживайте. Одной левой можно нести, но не стрелять.",
+            "Поднимите для штатного захвата цели миссии. Дождитесь нужного захвата и стреляйте правым Trigger.",
+            "Пустой пускатель остаётся в руке. Отпустите Grip для сброса или обмена; поясной и кнопочной перезарядки нет."
+          ]
+        },
+        "ja": {
+          "title": "AT4",
+          "intro": "右手が操作、左手が支持。この個体はリロードできません。",
+          "steps": [
+            "右 Grip で操作ハンドルを持ち、左 Grip で支えます。左手だけでは運べますが撃てません。",
+            "照準位置へ上げるとミッション本来のロックオン処理が始まります。必要なロックを待ち、右 Trigger で発射します。",
+            "撃ち終わった発射器は手に残ります。Grip を離して捨てるか交換してください。腰やボタンでのリロードはありません。"
+          ]
+        },
+        "ko": {
+          "title": "AT4",
+          "intro": "오른손 조작, 왼손 보조이며 이 발사기는 재장전할 수 없습니다.",
+          "steps": [
+            "오른손 Grip으로 조작 손잡이를 잡고 왼손 Grip으로 받칩니다. 왼손만으로는 운반만 가능하며 발사되지 않습니다.",
+            "조준 자세로 들어 임무의 기본 잠금 절차를 시작합니다. 필요한 잠금을 기다린 뒤 오른쪽 Trigger로 발사하세요.",
+            "발사한 발사기는 계속 들고 있습니다. Grip을 놓아 버리거나 교환하세요. 허리나 버튼 재장전은 없습니다."
+          ]
+        }
+      },
+      "related": [
+        "reload"
+      ],
+      "sources": [
+        "docs/vr-launchers.md"
+      ]
+    },
+    {
+      "id": "stinger",
+      "category": "weapons",
+      "text": {
+        "en": {
+          "title": "Stinger",
+          "intro": "Shoulder it to open the lock display; lock on, then fire.",
+          "steps": [
+            "Grip the control handle with the right hand and support with the left.",
+            "Raise it to your shoulder to open the display. Keep the target inside the ring until it locks (red), then fire with right Trigger. The launch needs open space in front.",
+            "By default the tube aims. Turn on Javelin/Stinger head aim (Gameplay settings) to aim and lock with your head instead."
+          ]
+        },
+        "ko": {
+          "title": "스팅어",
+          "intro": "어깨에 올리면 록온 화면이 열립니다. 록온한 뒤 쏩니다.",
+          "steps": [
+            "오른손으로 조작 손잡이를 쥐고 왼손으로 받칩니다.",
+            "어깨에 올리면 화면이 열립니다. 목표를 원 안에 두어 록온(빨간색)되면 오른손 트리거로 쏩니다. 앞이 트여 있어야 발사됩니다.",
+            "기본은 발사관 방향으로 조준합니다. 게임 설정의 '재블린·스팅어 머리 조준'을 켜면 머리 방향으로 조준·록온합니다."
+          ]
+        }
+      },
+      "related": [
+        "reload"
+      ],
+      "sources": [
+        "docs/vr-launchers.md"
+      ]
+    },
+    {
+      "id": "javelin",
+      "category": "weapons",
+      "text": {
+        "en": {
+          "title": "Javelin",
+          "intro": "Approach the CLU eyepiece for its display; firing and reload follow the weapon flow.",
+          "steps": [
+            "Hold the CLU control grip with right Grip and support with left Grip. A left-hand-only carry cannot fire.",
+            "Bring the actual CLU eyepiece close to the eyes to enter its display; move away to exit. Display button toggles are currently disabled.",
+            "Aim and wait for lock. If Trigger was held on entry, release it before a fresh right Trigger press to fire.",
+            "Keep the launcher held through its normal reload and re-lock flow. Do not draw a waist rocket or replace the tube; depleted reserves are not replenished automatically.",
+            "Optional: Javelin/Stinger head aim (Gameplay settings) keeps the display on your head view and aims the lock with your head."
+          ]
+        },
+        "ko": {
+          "title": "재블린",
+          "intro": "CLU 접안부를 눈 가까이 가져가면 조준 화면이 열립니다.",
+          "steps": [
+            "오른손으로 CLU 조작 손잡이를, 왼손으로 받침을 쥡니다. 왼손만으로는 쏠 수 없습니다.",
+            "접안부를 눈 가까이 가져가면 화면이 열리고, 떼면 닫힙니다.",
+            "조준하고 록온을 기다립니다. 들어갈 때 트리거를 누르고 있었다면 놓았다가 다시 눌러 쏩니다.",
+            "선택: 게임 설정의 '재블린·스팅어 머리 조준'을 켜면 화면이 머리 시점에 남고 머리 방향으로 록온합니다."
+          ]
+        }
+      },
+      "related": [
+        "reload"
+      ],
+      "sources": [
+        "docs/vr-launchers.md",
+        "docs/vr-javelin-screen.md"
+      ]
+    },
+    {
+      "id": "underbarrel",
+      "category": "weapons",
+      "text": {
+        "zh-CN": {
+          "title": "下挂 M203、GP-25 与霰弹枪",
+          "intro": "主枪与下挂机构分别装填；默认开启的智能选择弹药会根据两者状态决定腰间取出的弹药。",
+          "steps": [
+            "空闲手在腰侧新按住 Trigger 取弹药。主枪无弹匣或已装填弹药耗尽时优先取主弹匣；否则，充分开启的空 M203、空 GP-25 或弹管未满的下挂霰弹枪优先取对应下挂弹药。",
+            "加握 Grip 选择另一种弹药；持续按住 Trigger 时，在腰间按下或松开 Grip 可切换。可在玩法设置中关闭智能选择，恢复 Trigger 取主弹匣、Grip + Trigger 取下挂弹药。",
+            "M203：用 Grip 握住下挂前部，沿枪身向前滑开筒体；装入一发后拉回闭合。前部握持同时用于支撑和开合。",
+            "GP-25：把榴弹送入前方筒口。用 Grip 握住它的辅助握位，再用这只手 Trigger 发射。",
+            "下挂霰弹枪：在对应装填位置补弹，用下挂泵动握位完成拉后、推前循环。",
+            "射击下挂武器时要握住它实际的射击握位，再扣该手 Trigger。主枪握把的 Trigger 仍负责主枪。"
+          ]
+        },
+        "en": {
+          "title": "Underbarrel M203, GP-25 and shotgun",
+          "intro": "Primary and underbarrel feeds load separately. Smart ammo selection is on by default and chooses waist ammunition from their current state.",
+          "steps": [
+            "Newly hold Trigger with a free hand at your waist. A missing primary magazine or exhausted loaded primary ammunition takes priority; otherwise an empty, sufficiently open M203, empty GP-25 or underbarrel shotgun with room in its tube selects its own ammunition.",
+            "Hold Grip to choose the other ammo type. While holding Trigger at your waist, press or release Grip to switch. Disable smart selection in Gameplay to restore Trigger for primary and Grip + Trigger for underbarrel ammo.",
+            "M203: Grip its front support/tube and slide it forward to open. Insert a round and slide back closed; the front grasp serves support and opening.",
+            "GP-25: seat the grenade at the front tube mouth. Grip its support position and fire with that hand’s Trigger.",
+            "Underbarrel shotgun: feed its loading contact and cycle its own pump fully back and forward.",
+            "Use the underbarrel’s actual firing grasp and that hand’s Trigger to fire it. Trigger at the main control grip still fires the primary gun."
+          ]
+        },
+        "zh-TW": {
+          "title": "下掛 M203、GP-25 與霰彈槍",
+          "intro": "主槍與下掛機構分別裝填；預設開啟的智慧選擇彈藥會根據兩者狀態決定腰間取出的彈藥。",
+          "steps": [
+            "空閒手在腰側新按住 Trigger 取彈藥。主槍無彈匣或已裝填彈藥耗盡時優先取主彈匣；否則，充分開啟的空 M203、空 GP-25 或彈管未滿的下掛霰彈槍優先取對應下掛彈藥。",
+            "加握 Grip 選擇另一種彈藥；持續按住 Trigger 時，在腰間按下或鬆開 Grip 可切換。可在玩法設定中關閉智慧選擇，恢復 Trigger 取主彈匣、Grip + Trigger 取下掛彈藥。",
+            "M203：用 Grip 握住下掛前部，沿槍身向前滑開筒體；裝入一發后拉回閉合。前部握持同時用于支撐和開合。",
+            "GP-25：把榴彈送入前方筒口。用 Grip 握住它的輔助握位，再用這只手 Trigger 發射。",
+            "下掛霰彈槍：在對應裝填位置補彈，用下掛泵動握位完成拉后、推前循環。",
+            "射擊下掛武器時要握住它實際的射擊握位，再扣該手 Trigger。主槍握把的 Trigger 仍負責主槍。"
+          ]
+        },
+        "fr": {
+          "title": "M203, GP-25 et fusil sous canon",
+          "intro": "Les deux alimentations se chargent séparément. La sélection intelligente, activée par défaut, choisit les munitions à la taille selon leur état.",
+          "steps": [
+            "Pressez Trigger d’une main libre à la taille. Le chargeur principal absent ou les munitions principales chargées épuisées ont priorité. Sinon, un M203 vide et suffisamment ouvert, un GP-25 vide ou un fusil sous canon avec de la place dans son tube choisit ses propres munitions.",
+            "Maintenez Grip pour l’autre type. En gardant Trigger à la taille, pressez ou relâchez Grip pour changer. Désactivez la sélection intelligente dans Gameplay pour retrouver Trigger pour l’arme principale et Grip + Trigger pour l’arme sous canon.",
+            "M203 : Grip à l’avant sur le tube/appui, glissez vers l’avant pour ouvrir, insérez puis reculez pour fermer. Cette prise sert aussi d’appui.",
+            "GP-25 : insérez à l’entrée avant du tube. Grip sur l’appui, Trigger de cette main pour tirer.",
+            "Fusil sous canon : chargez son point d’alimentation et effectuez un cycle complet de sa propre pompe.",
+            "Tenez sa vraie prise de tir et utilisez Trigger de cette main. Le Trigger à la poignée principale tire toujours l’arme principale."
+          ]
+        },
+        "de": {
+          "title": "Unterlauf-M203, GP-25 und Schrotflinte",
+          "intro": "Haupt- und Unterlaufwaffe werden getrennt geladen. Die standardmäßig aktive intelligente Munitionswahl wählt an der Hüfte nach ihrem Zustand.",
+          "steps": [
+            "An der Hüfte mit freier Hand Trigger neu drücken. Ein fehlendes Hauptmagazin oder verbrauchte geladene Hauptmunition hat Vorrang. Sonst wählt ein leerer, ausreichend geöffneter M203, leerer GP-25 oder eine Unterlauf-Schrotflinte mit Platz im Magazinrohr ihre eigene Munition.",
+            "Grip halten, um die andere Munition zu wählen. Bei gehaltenem Trigger an der Hüfte Grip drücken oder loslassen, um zu wechseln. Intelligente Auswahl in Gameplay ausschalten, um Trigger für Hauptmunition und Grip + Trigger für Unterlaufmunition wiederherzustellen.",
+            "M203: Vorderrohr/Stütze mit Grip greifen, zum Öffnen vorschieben, laden und zurückschieben. Vordergriff dient auch als Stütze.",
+            "GP-25: Granate vorne ins Rohr setzen. Stützposition mit Grip greifen und Trigger dieser Hand abfeuern.",
+            "Unterlaufschrotflinte: an eigener Ladeöffnung laden und eigene Pumpe ganz zurück und vor bewegen.",
+            "Tatsächlichen Unterlauf-Schussgriff und Trigger dieser Hand nutzen. Trigger am Hauptgriff feuert weiterhin die Hauptwaffe."
+          ]
+        },
+        "es": {
+          "title": "M203, GP-25 y escopeta bajo cañón",
+          "intro": "La alimentación principal y secundaria se carga aparte. La selección inteligente está activada por defecto y elige la munición en la cintura según su estado.",
+          "steps": [
+            "Pulsa Trigger con una mano libre en la cintura. Un cargador principal ausente o la munición principal cargada agotada tiene prioridad. Si no, un M203 vacío y suficientemente abierto, un GP-25 vacío o una escopeta acoplada con espacio en su tubo elige su propia munición.",
+            "Mantén Grip para elegir el otro tipo. Con Trigger mantenido en la cintura, pulsa o suelta Grip para cambiar. Desactiva la selección inteligente en Gameplay para restaurar Trigger para munición principal y Grip + Trigger para secundaria.",
+            "M203: agarra tubo/apoyo delantero con Grip, desliza adelante para abrir, mete la granada y atrás para cerrar. También sirve de apoyo.",
+            "GP-25: coloca la granada en la boca frontal. Agarra el apoyo con Grip y dispara con su Trigger.",
+            "Escopeta: carga por su punto de entrada y acciona su propia corredera completamente atrás y adelante.",
+            "Usa el agarre de disparo real del accesorio y su Trigger. El Trigger de la empuñadura principal sigue disparando el arma principal."
+          ]
+        },
+        "ru": {
+          "title": "Подствольные M203, GP-25 и дробовик",
+          "intro": "Основное и подствольное оружие заряжаются отдельно. Умный выбор включён по умолчанию и выбирает боеприпасы у пояса по их состоянию.",
+          "steps": [
+            "У пояса нажмите Trigger свободной рукой. Снятый основной магазин или израсходованные заряженные патроны имеют приоритет. Иначе пустой и достаточно открытый M203, пустой ГП-25 или подствольный дробовик с местом в трубчатом магазине выбирает свои боеприпасы.",
+            "Удерживайте Grip для другого типа. При удержании Trigger у пояса нажмите или отпустите Grip для переключения. Отключите умный выбор в Gameplay, чтобы вернуть Trigger для основного оружия и Grip + Trigger для подствольного.",
+            "M203: возьмитесь Grip за переднюю опору/трубу, сдвиньте вперёд, вставьте гранату и закройте назад. Хват также поддерживает оружие.",
+            "GP-25: вставьте гранату спереди в трубу. Возьмите опору Grip и стреляйте Trigger этой руки.",
+            "Подствольный дробовик: загрузите в его точку и полностью передёрните его помпу назад-вперёд.",
+            "Используйте фактический стреляющий хват подствольного и Trigger этой руки. На основной рукояти Trigger стреляет основной пушкой."
+          ]
+        },
+        "ja": {
+          "title": "アンダーバレル M203・GP-25・ショットガン",
+          "intro": "主銃と下部武器は別々に装填します。初期状態で有効な弾薬の自動選択が、両者の状態に応じて腰から取る弾薬を選びます。",
+          "steps": [
+            "空いた手を腰に置き Trigger を新たに押します。主銃のマガジンが外れているか装填済みの弾薬がない場合は主銃用を優先します。それ以外は、空で十分に開いた M203、空の GP-25、弾倉に空きがある下部ショットガン用の弾薬を選びます。",
+            "Grip を押すと別の弾薬を選べます。腰で Trigger を保持したまま Grip を押すか離すと切り替わります。Gameplay で自動選択を無効にすると、Trigger で主銃用、Grip + Trigger で下部武器用を取る従来の操作に戻ります。",
+            "M203：前部支持位置／筒を Grip で握って前へスライドし、開きます。弾を入れ後ろへ戻して閉じます。この保持位置は支持にも使います。",
+            "GP-25：前方の筒口に榴弾を装着します。支持位置を Grip で握り、その手の Trigger で発射します。",
+            "下部ショットガン：専用の装填位置に弾を入れ、専用ポンプを最後まで引いて押します。",
+            "下部武器の実際の射撃保持位置とその手の Trigger を使います。主操作グリップの Trigger は主銃を発射します。"
+          ]
+        },
+        "ko": {
+          "title": "하부 M203, GP-25 및 산탄총",
+          "intro": "주 무기와 하부 무기는 따로 장전합니다. 기본적으로 켜진 스마트 탄약 선택이 두 무기의 상태에 따라 허리에서 꺼낼 탄약을 고릅니다.",
+          "steps": [
+            "허리에서 빈손의 Trigger를 새로 누르세요. 주 탄창이 없거나 장전된 주 탄약이 소진되면 주 탄창을 우선합니다. 그 외에는 비어 있고 충분히 열린 M203, 빈 GP-25 또는 탄관에 여유가 있는 하부 산탄총용 탄약을 선택합니다.",
+            "Grip을 누르면 다른 탄약을 선택합니다. 허리에서 Trigger를 유지한 채 Grip을 누르거나 놓아 전환하세요. Gameplay에서 스마트 선택을 끄면 Trigger로 주 탄약, Grip + Trigger로 하부 탄약을 꺼내는 기존 조작으로 돌아갑니다.",
+            "M203: 앞 받침/총열을 Grip으로 잡고 앞으로 밀어 엽니다. 탄을 넣고 뒤로 밀어 닫습니다. 앞 잡기는 보조와 열기에 함께 사용됩니다.",
+            "GP-25: 앞 발사관 입구에 유탄을 넣습니다. 보조 위치를 Grip으로 잡고 그 손의 Trigger로 발사합니다.",
+            "하부 산탄총: 전용 장전 접촉점에 넣고 자체 펌프를 끝까지 뒤로 당겼다가 앞으로 미세요.",
+            "하부 무기의 실제 발사 잡기 위치와 그 손의 Trigger를 사용하세요. 주 조작 그립의 Trigger는 계속 주 무기를 발사합니다."
+          ]
+        }
+      },
+      "sources": [
+        "docs/vr-hand-interaction-runtime.md",
+        "docs/vr-underbarrel-runtime.md"
+      ]
+    },
+    {
+      "id": "story-basics",
+      "category": "story",
+      "text": {
+        "zh-CN": {
+          "title": "剧情阶段的操作边界",
+          "intro": "任务提示、同伴进度和当前场景决定何时可以交互。",
+          "steps": [
+            "剧情接管身体、乘车或自动播放时，普通拿枪、收纳、姿态和装备操作可能暂时停用。等待当前阶段归还控制。",
+            "按屏幕当前提示使用空闲手 Grip，或使用下方对应道具的专用动作。提前拿到道具不代表可以提前推进剧情。",
+            "读档和剧情转场后先松开按钮、让摇杆回中，再开始下一次操作。"
+          ]
+        },
+        "en": {
+          "title": "During scripted sequences",
+          "intro": "Mission prompts, companion progress and the scene determine when interaction is available.",
+          "steps": [
+            "Ordinary carry, stance and equipment can be suspended while the scene owns your body, vehicle or animation. Wait for control to return.",
+            "Follow the current prompt using free-hand Grip, or the prop’s specific action below. Taking a prop early does not unlock its mission event early.",
+            "After checkpoints and scene transitions, release buttons and centre sticks before the next interaction."
+          ]
+        },
+        "zh-TW": {
+          "title": "劇情階段的操作邊界",
+          "intro": "任務提示、同伴進度和當前場景決定何時可以交互。",
+          "steps": [
+            "劇情接管身體、乘車或自動播放時，普通拿槍、收納、姿態和裝備操作可能暫時停用。等待當前階段歸還控制。",
+            "按屏幕當前提示使用空閑手 Grip，或使用下方對應道具的專用動作。提前拿到道具不代表可以提前推進劇情。",
+            "讀檔和劇情轉場后先松開按鈕、讓搖桿回中，再開始下一次操作。"
+          ]
+        },
+        "fr": {
+          "title": "Pendant les séquences scénarisées",
+          "intro": "Les indications, la progression des alliés et la scène déterminent la disponibilité des actions.",
+          "steps": [
+            "Port, posture et équipement peuvent être suspendus lorsque la scène contrôle corps, véhicule ou animation. Attendez la reprise.",
+            "Suivez l’indication avec Grip d’une main libre ou l’action spécifique ci-dessous. Prendre un objet tôt ne déclenche pas l’événement plus tôt.",
+            "Après un point de contrôle ou une transition, relâchez les boutons et recentrez les sticks avant l’action suivante."
+          ]
+        },
+        "de": {
+          "title": "Während Skriptsequenzen",
+          "intro": "Hinweise, Begleiterfortschritt und Szene bestimmen verfügbare Interaktionen.",
+          "steps": [
+            "Tragen, Haltung und Ausrüstung können aussetzen, während die Szene Körper, Fahrzeug oder Animation steuert. Rückkehr der Kontrolle abwarten.",
+            "Aktuellem Hinweis mit freiem Grip oder der unten beschriebenen Objektaktion folgen. Frühes Nehmen startet kein Missionsereignis vorzeitig.",
+            "Nach Kontrollpunkten und Szenenwechseln Tasten lösen und Sticks zentrieren."
+          ]
+        },
+        "es": {
+          "title": "Durante secuencias de historia",
+          "intro": "Los avisos, el progreso de aliados y la escena determinan cuándo puedes interactuar.",
+          "steps": [
+            "Transporte, postura y equipo pueden suspenderse mientras la escena controla cuerpo, vehículo o animación. Espera recuperar el control.",
+            "Sigue el aviso con Grip de una mano libre o la acción propia indicada abajo. Tomar un objeto antes no adelanta su evento.",
+            "Tras puntos de control y transiciones, suelta botones y centra los sticks antes de interactuar."
+          ]
+        },
+        "ru": {
+          "title": "Во время сюжетных сцен",
+          "intro": "Подсказки, продвижение спутников и сцена определяют доступность взаимодействий.",
+          "steps": [
+            "Переноска, стойка и снаряжение могут приостанавливаться, пока сцена управляет телом, транспортом или анимацией. Дождитесь возврата управления.",
+            "Следуйте подсказке с Grip свободной руки или особым действием ниже. Раннее взятие предмета не ускоряет событие миссии.",
+            "После контрольных точек и смены сцен отпустите кнопки и центрируйте стики."
+          ]
+        },
+        "ja": {
+          "title": "イベントシーン中",
+          "intro": "ミッションの表示、仲間の進行、シーンによって操作できる時期が決まります。",
+          "steps": [
+            "シーンが身体、車両、アニメーションを制御している間、通常の保持・姿勢・装備操作が停止する場合があります。操作が戻るのを待ちます。",
+            "現在の表示に従い、空いた手の Grip または下記の専用操作を使います。早く取ってもイベントが前倒しになることはありません。",
+            "チェックポイントやシーン移行後は、次の操作の前にボタンを離しスティックを中央に戻します。"
+          ]
+        },
+        "ko": {
+          "title": "각본 연출 중",
+          "intro": "임무 안내, 동료 진행 및 장면에 따라 상호작용 가능 시점이 정해집니다.",
+          "steps": [
+            "장면이 몸, 차량 또는 애니메이션을 제어하면 일반 들기, 자세 및 장비 조작이 일시 중단될 수 있습니다. 제어가 돌아올 때까지 기다리세요.",
+            "현재 안내에 따라 빈손 Grip이나 아래 전용 동작을 사용하세요. 소품을 일찍 꺼내도 임무 이벤트가 일찍 열리지는 않습니다.",
+            "체크포인트나 장면 전환 뒤 버튼을 놓고 스틱을 중앙에 둔 다음 상호작용하세요."
+          ]
+        }
+      },
+      "sources": [
+        "docs/vr-scripted-control.md",
+        "docs/vr-scripted-sequences.md"
+      ]
+    },
+    {
+      "id": "bog-c4",
+      "category": "story",
+      "sources": [
+        "src/client/component/vr/gameplay/c4_detonator.cpp"
+      ],
+      "text": {
+        "en": {
+          "title": "The Bog: C4 on the ZPU",
+          "intro": "After planting, the mission hands you the detonator.",
+          "steps": [
+            "The detonator appears in the hand that is not holding your gun. Press that hand's Trigger to detonate."
+          ]
+        },
+        "ko": {
+          "title": "The Bog: 대공포 C4",
+          "intro": "설치하고 나면 미션이 기폭기를 줍니다.",
+          "steps": [
+            "총을 쥐지 않은 손에 기폭기가 들립니다. 그 손의 트리거를 누르면 폭파합니다."
+          ]
+        }
+      }
+    },
+    {
+      "id": "ac130",
+      "category": "story",
+      "sources": [
+        "src/client/component/vr/gameplay/controller_component.cpp"
+      ],
+      "text": {
+        "en": {
+          "title": "Death From Above: AC-130",
+          "intro": "The gunship monitor is a flat screen in front of you, aimed with the right stick.",
+          "steps": [
+            "Aim with the right stick and fire with Trigger.",
+            "Right A or left Y cycles the 105/40/25 mm guns; right B switches thermal polarity."
+          ]
+        },
+        "ko": {
+          "title": "Death From Above: AC-130",
+          "intro": "건십 화면이 눈앞의 평면 화면으로 보이며 오른쪽 스틱으로 조준합니다.",
+          "steps": [
+            "오른쪽 스틱으로 조준하고 트리거로 쏩니다.",
+            "오른손 A 또는 왼손 Y로 105/40/25mm 포를 바꾸고, 오른손 B로 열화상 흑백을 바꿉니다."
+          ]
+        }
+      }
+    },
+    {
+      "id": "mounted-guns",
+      "category": "story",
+      "sources": [
+        "src/client/component/vr/gameplay/mounted_hand_aim.hpp"
+      ],
+      "text": {
+        "en": {
+          "title": "Mounted and vehicle guns (Mk19)",
+          "intro": "Your hands always hold the handles; move your arms to swing the gun.",
+          "steps": [
+            "Right Grip mounts and dismounts a mounted gun.",
+            "Move your hands left to swing the barrel right and lower them to raise it, as with real spade grips. Your head turns freely.",
+            "Fire with Trigger."
+          ]
+        },
+        "ko": {
+          "title": "거치 기관총과 차량 총좌 (MK19)",
+          "intro": "손이 항상 손잡이를 쥐고 있고, 팔을 움직이면 총이 돕니다.",
+          "steps": [
+            "오른쪽 그립으로 거치 기관총에 오르고 내립니다.",
+            "실제 손잡이처럼 손을 왼쪽으로 옮기면 총구가 오른쪽으로, 손을 내리면 총구가 위로 갑니다. 머리는 자유롭게 돌릴 수 있습니다.",
+            "트리거로 쏩니다."
+          ]
+        }
+      }
+    },
+    {
+      "id": "aftermath",
+      "category": "story",
+      "sources": [
+        "src/client/component/vr/gameplay/aftermath_crawl.cpp"
+      ],
+      "text": {
+        "en": {
+          "title": "Aftermath: crawling out",
+          "intro": "After you wake up, crawl with your hands.",
+          "steps": [
+            "Plant a hand on the floor with Grip and pull it toward you; your body moves the same distance. Alternate hands. The stick still crawls too."
+          ]
+        },
+        "ko": {
+          "title": "Aftermath: 기어 나가기",
+          "intro": "깨어난 뒤 손으로 기어 나갑니다.",
+          "steps": [
+            "그립으로 손을 바닥에 짚고 몸 쪽으로 당기면 당긴 만큼 앞으로 갑니다. 양손을 번갈아 쓰세요. 스틱으로도 기어갈 수 있습니다."
+          ]
+        }
+      }
+    },
+    {
+      "id": "air-support",
+      "category": "story",
+      "sources": [
+        "src/client/component/vr/gameplay/air_support.cpp"
+      ],
+      "text": {
+        "en": {
+          "title": "Safehouse: Cobra air support",
+          "intro": "Call the Cobra like a radio, then point at the target.",
+          "steps": [
+            "Raise a hand to your ear and press Grip to take the designator.",
+            "Point that hand at the target; the marker follows it. Press that hand's Trigger (or right Trigger) to send the coordinates. Your gun returns to your hand.",
+            "Do the ear gesture again to put the designator away without calling."
+          ]
+        },
+        "ko": {
+          "title": "Safehouse: 코브라 공중 지원",
+          "intro": "무전기처럼 불러서 목표를 가리킵니다.",
+          "steps": [
+            "손을 귀에 대고 그립을 누르면 지정 장비를 듭니다.",
+            "그 손으로 목표를 가리키면 표시가 따라옵니다. 그 손 트리거(또는 오른손 트리거)를 누르면 좌표가 전달되고 총이 손으로 돌아옵니다.",
+            "부르지 않고 넣으려면 귀에 대는 동작을 한 번 더 하세요."
+          ]
+        }
+      }
+    },
+    {
+      "id": "dogs",
+      "category": "story",
+      "sources": [
+        "src/client/component/vr/gameplay/dog_escape.cpp"
+      ],
+      "text": {
+        "en": {
+          "title": "Dogs",
+          "intro": "A dog that jumps you can be fought off with the original timing.",
+          "steps": [
+            "When the dog knocks you down and the star prompt appears, press Grip or Trigger to snap its neck. Pressing too early fails."
+          ]
+        },
+        "ko": {
+          "title": "개 공격",
+          "intro": "덮친 개는 원작과 같은 타이밍으로 떨쳐낼 수 있습니다.",
+          "steps": [
+            "개가 덮쳐 넘어뜨리고 별 모양 신호가 뜨면 그립이나 트리거를 누르세요. 개의 목을 꺾습니다. 너무 일찍 누르면 실패합니다."
+          ]
+        }
+      }
+    },
+    {
+      "id": "ladders",
+      "category": "story",
+      "sources": [
+        "src/client/component/vr/gameplay/ladder_runtime.cpp"
+      ],
+      "text": {
+        "en": {
+          "title": "Ladders",
+          "intro": "Climb hand over hand.",
+          "steps": [
+            "Grip a rung and pull down to climb; alternate hands. Release both hands to let go."
+          ]
+        },
+        "ko": {
+          "title": "사다리",
+          "intro": "손을 번갈아 잡으며 오릅니다.",
+          "steps": [
+            "그립으로 가로대를 잡고 아래로 당기면 올라갑니다. 양손을 번갈아 쓰세요. 두 손을 다 놓으면 내려옵니다."
+          ]
+        }
+      }
+    }
+  ]
+}

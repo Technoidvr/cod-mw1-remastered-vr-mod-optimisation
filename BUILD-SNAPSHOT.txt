@@ -1,0 +1,3 @@
+Dependencies are included. On Windows, run tools\premake5.exe vs2022, then build build\overlord.sln in Release x64 with the installed Visual Studio toolset.
+This snapshot has no .git directory; do not run git submodule update.
+See docs/development.md for prerequisites.
