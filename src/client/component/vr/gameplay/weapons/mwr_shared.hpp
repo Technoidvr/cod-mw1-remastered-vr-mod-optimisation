@@ -302,12 +302,31 @@ namespace vr::gameplay::weapons::mwr_shared
 	// stinger: MWR viewmodel_stinger (stinger); original mechanics kept.
 	// p90: MWR viewmodel_p90 (p90), viewmodel_p90_sp (p90_silencer, scoutsniper: same 37 bones, binds and idle); slide j_bolt, bullets tag_bullet_single.
 	inline const reload_profile p90_reload = mwr_rebase::rebase(p90::physical, {.id = "mwr_p90", .receiver = "viewmodel_p90", .magazine_bone = "tag_clip", .slide_bone = "j_bolt", .bullets_bone = "tag_bullet_single", .magazine_model = nullptr, .magazine_bind = {{5.896818f, 0.000000f, 3.248346f}, {0.0000000f, 0.0000000f, 0.0000000f, 1.0000000f}}, .slide_bind = {{5.118773f, 0.984914f, 2.598390f}, {0.0000000f, 0.0000000f, 0.0000000f, 1.0000000f}}, .slide_same_part = true, .keep_mechanism = true, .magazine_from_receiver = true});
-	inline const std::array<profile, 27> profiles{{
+	inline constexpr std::string_view m4_m203_variant = "mwr_m4_m203";
+	inline constexpr std::string_view m4_receiver = "viewmodel_m4a1_sp";
+	inline bool has_model(std::span<const hands::model_definition> models, std::string_view name) noexcept
+	{
+		for (const auto& m : models)
+			if (m.name == name) return true;
+		return false;
+	}
+	inline const std::array<profile, 28> profiles{{
 		mwr_rebase::adopt(m16::bare, "mwr_m16", "viewmodel_m16", &m16_reload, false),
 		// m16_grenadier (bog_a): viewmodel_m16a4_sp_gl has viewmodel_m16's 31 bones and binds; the
 		// original M16 GL recipe puts the support hand on attach_h1_launcher_m203_m16_vm.
 		mwr_rebase::adopt(m16::grenadier, "mwr_m16", "viewmodel_m16a4_sp_gl", &m16_reload, false),
 		mwr_rebase::adopt(m4::foregrip, "mwr_m4", "viewmodel_m4a1_sp", &m4_reload, false),
+		// m4 with M203 (m4_grenadier / m4m203_*): viewmodel_m4a1_sp + attach_h1_launcher_m203_vm.
+		// The MWR receiver matches MW2's h2_viewmodel_m4_base (tag_clip rest equal to
+		// 0.0001 in): the MW2 GL support wrist/fingers hold the M203 tube, as on the
+		// M16 GL above. Same id/reload, so rear hand and mechanics are unchanged.
+		// It must live in this registered array: the registry rejects a selector
+		// result that is not one of its entries (weapon_registry.cpp).
+		[] {
+			auto p = mwr_rebase::adopt(m4::grenadier, "mwr_m4", "viewmodel_m4a1_sp", &m4_reload, false);
+			p.variant = m4_m203_variant;
+			return p;
+		}(),
 		mwr_rebase::adopt(ak47::assemblies[0], "mwr_ak47", "viewmodel_ak47", &ak47_reload, false),
 		mwr_rebase::adopt(ak74u_hand, "mwr_ak74u", "viewmodel_ak74u_sp", &ak74u_reload, false),
 		mwr_rebase::adopt(mp5_hand, "mwr_mp5", "viewmodel_mp5_sp", &mp5_reload, false),
@@ -339,8 +358,11 @@ namespace vr::gameplay::weapons::mwr_shared
 		const hands::model_definition& receiver, const hands::rig& rig,
 		std::span<const hands::bone_definition> bones) noexcept
 	{
+		// viewmodel_m4a1_sp has two registered entries: the M203 grip only with the launcher model.
+		const bool m4_m203 = receiver.name == m4_receiver && has_model(models, "attach_h1_launcher_m203_vm");
 		for (const auto& p : profiles)
-			if (p.receiver == receiver.name) return mwr_rebase::bind_attachments(p, models, receiver, rig, bones);
+			if (p.receiver == receiver.name && (p.receiver != m4_receiver || (p.variant == m4_m203_variant) == m4_m203))
+				return mwr_rebase::bind_attachments(p, models, receiver, rig, bones);
 		return {nullptr, "MWR shared receiver not listed"};
 	}
 }

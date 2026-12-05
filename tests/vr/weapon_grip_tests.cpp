@@ -28,6 +28,7 @@ using vr::hand;
 #include "scar_profile_tests.hpp"
 #include "tavor_fn2000_profile_tests.hpp"
 #include "aa12_profile_tests.hpp"
+#include "mwr_m4_profile_tests.hpp"
 #include "p90_striker_profile_tests.hpp"
 #include "belt_profile_tests.hpp"
 #include "arm_clearance_tests.hpp"
@@ -69,7 +70,7 @@ int main()
 	using namespace vr::gameplay::weapons;
 	using namespace vr::gameplay::hands;
 	using vr::controller_input::clock;
-	int failures=dragunov_profile_tests::run()+pump_profile_tests::run()+m4_profile_tests::run()+m16_profile_tests::run()+ak_profile_tests::run()+acr_profile_tests::run()+vector_profile_tests::run()+latched_handle_profile_tests::run()+fal_profile_tests::run()+scar_profile_tests::run()+tavor_fn2000_profile_tests::run()+aa12_profile_tests::run()+m1014_profile_tests::run()+pp2000_profile_tests::run()+bullpup_profile_tests::run();
+	int failures=dragunov_profile_tests::run()+pump_profile_tests::run()+m4_profile_tests::run()+m16_profile_tests::run()+ak_profile_tests::run()+acr_profile_tests::run()+vector_profile_tests::run()+latched_handle_profile_tests::run()+fal_profile_tests::run()+scar_profile_tests::run()+tavor_fn2000_profile_tests::run()+aa12_profile_tests::run()+mwr_m4_profile_tests::run()+m1014_profile_tests::run()+pp2000_profile_tests::run()+bullpup_profile_tests::run();
 	failures+=precision_profile_tests::run();
 	failures+=bolt_partition_tests::run();
 	failures+=ammunition_presentation_tests::run();

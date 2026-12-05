@@ -158,6 +158,40 @@
     "description": "settings.cameraBobHint"
   },
   {
+    "name": "vr_renderScale",
+    "category": "basics",
+    "group": "settings.performance",
+    "label": "settings.renderScale",
+    "type": "number",
+    "unit": "unit.percent",
+    "description": "settings.renderScaleHint"
+  },
+  {
+    "name": "vr_sharpening",
+    "category": "basics",
+    "group": "settings.performance",
+    "label": "settings.sharpening",
+    "type": "number",
+    "unit": "unit.percent",
+    "description": "settings.sharpeningHint"
+  },
+  {
+    "name": "vr_hiddenAreaMesh",
+    "category": "basics",
+    "group": "settings.performance",
+    "label": "settings.hiddenAreaMesh",
+    "type": "toggle",
+    "description": "settings.hiddenAreaMeshHint"
+  },
+  {
+    "name": "vr_scopeRenderMode",
+    "category": "basics",
+    "group": "settings.performance",
+    "label": "settings.scopeRenderMode",
+    "type": "choice",
+    "description": "settings.scopeRenderModeHint"
+  },
+  {
     "name": "vr_playerHeight",
     "category": "calibration",
     "group": "settings.body",
@@ -741,6 +775,15 @@
     "label": "settings.smartAmmoSelection",
     "type": "toggle",
     "description": "settings.smartAmmoSelectionHint"
+  },
+  {
+    "name": "vr_holsterBackWidth",
+    "category": "gameplay",
+    "group": "settings.weaponInteraction",
+    "label": "settings.shoulderHolsterWidth",
+    "type": "number",
+    "unit": "unit.meters",
+    "description": "settings.shoulderHolsterWidthHint"
   },
   {
     "name": "vr_launcherHeadAim",

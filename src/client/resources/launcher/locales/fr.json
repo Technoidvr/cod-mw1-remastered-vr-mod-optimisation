@@ -343,5 +343,19 @@
   "settings.leftHandAnglesHint": "Angles en degrés de la manette gauche, y compris les armes et chargeurs tenus.",
   "unit.percent": "%",
   "settings.originalAKMagazine": "Chargeur AK : fixation Overlord originale",
-  "settings.originalAKMagazineHint": "Utilise le rail d’insertion original au lieu de l’accrochage et de la rotation du chargeur AK. Redémarrez le jeu pour appliquer."
+  "settings.originalAKMagazineHint": "Utilise le rail d’insertion original au lieu de l’accrochage et de la rotation du chargeur AK. Redémarrez le jeu pour appliquer.",
+  "settings.performance": "Performances",
+  "settings.renderScale": "Échelle de rendu VR",
+  "settings.renderScaleHint": "Ajuste la résolution de rendu VR de 50 % à 120 % (par défaut : 100 %). Baissez à 80 %–90 % pour gagner en fluidité dans les grands niveaux en extérieur. S’applique au redémarrage du jeu ou avec vr_reinit.",
+  "settings.sharpening": "Netteté FidelityFX CAS",
+  "settings.sharpeningHint": "Applique l’affinage spatial AMD FidelityFX CAS pour restaurer les détails (0 % à 100 %, par défaut : 0 %). S’applique immédiatement.",
+  "settings.hiddenAreaMesh": "Masque de zone cachée OpenXR",
+  "settings.hiddenAreaMeshHint": "Masque en profondeur les coins invisibles des lentilles OpenXR afin d’ignorer les pixels hors champ lors du rendu. Améliore les performances GPU ; activé par défaut.",
+  "settings.scopeRenderMode": "Rendu PIP des lunettes",
+  "settings.scopeRenderModeHint": "Contrôle le rendu d'une troisième vue 3D pour les lunettes. Le mode Thermique uniquement utilise un zoom léger sur l'œil principal pour les lunettes optiques tout en gardant le rendu thermique natif, économisant fortement CPU et GPU à la visée.",
+  "choice.scopeRenderOn": "PIP complet (toutes lunettes)",
+  "choice.scopeRenderThermalOnly": "Thermique uniquement (économie CPU)",
+  "choice.scopeRenderOff": "Désactivé (zoom même œil)",
+  "settings.shoulderHolsterWidth": "Écartement des holsters d'épaule",
+  "settings.shoulderHolsterWidthHint": "Distance horizontale du centre vers chaque holster d'épaule gauche/droite (0,10 à 0,40 m, défaut : 0,20 m). Permet de ranger une arme à deux mains sur chaque épaule."
 }

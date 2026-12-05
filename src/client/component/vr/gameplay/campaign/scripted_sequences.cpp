@@ -40,6 +40,8 @@ namespace vr::gameplay::sequences
 	{
 		std::mutex mutex;
 		view published{};
+		// OptiLord: lock-free "published is empty" fast path for for_player().
+		std::atomic_bool has_publication{};
 		std::atomic_uint64_t generation{1}, failures{}, updates{};
 		std::atomic_uint64_t load_generation{1},load_recenters{};
 		game_view::load_recenter load_camera;
@@ -63,7 +65,7 @@ namespace vr::gameplay::sequences
 		void invalidate()
 		{
 			++generation;
-			{const std::lock_guard lock(mutex);published={};}
+			{const std::lock_guard lock(mutex);published={};has_publication.store(false,std::memory_order_release);}
 			head_pose_bridge::reset_game_view();
 		}
 		void tick()
@@ -201,12 +203,13 @@ namespace vr::gameplay::sequences
 			else if(next.position_epoch)next.started_time=next.position_epoch==published.position_epoch?published.started_time:next.command_time;
 			// Keep epoch stable through native weapon enable and rig handoff.
 			observed_generation=generation.load();published=next;++updates;
+			has_publication.store(published.epoch || published.position_epoch,std::memory_order_release);
 		}
 	}
 	view latest() noexcept {const std::lock_guard lock(mutex);return published;}
 	view for_player(const void* ps) noexcept
 	{
-		if (!ps) return {};
+		if (!ps || !has_publication.load(std::memory_order_acquire)) return {};
 		const auto state=latest();
 		if ((!state.epoch && !state.position_epoch) || (reinterpret_cast<std::uintptr_t>(ps)!=state.player && ps!=game::CG_GetPredictedPlayerState(0))) return {};
 		int time{};

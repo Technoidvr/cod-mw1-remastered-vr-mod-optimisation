@@ -218,7 +218,7 @@ namespace vr::gameplay::air_support
 				// draw it back into the same hand afterwards (returning phase).
 				bool holstered{};
 				if (plant_restore.id)
-					for (const auto slot_at : {weapons::carry::location::right_waist, weapons::carry::location::left_waist, weapons::carry::location::back})
+					for (const auto slot_at : {weapons::carry::location::right_waist, weapons::carry::location::left_waist, weapons::carry::location::right_back, weapons::carry::location::left_back})
 						if (weapons::carry::debug_release(slot_at, false)) {holstered = true;break;}
 				// Select once the holster's own native selection (none) has settled.
 				plant_slot = s;plant_at = now;plant_retries = 0;

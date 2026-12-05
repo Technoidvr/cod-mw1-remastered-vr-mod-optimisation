@@ -542,17 +542,20 @@ namespace vr::gameplay::weapons::physical_reload
 				{
 					// Hook the front lug tilted, then rock rearward into the latch.
 					rock_engaged_=g.rock_hooked;
-					if (!g.rock_hooked) rock_armed_=false;
+					if (!g.rock_hooked) {rock_armed_=false;rock_peak_=0;}
 					else if (g.rock_tilt>=p.rock->arm_degrees) rock_armed_=true;
+					if (rock_armed_ && std::isfinite(g.rock_tilt)) rock_peak_=std::max(rock_peak_,g.rock_tilt);
 					previous_tip_=g.magazine_top_in_well;
 					if (s.magazine_inserted) {decision_="well occupied";return;}
 					if (now<insert_after_) {decision_="post-strike insertion delay";return;}
-					if (!(rock_armed_ && g.rock_hooked && g.rock_tilt<=p.rock->seat_degrees))
+					const bool short_stroke=p.rock->seat_rotation>0 && g.rock_tilt<=p.rock->seat_ceiling &&
+						rock_peak_-g.rock_tilt>=p.rock->seat_rotation;
+					if (!(rock_armed_ && g.rock_hooked && (g.rock_tilt<=p.rock->seat_degrees || short_stroke)))
 					{
 						decision_=!g.rock_hooked ? "rock-in: hook the front lug" : rock_armed_ ? "rock-in: rotate rearward" : "rock-in: tilt the bottom forward";
 						return;
 					}
-					rock_armed_=rock_engaged_=false;
+					rock_armed_=rock_engaged_=false;rock_peak_=0;
 					magazine_seated_ = apply(mechanics::operation::insert_magazine, offhand);
 					if(magazine_seated_){magazine_pose_=g.attached_magazine_pose;previous_hand_=g.hand_in_gun;}
 					decision_ = magazine_seated_ ? "magazine rocked in" : "insert transaction rejected";
@@ -752,7 +755,7 @@ namespace vr::gameplay::weapons::physical_reload
 			slide_pose_ = 0;
 			latch_contact_.reset();
 			slap_.reset();receiver_slap_.reset(); slap_trace_={}; catch_grip_={}; catch_amount_=0;
-			slide_held_ = forward_armed_ = magazine_seated_ = magazine_grabbed_ = require_withdrawal_ = well_contact_ = rock_armed_ = rock_engaged_ = false; travel_ = start_travel_ = 0;
+			slide_held_ = forward_armed_ = magazine_seated_ = magazine_grabbed_ = require_withdrawal_ = well_contact_ = rock_armed_ = rock_engaged_ = false; rock_peak_ = 0; travel_ = start_travel_ = 0;
 		}
 		controller_input::digital_press_gate trigger_{}, release_{}, fire_{};
 		std::uint32_t weapon_{};
@@ -764,6 +767,7 @@ namespace vr::gameplay::weapons::physical_reload
 		bool pose_suspended_{};
 		bool rock_armed_{}; // Rock-in: hooked while tilted at least arm_degrees.
 		bool rock_engaged_{}; // Rock-in: hooked on the last sample (wider hold band).
+		float rock_peak_{}; // Rock-in: steepest tilt since arming (short-stroke seating).
 		float rock_start_tilt_{}; // Rock-out: magazine tilt when the seated magazine was taken.
 		bool knife_magazine_grasp_{}; // Frozen until release: returning the knife cannot move a held magazine.
 		std::uint8_t magazine_pose_{};

@@ -38,14 +38,16 @@ namespace map_patches
 	void r_decode_light_grid_block_stub(GfxLightGridTree* p_tree, int child_mask, 
 		char child_index, int encoded_node_address, char* p_node_raw, char* p_leaf_raw)
 	{
+		// OptiLord: this runs for every light-grid lookup. Only patch the code
+		// byte when the leaf-table version actually changes (once per map at
+		// most); an unconditional write costs 2x VirtualProtect + FlushInstructionCache.
 		constexpr auto p_address = 0x140766F7F;
-		if (p_tree->unused[0] == leaf_table_version::iw6)
+		const std::uint8_t wanted = p_tree->unused[0] == leaf_table_version::iw6
+			? std::uint8_t{6}  // iw6
+			: std::uint8_t{7}; // s1,h1,h2
+		if (*reinterpret_cast<volatile const std::uint8_t*>(p_address) != wanted)
 		{
-			utils::hook::set<uint8_t>(p_address, 6); // iw6
-		}
-		else
-		{
-			utils::hook::set<uint8_t>(p_address, 7); // s1,h1,h2
+			utils::hook::set<uint8_t>(p_address, wanted);
 		}
 
 		r_decode_light_grid_block_hook.invoke<void>(p_tree, child_mask, 

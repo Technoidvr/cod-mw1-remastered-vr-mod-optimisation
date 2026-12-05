@@ -55,6 +55,11 @@ namespace vr::settings
 	inline constexpr choice_setting control_hand{.name="vr_controlHand",.values={"right","left"},.label_keys={"choice.rightHand","choice.leftHand"}};
 	inline constexpr choice_setting weapon_grip_mode{.name="vr_weaponGripMode",.values={"hold","toggle"},.label_keys={"choice.gripHold","choice.gripToggle"}};
 	inline constexpr choice_setting pistol_holster_side{.name="vr_pistolHolsterSide",.values={"right","left"},.label_keys={"choice.rightSide","choice.leftSide"}};
+	inline constexpr choice_setting scope_render_mode{
+		.name = "vr_scopeRenderMode",
+		.values = {"on", "thermal_only", "off"},
+		.default_index = 0,
+		.label_keys = {"choice.scopeRenderOn", "choice.scopeRenderThermalOnly", "choice.scopeRenderOff"}};
 	inline constexpr choice_setting tracer_style{
 		.name = "vr_tracerStyle",
 		.values = {"native", "blaze", "cerulean", "royal", "anime", "independence_1776", "rainbow"},
@@ -64,6 +69,7 @@ namespace vr::settings
 		tracer_style,
 	    control_hand,pistol_holster_side,weapon_grip_mode,
 		runtime_backend, controller_pose_mode, killfeed_style,
+		scope_render_mode,
 	    choice_setting{
 	        .name = turn_mode, .values = {"smooth", "snap"}, .label_keys = {"choice.smooth", "choice.snap"}},
 	    choice_setting{.name = recoil_penalty,
@@ -140,6 +146,7 @@ namespace vr::settings
 	inline constexpr boolean_setting half_rate{"vr_halfRate", false};
 	// MWR: Vulkan renderer through DXVK (launcher/dxvk_install.cpp, openxr_vulkan.cpp); AMD driver workaround.
 	inline constexpr boolean_setting dxvk{"vr_dxvk", false};
+	inline constexpr boolean_setting hidden_area_mesh{"vr_hiddenAreaMesh", true};
 	inline constexpr std::array hand_angles_independent{
 		boolean_setting{"vr_standardHandAnglesIndependent", false},
 		boolean_setting{"vr_handAnglesIndependent", false}};
@@ -177,7 +184,8 @@ namespace vr::settings
 		                              boolean_setting{recoil, true},
 		                              boolean_setting{stabilization_toggles[0], false},
 		                              boolean_setting{stabilization_toggles[1], false},
-		                              boolean_setting{stabilization_toggles[2], false}};
+		                              boolean_setting{stabilization_toggles[2], false},
+		                              hidden_area_mesh};
 		std::array<boolean_setting, gameplay.size() + debug_options::names.size()> result{};
 		std::copy(gameplay.begin(), gameplay.end(), result.begin());
 		for (std::size_t i{}; i < debug_options::names.size(); ++i)
@@ -185,6 +193,10 @@ namespace vr::settings
 		return result;
 	}();
 	inline constexpr number_setting turn_speed{"vr_turnSpeed", 90.f, 15.f, 360.f, 5.f};
+	inline constexpr number_setting render_scale{
+		"vr_renderScale", 1.f, .5f, 1.2f, .05f, .01f};
+	inline constexpr number_setting sharpening{
+		"vr_sharpening", 0.f, 0.f, 1.f, .05f, .01f};
 	inline constexpr number_setting snap_angle{"vr_snapAngle", 30.f, 5.f, 90.f, 5.f};
 	// Player height in cm (player_height.hpp); 175 keeps the authored body layout.
 	inline constexpr number_setting player_height{"vr_playerHeight", 175.f, 120.f, 220.f, 1.f};
@@ -193,6 +205,8 @@ namespace vr::settings
 	inline constexpr number_setting enemy_melee_damage{"vr_enemyMeleeDamageScale", .5f, .1f, 2.f, .1f};
 	inline constexpr number_setting grenade_throw_speed{
 	    "vr_grenadeThrowSpeedScale", 2.5f, .25f, 10.f, .25f, 2.5f};
+	inline constexpr number_setting holster_back_width{
+	    "vr_holsterBackWidth", .20f, .10f, .40f, .01f};
 	// Advanced runtime tuning only; launcher saves/reset preserve this value.
 	inline constexpr number_setting football_throw_speed{"vr_footballThrowSpeedScale", 1.5f, 1.f, 3.f, .1f};
 	inline constexpr float max_aim_assist_degrees = 10.f;
@@ -279,5 +293,8 @@ namespace vr::settings
 	                                    hand_roll,
 	                                    stabilization_strengths[0],
 	                                    stabilization_strengths[1],
-	                                    stabilization_strengths[2]};
+	                                    stabilization_strengths[2],
+	                                    render_scale,
+	                                    sharpening,
+	                                    holster_back_width};
 }

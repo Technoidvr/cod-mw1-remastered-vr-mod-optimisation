@@ -343,5 +343,19 @@
   "settings.leftHandAnglesHint": "左コントローラーと、その手で持つ武器やマガジンの角度を度単位で調整します。",
   "unit.percent": "%",
   "settings.originalAKMagazine": "AKマガジン：元のOverlord方式",
-  "settings.originalAKMagazineHint": "前方のフックに掛けて回す方式ではなく、元のOverlordの挿入レール方式を使用します。ゲームの再起動後に適用されます。"
+  "settings.originalAKMagazineHint": "前方のフックに掛けて回す方式ではなく、元のOverlordの挿入レール方式を使用します。ゲームの再起動後に適用されます。",
+  "settings.performance": "パフォーマンス",
+  "settings.renderScale": "VR レンダースケール",
+  "settings.renderScaleHint": "VR の描画解像度を 50%～120% の範囲で調整します（初期値：100%）。負荷の高い屋外ステージでは 80%～90% に下げると快適になります。ゲームの再起動または vr_reinit で適用されます。",
+  "settings.sharpening": "FidelityFX CAS シャープ化",
+  "settings.sharpeningHint": "AMD FidelityFX CAS による空間シャープ化を適用し、細部の鮮明さを補います（0%～100%、初期値：0%）。すぐに反映されます。",
+  "settings.hiddenAreaMesh": "OpenXR 非表示領域メッシュ",
+  "settings.hiddenAreaMeshHint": "OpenXR レンズの視界外となる四隅を深度バッファで事前にマスクし、見えない端のピクセル描画を省略します。GPU 負荷を軽減します。初期状態は有効です。",
+  "settings.scopeRenderMode": "スコープ PIP 描画",
+  "settings.scopeRenderModeHint": "倍率スコープ用に 3 つ目の 3D シーンを描画するかを制御します。「サーマルのみ」にすると通常スコープは低負荷な同一目ズームとなり、サーマル照準のみ独立描画して照準時の CPU/GPU 負荷を大幅に削減します。",
+  "choice.scopeRenderOn": "フル PIP（全スコープ）",
+  "choice.scopeRenderThermalOnly": "サーマルのみ（CPU 節約）",
+  "choice.scopeRenderOff": "オフ（同一目ズーム）",
+  "settings.shoulderHolsterWidth": "ショルダーホルスター間隔",
+  "settings.shoulderHolsterWidthHint": "体の中心から左右それぞれの肩ホルスターまでの水平距離（0.10〜0.40 m、初期値: 0.20 m）。両肩に両手武器を1丁ずつ収納できます。"
 }

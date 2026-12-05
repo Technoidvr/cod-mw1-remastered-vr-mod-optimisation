@@ -182,7 +182,6 @@ namespace vr
 		}
 		void poll_capture(const d3d11::device_snapshot& graphics)
 		{
-			const std::lock_guard lock(mutex_);
 			if (choice_.valid)
 				visit([&](auto& backend) { return backend.poll_capture(graphics); });
 		}
@@ -210,13 +209,15 @@ namespace vr
 		}
 		bool requested_enabled() const
 		{
-			const std::lock_guard lock(mutex_);
-			return visit([&](auto& backend) { return backend.requested_enabled(); });
+			return visit([&](const auto& backend) { return backend.requested_enabled(); });
 		}
 		bool applied_enabled() const
 		{
-			const std::lock_guard lock(mutex_);
-			return choice_.valid && visit([&](auto& backend) { return backend.applied_enabled(); });
+			return choice_.valid && visit([&](const auto& backend) { return backend.applied_enabled(); });
+		}
+		bool is_session_running() const noexcept
+		{
+			return choice_.valid && visit([&](const auto& backend) { return backend.is_session_running(); });
 		}
 		bool requires_present_owner_execution() const noexcept
 		{
@@ -298,7 +299,6 @@ namespace vr
 	}
 	void runtime_backend::poll_capture(const d3d11::device_snapshot& value)
 	{
-		const std::lock_guard lock(mutex_);
 		implementation_->poll_capture(value);
 	}
 	void runtime_backend::on_resize_before(const d3d11::resize_event& value) noexcept
@@ -323,13 +323,15 @@ namespace vr
 	}
 	bool runtime_backend::requested_enabled() const
 	{
-		const std::lock_guard lock(mutex_);
 		return implementation_->requested_enabled();
 	}
 	bool runtime_backend::applied_enabled() const
 	{
-		const std::lock_guard lock(mutex_);
 		return implementation_->applied_enabled();
+	}
+	bool runtime_backend::is_session_running() const noexcept
+	{
+		return implementation_->is_session_running();
 	}
 	bool runtime_backend::requires_present_owner_execution() const noexcept
 	{

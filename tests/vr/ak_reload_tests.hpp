@@ -16,7 +16,7 @@ namespace ak_reload_tests
 		namespace m=w::mechanics;
 		namespace p=w::physical_reload;
 		using vr::gameplay::hands::scale;
-		for(const auto* definition:{&w::ak47::physical,&w::m14ebr::physical,&w::dragunov::physical})for(float offset:{-.039f,.039f,.041f})
+		for(const auto* definition:{&w::ak47::physical,&w::m14ebr::physical,&w::dragunov::physical})for(float offset:{-.039f,.039f,.041f,.054f,.056f})
 		{
 			vr::gameplay::weapons::physical_reload::magazine_latch_contact contact;
 			auto points=magazine_box_tests::point_fixture({-.09f,offset,0});
@@ -24,7 +24,9 @@ namespace ak_reload_tests
 			const auto now=std::chrono::steady_clock::time_point{};
 			(void)contact.update(tuning,points,now,.35f);
 			points.frame.position={.01f,offset,0};
-			check(contact.update(tuning,points,now+std::chrono::milliseconds(20),.35f)==(std::abs(offset)<.04f),"AK, M14 and Dragunov share the widened but bounded latch strike");
+			// AK: 5.5 cm (easier spare-magazine knock); M14 and Dragunov keep 4 cm.
+			const float radius=definition==&w::ak47::physical ? .055f : .04f;
+			check(contact.update(tuning,points,now+std::chrono::milliseconds(20),.35f)==(std::abs(offset)<radius),"AK, M14 and Dragunov latch strike stays bounded at its radius");
 			check(!contact.update(tuning,points,now+std::chrono::milliseconds(40),.35f),"wider strike volume still consumes contact until a new separated approach");
 		}
 
@@ -32,6 +34,19 @@ namespace ak_reload_tests
 			f.geometry.magazine.strike->frame.position={x,y,0};
 			f.step();
 		};
+		{
+			// AK short rock-in stroke: arm at 7 degrees, seat after rocking back 8
+			// degrees from the steepest hooked tilt once at most 22 degrees.
+			Fixture f(&w::ak47::physical);f.geometry.waist_distance=0;f.trigger(true);strike(f,-.09f);strike(f,.01f);
+			check(!f.state.magazine_inserted && f.state.magazine_hand!=vr::hand::none,"rock fixture: spare knocks the old magazine out");
+			const auto hit_at=f.now;
+			while(f.now<hit_at+std::chrono::milliseconds(300))f.step(); // Post-strike delay, continuous input.
+			const auto rock=[&](bool hooked,float tilt){f.geometry.rock_hooked=hooked;f.geometry.rock_tilt=tilt;f.step();};
+			rock(true,4.f);check(!f.state.magazine_inserted,"a hook without forward tilt does not seat");
+			rock(true,30.f);rock(true,25.f);check(!f.state.magazine_inserted,"a short rock-back above the ceiling does not seat");
+			rock(false,25.f);rock(true,20.f);check(!f.state.magazine_inserted,"losing the hook clears the armed peak");
+			rock(true,30.f);rock(true,21.f);check(f.state.magazine_inserted,"AK seats after a short rearward rock from a steep hook");
+		}
 		for(const auto* definition:{&w::ak47::physical,&w::m14ebr::physical,&w::dragunov::physical,&w::fal::physical,&w::mp5::physical,&w::mp5::arctic,&w::cheytac::physical,&w::cheytac::desert})for(auto rear:{vr::hand::left,vr::hand::right})
 		{
 			Fixture f(definition);f.owner.rear=rear;f.step();f.geometry.waist_distance=0;f.trigger(true);strike(f,-.09f);strike(f,.01f);

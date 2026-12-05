@@ -1,4 +1,5 @@
 #pragma once
+#include <cmath>
 
 #include <array>
 #include <cstdint>
@@ -12,6 +13,15 @@ namespace vr::engine_stereo_bridge
 		float tan_right{};
 		float tan_down{};
 		float tan_up{};
+
+		// Finite, ordered ranges used by projection math (Overlord Beta 8; needed by hidden_area_mask).
+		[[nodiscard]] bool valid() const noexcept
+		{
+			const auto width=tan_right-tan_left, height=tan_up-tan_down;
+			return std::isfinite(tan_left) && std::isfinite(tan_right) &&
+				std::isfinite(tan_down) && std::isfinite(tan_up) &&
+				std::isfinite(width) && std::isfinite(height) && width>0 && height>0;
+		}
 
 		[[nodiscard]] float symmetric_tan_half_x() const noexcept;
 		[[nodiscard]] float symmetric_tan_half_y() const noexcept;
@@ -122,6 +132,8 @@ namespace vr::engine_stereo_bridge
 	// Frontend start: take the oldest family no frontend has taken yet (a newer
 	// queued one is promoted only after the current one was taken).
 	void take_view_family_for_frontend() noexcept;
+	[[nodiscard]] std::uint64_t current_published_frame_id() noexcept;
+	void set_family_promoted_observer(void(*observer)(std::uint64_t frame_id) noexcept) noexcept;
 	[[nodiscard]] std::array<std::uint64_t, 2> family_queue_counters() noexcept; // deferred, promoted
 	void reset() noexcept;
 

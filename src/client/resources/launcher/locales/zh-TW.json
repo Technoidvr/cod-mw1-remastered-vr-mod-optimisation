@@ -343,5 +343,19 @@
   "settings.leftHandAnglesHint": "以度為單位調整實體左控制器，以及該手持有的武器和彈匣。",
   "unit.percent": "%",
   "settings.originalAKMagazine": "AK彈匣：原版Overlord裝配",
-  "settings.originalAKMagazineHint": "使用原版插入導軌方式，而不是先掛入前卡榫再旋轉AK彈匣。重新啟動遊戲後生效。"
+  "settings.originalAKMagazineHint": "使用原版插入導軌方式，而不是先掛入前卡榫再旋轉AK彈匣。重新啟動遊戲後生效。",
+  "settings.performance": "效能",
+  "settings.renderScale": "VR 渲染解析度比例",
+  "settings.renderScaleHint": "在 50% 至 120% 範圍內縮放 VR 渲染解析度（預設 100%）。在負載較高的戶外關卡中可降至 80%–90% 以提升幀率。重新啟動遊戲或執行 vr_reinit 後生效。",
+  "settings.sharpening": "FidelityFX CAS 銳化",
+  "settings.sharpeningHint": "套用 AMD FidelityFX CAS 空間銳化以還原畫面細節（0% 至 100%，預設 0%）。立即生效。",
+  "settings.hiddenAreaMesh": "OpenXR 隱藏區域遮罩",
+  "settings.hiddenAreaMeshHint": "在深度緩衝中預先遮罩 OpenXR 鏡片邊緣不可見的角落，略過不可見邊緣像素的著色渲染以提升 GPU 效能。預設開啟。",
+  "settings.scopeRenderMode": "瞄準鏡 PIP 渲染",
+  "settings.scopeRenderModeHint": "控制高倍瞄準鏡是否額外渲染第三視角 3D 場景。「僅熱成像」對一般光學瞄具使用輕量同眼放大並保留原生熱成像獨立畫面，在瞄準時大幅節省 CPU 與 GPU 效能。",
+  "choice.scopeRenderOn": "完整 PIP（全部瞄具）",
+  "choice.scopeRenderThermalOnly": "僅熱成像（節省 CPU）",
+  "choice.scopeRenderOff": "關閉（同眼放大）",
+  "settings.shoulderHolsterWidth": "肩部槍套間距",
+  "settings.shoulderHolsterWidthHint": "從身體中心到左右肩部槍套的水平距離（0.10 至 0.40 公尺，預設：0.20 公尺）。可在左右兩肩各收納一把雙手武器。"
 }

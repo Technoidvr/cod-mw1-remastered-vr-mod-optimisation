@@ -343,5 +343,19 @@
   "settings.leftHandAnglesHint": "Winkel in Grad für den linken Controller sowie gehaltene Waffen und Magazine.",
   "unit.percent": "%",
   "settings.originalAKMagazine": "AK-Magazin: originale Overlord-Befestigung",
-  "settings.originalAKMagazineHint": "Verwendet die originale Einführschiene statt Einhaken und Einschwenken. Wird nach einem Spielneustart angewendet."
+  "settings.originalAKMagazineHint": "Verwendet die originale Einführschiene statt Einhaken und Einschwenken. Wird nach einem Spielneustart angewendet.",
+  "settings.performance": "Leistung",
+  "settings.renderScale": "VR-Renderauflösung",
+  "settings.renderScaleHint": "Skaliert die VR-Renderauflösung von 50 % bis 120 % (Standard: 100 %). Für anspruchsvolle Außenlevels auf 80 %–90 % senken. Gilt nach einem Spielneustart oder über vr_reinit.",
+  "settings.sharpening": "FidelityFX-CAS-Schärfe",
+  "settings.sharpeningHint": "Wendet räumliches AMD FidelityFX CAS zur Detailwiederherstellung an (0 % bis 100 %, Standard: 0 %). Gilt sofort.",
+  "settings.hiddenAreaMesh": "OpenXR-Sichtfeldmaske",
+  "settings.hiddenAreaMeshHint": "Maskiert unsichtbare OpenXR-Linsenecken im Tiefenpuffer vorab aus, um nicht sichtbare Randpixel beim Rendern zu überspringen. Steigert die GPU-Leistung; standardmäßig aktiviert.",
+  "settings.scopeRenderMode": "Zielfernrohr-PIP-Rendering",
+  "settings.scopeRenderModeHint": "Steuert, ob vergrößernde Optiken eine zusätzliche 3D-Szene rendern. „Nur Wärmebild“ nutzt bei normalen Optiken einen leichten Ein-Augen-Zoom und spart beim Zielen deutlich CPU- und GPU-Leistung.",
+  "choice.scopeRenderOn": "Volles PIP (alle Optiken)",
+  "choice.scopeRenderThermalOnly": "Nur Wärmebild (spart CPU)",
+  "choice.scopeRenderOff": "Aus (Ein-Augen-Zoom)",
+  "settings.shoulderHolsterWidth": "Schulterholster-Abstand",
+  "settings.shoulderHolsterWidthHint": "Horizontaler Abstand von der Mitte zu jedem linken/rechten Schulterholster (0,10 bis 0,40 m, Standard: 0,20 m). Ermöglicht das Verstauen je einer Zweihandwaffe pro Schulter."
 }

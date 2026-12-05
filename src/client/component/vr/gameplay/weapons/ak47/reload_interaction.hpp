@@ -7,9 +7,29 @@ namespace vr::gameplay::weapons::ak47
 {
 	// Metres. Pull follows the initial native forward/downward exit. A new
 	// magazine approaches the rear latch toward +X; proximity alone cannot eject.
-	inline constexpr auto manual_magazine = physical_reload::rocking_magazine({.35f, 0, -.93674970f});
+	// User (headset, 2026-12-02): knocking the old magazine out with the new one
+	// was too hard. Wider contact (5.5 cm, below the unchanged 7.5 cm rearm
+	// separation), shorter run-up (8 mm) and a lighter tap (0.12 m/s, still above
+	// the 0.1 m/s drift the safety tests reject).
+	inline constexpr auto manual_magazine = []
+	{
+		auto p = physical_reload::rocking_magazine({.35f, 0, -.93674970f});
+		p.latch_radius = .055f;
+		p.latch_min_speed = .12f;
+		p.latch_min_travel = .008f;
+		return p;
+	}();
 	// Rock-in: the front lug sits ~1.1 in ahead of the magazine top centre.
-	inline constexpr physical_reload::rock_in rock{.lug_forward = 1.1f};
+	// User (headset, 2026-12-02): the rotation felt too long. Keep the rock, but
+	// hook within 5 cm, arm at 7 degrees, and seat after rocking back 8 degrees
+	// from the steepest tilt (at most 22 degrees) or at 5 degrees from rest.
+	// Rock-out unlatches at arm_degrees + 2 = 9 degrees.
+	inline constexpr physical_reload::rock_in rock{.lug_forward = 1.1f,
+	                                               .hook_radius = .05f,
+	                                               .arm_degrees = 7,
+	                                               .seat_degrees = 5,
+	                                               .seat_rotation = 8,
+	                                               .seat_ceiling = 22};
 	// j_bolt2 travels 9.35 cm on pullout_first. User (headset, 2026-10-30): the
 	// handle should retreat to the rear of the receiver cover cut-out, ~12.5 cm
 	// on a real AKM. It reciprocates on firing and always returns forward after

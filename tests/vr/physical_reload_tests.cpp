@@ -169,6 +169,9 @@ struct fixture
 	}
 };
 
+// Test stub: the runtime reads the vr_originalAKMagazine dvar (physical_reload_runtime.cpp).
+namespace vr::gameplay::weapons::physical_reload { bool original_ak_attachment() noexcept { return false; } }
+
 int main()
 {
 	int failures{};

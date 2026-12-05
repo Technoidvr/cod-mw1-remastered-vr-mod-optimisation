@@ -539,7 +539,7 @@ namespace vr::gameplay::mounted
 		std::copy(seat.begin(),seat.end(),origin);std::memcpy(axis,basis.data(),sizeof(basis));return view;
 	}
 	bool owns_model(const void* object) noexcept
-	{return installed && alive && head_pose_bridge::get_status().enabled && game::CL_IsCgameInitialized() && mounted_model(object).profile;}
+	{return installed && alive && game::CL_IsCgameInitialized() && head_pose_bridge::is_enabled() && mounted_model(object).profile;}
 	bool owns_hands(const void* object) noexcept
 	{
 		if (!installed || !alive || !head_pose_bridge::get_status().enabled || !game::CL_IsCgameInitialized()) return false;

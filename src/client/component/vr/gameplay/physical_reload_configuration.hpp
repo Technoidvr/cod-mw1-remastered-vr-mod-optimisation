@@ -54,6 +54,10 @@ namespace vr::gameplay::weapons::physical_reload
 		float lug_forward{};      // Native units along magazine +X from magazine_top.
 		float hook_radius{.035f}; // Metres, raw lug to its seated position.
 		float arm_degrees{10}, seat_degrees{3}, max_degrees{40}, lateral_degrees{15};
+		// Short stroke (0 = off): once armed, rotating rearward this many degrees
+		// from the steepest hooked tilt seats the magazine, provided the tilt is at
+		// most seat_ceiling. A steep hook no longer needs the full return to rest.
+		float seat_rotation{0}, seat_ceiling{0};
 		// Once hooked (user, headset: the hook let go at the slightest drift).
 		float hold_radius{.15f}, hold_lateral_degrees{40}, hold_extra_degrees{25};
 	};

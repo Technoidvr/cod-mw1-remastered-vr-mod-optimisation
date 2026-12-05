@@ -349,7 +349,8 @@ namespace d3d11::swap_chain_hook
 				started, GetCurrentThreadId());
 
 			detail::notify_present_pre(event);
-			const auto result = trampoline(swap_chain, sync_interval, flags);
+			const UINT effective_sync_interval = detail::is_vr_present_paced() ? 0u : sync_interval;
+			const auto result = trampoline(swap_chain, effective_sync_interval, flags);
 			const auto completed = std::chrono::steady_clock::now();
 			if (FAILED(result) && graphics.device != nullptr)
 			{

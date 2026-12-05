@@ -1,4 +1,38 @@
-# MWR VR
+# OptiLord MWR — Optimized VR Edition for Modern Warfare Remastered (Based on MWR VR Beta 11)
+
+**OptiLord MWR** is an independently maintained community performance & gameplay fork (**`v0.1.0`**) by **[TechnoidVR](https://github.com/Technoidvr/cod-mw1-remastered-vr-mod-optimisation)** for *Call of Duty: Modern Warfare Remastered* (MW1R / H1) VR, bringing the CPU, D3D11, OpenXR, upscaling, and VR interaction improvements developed for **OptiLord (MW2CR)** to **MWR VR Beta 11**.
+
+Huge thanks to **[lesan0622](https://github.com/lesan0622/MWR-VR)** (creator of MWR VR) and **[Aeka0](https://github.com/Aeka0/Overlord)** (creator of Overlord VR), without whom this port would not exist.
+
+> **SteamVR compatibility note:** To preserve existing SteamVR controller bindings and manifests, the game client executable remains named **`overlord.exe`**.
+
+## Highlights (`v0.1.0`)
+
+- **OpenXR Head-Tracking Sync & Late-Frame Pacing**: Staged `head_pose_bridge` handoff synced with `engine_stereo_bridge` (`stage_tracking_pose()` / `promote_staged_pose()`) eliminating ATW head-tracking jitter on slight FPS dips; elapsed-time gate (`>= max(50 ms, 4 * predictedDisplayPeriod)`) preventing `SyncInterval = 0` from dropping valid world frames prematurely; lock-free `requested_enabled()`, `applied_enabled()`, `poll_capture()`, and `prepare_frame()`.
+- **CPU / D3D11 / Memory Optimizations**: Speed-first AVX2 Release build flags, `lazy_storage` TLS reduction, seqlock `watched_resources` anti-stutter texture filtering, dirty-checked D3D11 eye-resource `Set*` calls & negative foreign cache, reduced `OMGetRenderTargets` / COM lock churn, fast zero-observer paths in `engine_stereo_resource_ops`, single-`CommandList` spatial panel rendering, cached OpenXR `CopyResource` / `RGBA16F` DXVK copy-ring alignment, and O(1) `ladder_scene` / `scripted_sequences` / `map_patches` relief.
+- **GPU Render Scale, FidelityFX CAS, Hidden Area Mesh & Scope PIP Modes (`VR Settings → Basics → Performance`, 9 languages)**:
+  - `vr_renderScale` (`50%`–`120%`), 5-tap linear AMD FidelityFX CAS `vr_sharpening` (`0%`–`100%`), OpenXR `XR_KHR_visibility_mask` (`vr_hiddenAreaMesh`), and `vr_scopeRenderMode` (`on`, `thermal_only`, `off`).
+- **Dual Shoulder Holsters, Trigger Zones & Multi-Zone Hover Haptics**:
+  - Independent `left_back` / `right_back` shoulder holsters with configurable spacing (`vr_holsterBackWidth`, `0.10`–`0.40 m`, preserving MWR `vr_pistolHolsterSide`, LIFO overflow, and AC-130 support), multi-pass holster hit/draw resolution, `trigger_reload_reach`, `world_interaction` hysteresis (`+0.35 m / +8°`), distinct multi-zone hover haptics (`zone_readiness`), and `500 ms` stick locomotion hitch tolerance.
+- **Clean 1-Click Installer & A/B Diagnostics**: Self-extracting `OptiLord-MWR-v0.1.0-Setup.exe` (`MWR-VR-Setup.exe`) with manifest-tracked clean upgrades preserving game data and `players2/` saves, plus `vr_perfStart` / `vr_perfMark` / `vr_perfStop` + `compare_region_captures.py` (`LOD_TEST_FR.md`, [OPTIMISATIONS_OPTILORD.md](OPTIMISATIONS_OPTILORD.md)).
+
+## Version History
+
+| OptiLord MWR Version | Upstream Base | Key Highlights |
+| --- | --- | --- |
+| **`v0.1.0`** *(current)* | MWR VR Beta 11 | **Full OptiLord Port**: D3D11/CPU hot-path optimizations, AVX2 + `lazy_storage`, OpenXR staged pose-sync & DXVK `RGBA16F` copy-ring alignment, `vr_renderScale`, CAS `vr_sharpening`, `vr_hiddenAreaMesh`, `vr_scopeRenderMode`, 500 ms locomotion hitch tolerance, dual shoulder holsters (`vr_holsterBackWidth`), multi-zone hover haptics, and manifest-safe 1-click installer. |
+
+## Quick Install Guide
+
+1. Exit *Call of Duty: Modern Warfare Remastered* and close overlay tools (e.g., MSI Afterburner / RivaTuner).
+2. Download from **[Releases](https://github.com/Technoidvr/cod-mw1-remastered-vr-mod-optimisation/releases)**:
+   - **Option 1 (Recommended): 1-Click Installer (`OptiLord-MWR-v0.1.0-Setup.exe`)** — Auto-detects Steam/Battle.net MWR folder (`h1_sp64_ship.exe`), cleans stale manifest/debug files on upgrade, preserves game files and `players2/` saves, and registers `MWR-VR-Uninstall.exe` in Windows Apps.
+   - **Option 2: Manual Archive (`OptiLord-MWR-v0.1.0.zip`)** — Extract all files beside `h1_sp64_ship.exe`.
+3. Power on your VR headset (**OpenXR** recommended; enable **DXVK** in VR Settings if needed for AMD/DX11 stability) and launch `overlord.exe` (or use **[OptiLord VR Hub]** if installed).
+
+---
+
+# MWR VR (Upstream README)
 
 English | [한국어](README.ko.md)
 

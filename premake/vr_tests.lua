@@ -129,8 +129,12 @@ return function()
 		kind "StaticLib"
 		language "C++"
 		files {"./src/client/component/vr/gameplay/weapon_registry.cpp",
-			"./src/client/component/vr/gameplay/weapon_mechanics_profiles.cpp"}
-		includedirs {"./src/client"}
+			"./src/client/component/vr/gameplay/weapon_mechanics_profiles.cpp",
+			-- MWR: weapon_registry selects through the MWR rebased/derived profiles.
+			"./src/client/component/vr/gameplay/weapons/mwr_rebase.cpp",
+			"./src/client/component/vr/gameplay/weapons/derived_profiles.cpp"}
+		includedirs {"./tests/vr", "./src/client"}
+		gsl.import()
 
 	test_executable("vr-menu-surface-tests", "menu-surface")
 		files {"./tests/vr/menu_surface_tests.cpp", "./src/client/component/vr/menu_surface.hpp"}

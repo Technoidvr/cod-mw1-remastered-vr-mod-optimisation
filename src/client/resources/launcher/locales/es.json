@@ -343,5 +343,19 @@
   "settings.leftHandAnglesHint": "Grados para el mando izquierdo y las armas y cargadores que sostiene.",
   "unit.percent": "%",
   "settings.originalAKMagazine": "Cargador AK: acople original de Overlord",
-  "settings.originalAKMagazineHint": "Usa el raíl de inserción original en lugar de enganchar y girar el cargador AK. Reinicia el juego para aplicar."
+  "settings.originalAKMagazineHint": "Usa el raíl de inserción original en lugar de enganchar y girar el cargador AK. Reinicia el juego para aplicar.",
+  "settings.performance": "Rendimiento",
+  "settings.renderScale": "Escala de renderizado VR",
+  "settings.renderScaleHint": "Escala la resolución de renderizado VR del 50 % al 120 % (por defecto: 100 %). Redúcela al 80 %–90 % para mejorar la fluidez en niveles exteriores exigentes. Se aplica al reiniciar el juego o con vr_reinit.",
+  "settings.sharpening": "Nitidez FidelityFX CAS",
+  "settings.sharpeningHint": "Aplica el enfoque espacial AMD FidelityFX CAS para recuperar detalle (0 % al 100 %, por defecto: 0 %). Se aplica al instante.",
+  "settings.hiddenAreaMesh": "Malla de área oculta OpenXR",
+  "settings.hiddenAreaMeshHint": "Enmascara en profundidad las esquinas invisibles de las lentes OpenXR para omitir los píxeles de los bordes durante el renderizado. Mejora el rendimiento de la GPU; activado por defecto.",
+  "settings.scopeRenderMode": "Renderizado PIP de miras",
+  "settings.scopeRenderModeHint": "Controla si las miras con aumento renderizan una tercera vista 3D. «Solo térmicas» usa un zoom ligero en el mismo ojo para miras ópticas y conserva la vista térmica nativa, ahorrando mucha CPU y GPU al apuntar.",
+  "choice.scopeRenderOn": "PIP completo (todas las miras)",
+  "choice.scopeRenderThermalOnly": "Solo térmicas (ahorra CPU)",
+  "choice.scopeRenderOff": "Desactivado (zoom mismo ojo)",
+  "settings.shoulderHolsterWidth": "Separación de fundas de hombro",
+  "settings.shoulderHolsterWidthHint": "Distancia horizontal desde el centro hasta cada funda de hombro izquierda/derecha (0,10 a 0,40 m, por defecto: 0,20 m). Permite guardar un arma a dos manos en cada hombro."
 }

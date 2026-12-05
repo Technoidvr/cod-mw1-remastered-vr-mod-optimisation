@@ -1,8 +1,8 @@
 """Package a Release build into a one-click installer.
 
 Usage: python tools/build_installer.py [Release]
-The installer also takes /silent (detected folder, no dialogs; exit code 0 on success).
-Output: build/dist/MWR-VR-Setup.exe (and the same files as a .zip for
+The installer also takes /silent [/target <folder>] and /uninstall [/silent] (see Installer.cs).
+Output: build/dist/MWR-VR-Setup.exe, MWR-VR-Uninstall.exe (and the same files as a .zip for
 manual installs). Build the solution first (generate.bat, then the Release
 configuration); this only packages what the game folder needs.
 """
@@ -38,8 +38,9 @@ def payload(target: Path) -> None:
             for path in sorted(base.rglob("*")):
                 if path.is_file():
                     archive.write(path, path.relative_to(BIN).as_posix())
-        for name in ["LICENSE", "THIRD_PARTY_NOTICES.md"]:
-            archive.write(ROOT / name, name)
+        for name in ["version.json", "LICENSE", "THIRD_PARTY_NOTICES.md"]:
+            if (ROOT / name).is_file():
+                archive.write(ROOT / name, name)
         for path in sorted((ROOT / "licenses").glob("*")):
             if path.is_file():
                 archive.write(path, "licenses/" + path.name)
@@ -56,16 +57,34 @@ def main() -> None:
     version = json.loads((ROOT / "version.json").read_text(encoding="utf-8")).get("name", "dev").replace(" ", "-")
     zip_path = DIST / "payload.zip"
     payload(zip_path)
+    version_path = DIST / "version.txt"
+    version_path.write_text(version, encoding="utf-8")
+
+    def compile_exe(out: Path, resources: list[str]) -> None:
+        subprocess.run([str(CSC), "/nologo", "/codepage:65001", "/target:winexe", "/optimize+", "/platform:anycpu",
+                        f"/out:{out}", f"/win32icon:{ROOT / 'assets/icon/Icon.ico'}", *resources,
+                        "/reference:System.IO.Compression.dll", "/reference:System.IO.Compression.FileSystem.dll",
+                        "/reference:System.Windows.Forms.dll",
+                        str(ROOT / "tools/installer/Installer.cs")], check=True)
+
+    # Same source without payload.zip runs as the uninstaller; Setup embeds it,
+    # copies it into the game folder and registers it in Windows "Installed apps".
+    uninstaller = DIST / "MWR-VR-Uninstall.exe"
+    compile_exe(uninstaller, [f"/resource:{version_path},version.txt"])
     setup = DIST / "MWR-VR-Setup.exe"
-    subprocess.run([str(CSC), "/nologo", "/codepage:65001", "/target:winexe", "/optimize+", "/platform:anycpu",
-                    f"/out:{setup}", f"/win32icon:{ROOT / 'assets/icon/Icon.ico'}",
-                    f"/resource:{zip_path},payload.zip",
-                    "/reference:System.IO.Compression.dll", "/reference:System.IO.Compression.FileSystem.dll",
-                    "/reference:System.Windows.Forms.dll",
-                    str(ROOT / "tools/installer/Installer.cs")], check=True)
+    compile_exe(setup, [f"/resource:{zip_path},payload.zip", f"/resource:{uninstaller},uninstall.exe",
+                        f"/resource:{version_path},version.txt"])
+    version_path.unlink()
     manual = DIST / f"MWR-VR-{version}.zip"
     zip_path.replace(manual)
-    print(f"{setup} ({setup.stat().st_size // 1024} KB)\n{manual}")
+
+    versioned_setup = DIST / f"OptiLord-MWR-v{version}-Setup.exe"
+    versioned_zip = DIST / f"OptiLord-MWR-v{version}.zip"
+    if versioned_setup != setup:
+        versioned_setup.write_bytes(setup.read_bytes())
+    if versioned_zip != manual:
+        versioned_zip.write_bytes(manual.read_bytes())
+    print(f"{setup} ({setup.stat().st_size // 1024} KB)\n{versioned_setup}\n{uninstaller}\n{manual}\n{versioned_zip}")
 
 
 if __name__ == "__main__":
