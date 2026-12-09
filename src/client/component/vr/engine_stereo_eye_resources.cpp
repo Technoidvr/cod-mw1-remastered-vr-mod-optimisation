@@ -90,6 +90,7 @@ namespace vr::engine_stereo_eye_resources
 			std::uint32_t owner_thread{};
 			std::uint32_t current_eye{auxiliary_scene::no_view};
 			bool auxiliary_complete{};
+			std::uint8_t expected_eye_mask{0x3u};
 			std::uint8_t completed_eye_mask{};
 			std::uint8_t touched_srv_stages{0x3Fu};
 			failure error{failure::none};
@@ -1849,7 +1850,8 @@ namespace vr::engine_stereo_eye_resources
 
 	bool begin_pair(const std::uint64_t pair_id, ID3D11Device* const device,
 		ID3D11DeviceContext* const context, const std::uint64_t device_generation,
-		const std::array<source_binding, isolated_target_count>& bindings) noexcept
+		const std::array<source_binding, isolated_target_count>& bindings,
+		const std::uint8_t expected_eye_mask) noexcept
 	{
 		const std::lock_guard lock(state_mutex);
 		pair_attempts.fetch_add(1, std::memory_order_relaxed);
@@ -1958,6 +1960,8 @@ namespace vr::engine_stereo_eye_resources
 		pair = {};
 		pair.active = true;
 		pair.pair_id = pair_id;
+		pair.expected_eye_mask = (expected_eye_mask == 0x1u || expected_eye_mask == 0x2u)
+			? expected_eye_mask : std::uint8_t{0x3u};
 		pair.context = reinterpret_cast<std::uintptr_t>(context);
 		pair.generation = device_generation;
 		pair.owner_thread = GetCurrentThreadId();
@@ -2049,8 +2053,9 @@ namespace vr::engine_stereo_eye_resources
 
 	bool begin_auxiliary(const std::uint64_t pair_id, const bool reset_history) noexcept
 	{
+		const std::uint8_t primary_bit = (pair.expected_eye_mask == 0x2u) ? 0x2u : 0x1u;
 		if (!owns_pair_on_current_thread() || pair.pair_id!=pair_id ||
-			pair.current_eye!=auxiliary_scene::no_view || pair.completed_eye_mask!=1 ||
+			pair.current_eye!=auxiliary_scene::no_view || pair.completed_eye_mask!=primary_bit ||
 			pair.auxiliary_complete || pair.failed) return false;
 		if(!ensure_auxiliary_resources()) {publish_failure(failure::resource_creation);return false;}
 		auto* context=reinterpret_cast<ID3D11DeviceContext*>(pair.context);
@@ -2101,10 +2106,12 @@ namespace vr::engine_stereo_eye_resources
 
 	bool begin_eye(const std::uint64_t pair_id, const std::uint32_t eye) noexcept
 	{
+		const std::uint32_t expected_first_eye = (pair.expected_eye_mask == 0x2u) ? 1u : 0u;
 		if (!owns_pair_on_current_thread() || pair.pair_id != pair_id || eye >= 2 ||
 			pair.current_eye < auxiliary_scene::view_count || GetCurrentThreadId() != pair.owner_thread ||
+			(pair.expected_eye_mask & (1u << eye)) == 0 ||
 			(pair.completed_eye_mask & (1u << eye)) != 0 ||
-			eye != (pair.completed_eye_mask == 0 ? 0u : 1u))
+			eye != (pair.completed_eye_mask == 0 ? expected_first_eye : 1u))
 		{
 			publish_failure(failure::lifecycle);
 			return false;
@@ -2148,7 +2155,8 @@ namespace vr::engine_stereo_eye_resources
 	{
 		const std::lock_guard lock(state_mutex);
 		if (!owns_pair_on_current_thread() || pair.pair_id != pair_id ||
-			pair.current_eye < auxiliary_scene::view_count || pair.completed_eye_mask != 0x3 ||
+			pair.current_eye < auxiliary_scene::view_count ||
+			pair.completed_eye_mask != pair.expected_eye_mask ||
 			GetCurrentThreadId() != pair.owner_thread)
 		{
 			if (pair.active) enter_cleanup_quarantine(failure::lifecycle);

@@ -64,6 +64,7 @@ namespace vr::native_post_aa
 		struct state
 		{
 			std::array<view_history, 3> committed{}, pending{};
+			std::array<std::uint64_t, 2> last_eye_pair{};
 			std::uint64_t pending_pair{}, last_complete_pair{}, generation{}, revision{};
 			std::uint32_t pending_mask{}, frame{};
 			ID3D11DeviceContext* context{};
@@ -327,12 +328,17 @@ namespace vr::native_post_aa
 				histories.revision != revision)
 			{
 				histories.committed = {};
+				histories.last_eye_pair = {};
 				histories.revision = revision;
 			}
 			const auto frame = *reinterpret_cast<const std::uint32_t*>(frame_address);
 			if (histories.pending_pair != view.pair)
 			{
-				if (histories.pending_pair) histories.committed = {};
+				if (histories.pending_pair)
+				{
+					histories.committed = {};
+					histories.last_eye_pair = {};
+				}
 				histories.pending = {};
 				histories.pending_pair = view.pair;
 				histories.pending_mask = 0;
@@ -354,18 +360,23 @@ namespace vr::native_post_aa
 			if (!display) return reject("display_target_missing");
 			const auto& previous = histories.committed[view.eye];
 			const auto now = GetTickCount64();
+			const std::uint64_t expected_prev_pair = (view.eye < 2 && histories.last_eye_pair[view.eye] != 0)
+				? histories.last_eye_pair[view.eye] : histories.last_complete_pair;
+			const bool step_ok = view.alternate_eye
+				? (view.pair > previous.pair && view.pair <= previous.pair + 2)
+				: (view.pair == previous.pair + 1);
 			const bool reuse = previous.valid && !view.reset_history && previous.selected == selected &&
 				previous.generation == view.device_generation && previous.revision == revision &&
-				previous.pair == histories.last_complete_pair && view.pair == previous.pair + 1 && now - previous.rendered_at <= 250;
+				previous.pair == expected_prev_pair && step_ok && now - previous.rendered_at <= 250;
 			// The frontend selected the projection jitter from this same pair.
 			// Advancing just the ring while retaining a native-frame sample aliases
 			// repeated/skipped native phases when game and HMD rates differ.
-			const auto phase = sample_phase(view.pair);
+			const auto phase = sample_phase(view.pair, view.alternate_eye);
 			if(temporal(selected))
 			{
 				std::array<float,2> jitter{};
 				std::memcpy(jitter.data(),static_cast<const std::byte*>(record)+0x160,sizeof(jitter));
-				if(jitter!=sample_jitter(jitter,view.pair))++jitter_phase_mismatches;
+				if(jitter!=sample_jitter(jitter,view.pair, view.alternate_eye))++jitter_phase_mismatches;
 			}
 			last_phase[view.eye].store(phase,std::memory_order_relaxed);
 			if(reuse)++reuses;
@@ -415,17 +426,30 @@ namespace vr::native_post_aa
 		catch (...) { return reject("exception"); }
 	}
 
-	void finish_pair(const std::uint64_t pair, const bool successful) noexcept
+	void finish_pair(const std::uint64_t pair, const bool successful,
+		const std::uint8_t expected_eye_mask) noexcept
 	{
 		std::lock_guard lock(history_mutex);
 		if (histories.pending_pair != pair) return;
-		if (successful && (histories.pending_mask & 3) == 3)
+		const std::uint32_t mask = (expected_eye_mask & 0x3u) ? (expected_eye_mask & 0x3u) : 0x3u;
+		if (successful && (histories.pending_mask & mask) == mask)
 		{
-			histories.committed = histories.pending;
+			for (std::uint32_t eye = 0; eye < 2; ++eye)
+			{
+				if ((mask & (1u << eye)) == 0) continue;
+				histories.committed[eye] = histories.pending[eye];
+				histories.last_eye_pair[eye] = pair;
+			}
+			if ((histories.pending_mask & (1u << auxiliary_scene::view_index)) != 0)
+				histories.committed[auxiliary_scene::view_index] = histories.pending[auxiliary_scene::view_index];
 			histories.last_complete_pair = pair;
 			commits.fetch_add(1, std::memory_order_relaxed);
 		}
-		else histories.committed = {};
+		else
+		{
+			histories.committed = {};
+			histories.last_eye_pair = {};
+		}
 		histories.pending_pair = 0;
 		histories.pending_mask = 0;
 	}

@@ -144,5 +144,6 @@ namespace vr::native_post_aa
 		std::uint64_t device_generation{};
 		std::uint32_t eye{}; // 0/1 output eyes, 2 auxiliary optical view.
 		bool reset_history{};
+		bool alternate_eye{};
 	};
 }

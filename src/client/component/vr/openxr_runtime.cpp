@@ -170,6 +170,7 @@ namespace vr::openxr
 		{
 			// waited: xrWaitFrame returned, xrBeginFrame not yet called (queued_ only).
 			bool sdk_frame_open{}, views_valid{}, native_pair_admitted{}, ui_only{}, menu_layers_ready{}, waited{};
+			std::uint8_t expected_eye_mask{0x3u};
 			unsigned pending_presents{};
 			std::uint64_t pair{};
 			XrFrameState state{};
@@ -1170,6 +1171,8 @@ namespace vr::openxr
 		{
 			inputs_.invalidate();
 			status_.controller_input_ready = false;
+			last_eye_valid_ = {};
+			last_eye_views_ = {};
 			native_menu::set_requested(false);
 			pause_dim_ = 0;
 			engine_stereo_bridge::set_family_promoted_observer(nullptr);
@@ -1499,9 +1502,11 @@ namespace vr::openxr
 			std::array<XrCompositionLayerProjectionView, 2> views{};
 			for (unsigned eye = 0; eye < 2; ++eye)
 			{
+				const bool use_current = prediction_.ui_only || ((prediction_.expected_eye_mask & (1u << eye)) != 0) || !last_eye_valid_[eye];
+				const auto& src_view = use_current ? prediction_.views[eye] : last_eye_views_[eye];
 				views[eye] = {XR_TYPE_COMPOSITION_LAYER_PROJECTION_VIEW};
-				views[eye].pose = prediction_.views[eye].pose;
-				views[eye].fov = prediction_.views[eye].fov;
+				views[eye].pose = src_view.pose;
+				views[eye].fov = src_view.fov;
 				views[eye].subImage = {
 				    eyes_[eye].handle, {{0, 0}, {int(eyes_[eye].width), int(eyes_[eye].height)}}, 0};
 			}
@@ -1524,6 +1529,10 @@ namespace vr::openxr
 			prediction_.sdk_frame_open = false;
 			const bool retired = retire_native_prediction();
 			const auto ended_pair = prediction_.pair;
+			if (world == world_submission::omit && prediction_.ui_only)
+			{
+				last_eye_valid_ = {};
+			}
 			prediction_ = {};
 			if (publication == publication_policy::invalidate)
 			{
@@ -1825,9 +1834,16 @@ namespace vr::openxr
 
 			if (status_.requested_scene_mode == scene_mode::engine_stereo && !prediction_.ui_only)
 			{
+				const bool aer_enabled =
+					render_tuning::alternate_eye.load(std::memory_order_acquire) &&
+					status_.native_renderer_ready &&
+					last_eye_valid_[0] && last_eye_valid_[1];
+				prediction_.expected_eye_mask = aer_enabled
+					? static_cast<std::uint8_t>(1u << (pair & 1u))
+					: std::uint8_t{0x3u};
 				if (status_.native_renderer_ready)
 				{
-					if (!native_render_session::active().admit_pair(pair, queued))
+					if (!native_render_session::active().admit_pair(pair, queued, prediction_.expected_eye_mask))
 					{
 						// No ring slot for a second family yet: this queued frame is
 						// submitted without a world layer.
@@ -1848,7 +1864,7 @@ namespace vr::openxr
 					    inverse, pose_filter::sub(eye_poses[eye].position_meters, prediction_.head.position_meters));
 				}
 				if (!engine_stereo_bridge::publish_view_family(
-				        pair, eye_offsets[0], eye_offsets[1], projections_))
+				        pair, eye_offsets[0], eye_offsets[1], projections_, prediction_.expected_eye_mask))
 				{
 					// The current family is mid-production; its admitted queued pair is
 					// discarded unpublished when this frame ends.
@@ -1947,7 +1963,8 @@ namespace vr::openxr
 				    .height = eye.height,
 				    .source_encoding = texture_blit::encoding::linear,
 				    .dim = pause_dim_,
-				    .sharpness = render_tuning::sharpening.load(std::memory_order_relaxed)};
+				    .sharpness = render_tuning::sharpening.load(std::memory_order_relaxed),
+				    .fsr = render_tuning::fsr.load(std::memory_order_relaxed)};
 				if (!blit_.draw(transfer, error))
 				{
 					result = XR_ERROR_RUNTIME_FAILURE;
@@ -1974,10 +1991,13 @@ namespace vr::openxr
 		bool render_eyes(const std::array<ID3D11Texture2D*, 2>& sources,
 		                 eye_content content,
 		                 XrResult& result,
-		                 std::string& error)
+		                 std::string& error,
+		                 const std::uint8_t eye_mask = 0x3u)
 		{
+			bool any_newly_drawn{};
 			for (unsigned eye = 0; eye < 2; ++eye)
 			{
+				if ((eye_mask & (1u << eye)) == 0) continue;
 				if (!draw_eye(eyes_[eye], eye, sources[eye], content, result, error))
 				{
 					if (eye == 1 && result == XR_TIMEOUT_EXPIRED && eyes_[0].drawn)
@@ -1996,16 +2016,25 @@ namespace vr::openxr
 					}
 					return false;
 				}
+				any_newly_drawn = true;
 			}
-			// MWR: no per-prediction eye retention, so both eyes are always new here.
-			// One Flush for the stereo pair instead of one per eye.
+			// One Flush for newly rendered eye(s).
+			if (any_newly_drawn)
 			{
 				const auto queue = d3d11::acquire_gpu_queue_interop();
 				graphics_.context->Flush();
 			}
 			for (unsigned eye = 0; eye < 2; ++eye)
+			{
+				if ((eye_mask & (1u << eye)) == 0) continue;
 				if (!release_eye(eyes_[eye], eye, result, error))
 					return false;
+				if (content == eye_content::native_texture)
+				{
+					last_eye_views_[eye] = prediction_.views[eye];
+					last_eye_valid_[eye] = true;
+				}
+			}
 			return true;
 		}
 		bool frame_failure(const char* operation, XrResult result)
@@ -2089,7 +2118,8 @@ namespace vr::openxr
 				if (!render_eyes({source[0].color.Get(), source[1].color.Get()},
 				                 eye_content::native_texture,
 				                 result,
-				                 error))
+				                 error,
+				                 prediction_.expected_eye_mask))
 					return frame_failure(error.empty() ? "OpenXR eye transfer" : error.c_str(), result);
 				status_.last_compositor_error.clear();
 				world = true;
@@ -2204,6 +2234,8 @@ namespace vr::openxr
 		XrSpace view_space_{XR_NULL_HANDLE};
 		XrSpace stage_space_{XR_NULL_HANDLE}; // Optional; floor height only.
 		std::array<eye_swapchain, 2> eyes_{};
+		std::array<XrView, 2> last_eye_views_{};
+		std::array<bool, 2> last_eye_valid_{};
 		std::array<engine_stereo_bridge::eye_projection, 2> projections_{};
 		std::vector<XrViewConfigurationView> view_configs_;
 		d3d11::device_snapshot graphics_{};

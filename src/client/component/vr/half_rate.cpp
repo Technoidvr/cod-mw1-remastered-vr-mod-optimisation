@@ -1,5 +1,6 @@
 #include <std_include.hpp>
 #include "half_rate.hpp"
+#include "render_tuning.hpp"
 #include "settings.hpp"
 #include "component/command.hpp"
 #include "component/console.hpp"
@@ -28,7 +29,8 @@ namespace vr::half_rate
 		{
 			const auto* vr = game::Dvar_FindVar("vr_enable");
 			const auto ns = period.load(std::memory_order_relaxed);
-			applied.store(enabled && enabled->current.enabled && vr && vr->current.enabled &&
+			const bool aer = render_tuning::alternate_eye.load(std::memory_order_acquire);
+			applied.store(!aer && enabled && enabled->current.enabled && vr && vr->current.enabled &&
 			              ns > 1'000'000 && ns < 100'000'000, std::memory_order_relaxed);
 		}
 	}

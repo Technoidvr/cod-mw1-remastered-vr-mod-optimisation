@@ -222,7 +222,8 @@ namespace vr::engine_stereo_view
 			output.publication = config.publication;
 			output.output_eye = config.output_eye;
 			output.view_eye = config.view_eye;
-			const auto jitter=native_post_aa::sample_jitter({read_float(natural,0x160),read_float(natural,0x164)},config.pair_id);
+			const auto jitter=native_post_aa::sample_jitter({read_float(natural,0x160),read_float(natural,0x164)},
+				config.pair_id, config.expected_eye_mask != 0x3u);
 			write_float(output.bytes,0x160,jitter[0]);write_float(output.bytes,0x164,jitter[1]);
 
 			// H2 viewaxis[1] points left. Eye 0 therefore moves along the positive
@@ -261,6 +262,8 @@ namespace vr::engine_stereo_view
 			sizeof(output.natural_camera));
 		output.camera_sampled_at=std::chrono::steady_clock::now();
 		output.stabilization_epoch=stabilization::epoch.load();
+		output.expected_eye_mask = (configs[0].expected_eye_mask == 0x1u || configs[0].expected_eye_mask == 0x2u)
+			? configs[0].expected_eye_mask : std::uint8_t{0x3u};
 		for (std::size_t eye{}; eye < output.eyes.size(); ++eye)
 		{
 			if (!derive_eye(natural, configs[eye], output.eyes[eye]))
@@ -289,8 +292,9 @@ namespace vr::engine_stereo_view
 		if (!std::isfinite(reverse_z_scale) || reverse_z_scale <= 0.0f ||
 			!std::isfinite(half_ipd) || half_ipd <= 0.0f) return false;
 
-		const auto& first = configs[0].eyes[configs[0].view_eye];
-		const auto& second = configs[1].eyes[configs[1].view_eye];
+		const auto mask = configs[0].expected_eye_mask;
+		const auto& first = (mask == 0x2u) ? configs[1].eyes[configs[1].view_eye] : configs[0].eyes[configs[0].view_eye];
+		const auto& second = (mask == 0x1u) ? configs[0].eyes[configs[0].view_eye] : configs[1].eyes[configs[1].view_eye];
 		output.near_distance_units = reverse_z_scale;
 		output.horizontal_origin_expansion = half_ipd / reverse_z_scale;
 		if (!std::isfinite(output.horizontal_origin_expansion) ||
@@ -344,8 +348,9 @@ namespace vr::engine_stereo_view
 		std::memcpy(basis.data() + origin_offset, bytes, 3 * sizeof(float));
 		std::memcpy(basis.data() + axis_offset, bytes + 0x70, 9 * sizeof(float));
 		if (!finite_range(basis, origin_offset, 3) || !valid_axis(basis)) return false;
-		const auto& a = configs[0].eyes[configs[0].view_eye];
-		const auto& b = configs[1].eyes[configs[1].view_eye];
+		const auto mask = configs[0].expected_eye_mask;
+		const auto& a = (mask == 0x2u) ? configs[1].eyes[configs[1].view_eye] : configs[0].eyes[configs[0].view_eye];
+		const auto& b = (mask == 0x1u) ? configs[0].eyes[configs[0].view_eye] : configs[1].eyes[configs[1].view_eye];
 		// Screen right is -H2 axis[1]; screen up is +axis[2]. Preserve H2's
 		// plane order: right edge, left edge, bottom edge, top edge.
 		const std::array<float, 4> slopes{
@@ -632,6 +637,7 @@ namespace vr::engine_stereo_view
 		temporal_history_state current{};
 		current.device_generation = device_generation;
 		current.pair_id = records.pair_id;
+		current.eye_pair_id = {records.pair_id, records.pair_id};
 		current.ready = true;
 		std::array<float, 2> scales{};
 		for (std::size_t eye{}; eye < 2; ++eye)
@@ -653,11 +659,15 @@ namespace vr::engine_stereo_view
 			if (!std::isfinite(scales[eye]) || scales[eye] == 0.0f) return false;
 		}
 
-		const auto use_committed = committed.ready &&
-			committed.device_generation == device_generation &&
-			committed.pair_id != 0 && committed.pair_id < records.pair_id;
+		bool all_committed = true;
 		for (std::size_t eye{}; eye < 2; ++eye)
 		{
+			const auto prev_pair = committed.eye_pair_id[eye] != 0 ?
+				committed.eye_pair_id[eye] : committed.pair_id;
+			const auto use_committed = committed.ready &&
+				committed.device_generation == device_generation &&
+				prev_pair != 0 && prev_pair < records.pair_id;
+			if (!use_committed) all_committed = false;
 			auto& record = eye == 0 ? records.left : records.right;
 			const auto& previous_view = use_committed ?
 				committed.view_projection[eye] : current.view_projection[eye];
@@ -679,12 +689,12 @@ namespace vr::engine_stereo_view
 		}
 		output.current = current;
 		output.valid = true;
-		output.seeded = !use_committed;
+		output.seeded = !all_committed;
 		return true;
 	}
 
 	bool commit_temporal_history(temporal_history_state& state,
-		const temporal_history_preparation& prepared) noexcept
+		const temporal_history_preparation& prepared, const std::uint8_t eye_mask) noexcept
 	{
 		if (!prepared.valid || !prepared.current.ready ||
 			prepared.current.device_generation == 0 || prepared.current.pair_id == 0 ||
@@ -693,7 +703,20 @@ namespace vr::engine_stereo_view
 		{
 			return false;
 		}
-		state = prepared.current;
+		if (!state.ready || state.device_generation != prepared.current.device_generation ||
+			eye_mask == 0x3u)
+		{
+			state = prepared.current;
+			return true;
+		}
+		state.pair_id = prepared.current.pair_id;
+		for (std::size_t eye{}; eye < 2; ++eye)
+		{
+			if ((eye_mask & (1u << eye)) == 0) continue;
+			state.view_projection[eye] = prepared.current.view_projection[eye];
+			state.origin[eye] = prepared.current.origin[eye];
+			state.eye_pair_id[eye] = prepared.current.pair_id;
+		}
 		return true;
 	}
 

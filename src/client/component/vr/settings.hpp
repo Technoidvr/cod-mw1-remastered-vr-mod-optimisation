@@ -144,8 +144,11 @@ namespace vr::settings
 	inline constexpr boolean_setting objective_markers{"vr_objectiveMarkers", true};
 	// MWR: game at half the headset refresh, runtime reprojection fills the rest (half_rate.cpp).
 	inline constexpr boolean_setting half_rate{"vr_halfRate", false};
+	// MWR: Alternate Eye Rendering (OpenXR only, mutually exclusive with vr_halfRate).
+	inline constexpr boolean_setting alternate_eye{"vr_alternateEye", false};
 	// MWR: Vulkan renderer through DXVK (launcher/dxvk_install.cpp, openxr_vulkan.cpp); AMD driver workaround.
 	inline constexpr boolean_setting dxvk{"vr_dxvk", false};
+	inline constexpr boolean_setting fsr{"vr_fsr", false};
 	inline constexpr boolean_setting hidden_area_mesh{"vr_hiddenAreaMesh", true};
 	inline constexpr std::array hand_angles_independent{
 		boolean_setting{"vr_standardHandAnglesIndependent", false},
@@ -185,7 +188,9 @@ namespace vr::settings
 		                              boolean_setting{stabilization_toggles[0], false},
 		                              boolean_setting{stabilization_toggles[1], false},
 		                              boolean_setting{stabilization_toggles[2], false},
-		                              hidden_area_mesh};
+		                              hidden_area_mesh,
+		                              alternate_eye,
+		                              fsr};
 		std::array<boolean_setting, gameplay.size() + debug_options::names.size()> result{};
 		std::copy(gameplay.begin(), gameplay.end(), result.begin());
 		for (std::size_t i{}; i < debug_options::names.size(); ++i)
