@@ -526,7 +526,8 @@ namespace vr::gameplay::grenades
 				item.root=compose(wrist,authored::attachment(s.type,pub.mirror[h],h==0));
 				item.motion.sample(item.root.position,f.input.sampled_at,f.body.units_per_meter);
 			}
-			else item.motion.reset(); // Missing/inferred geometry cannot retain an old throw impulse.
+			else if(s.reference!=f.input.reference_generation)
+				item.motion.reset(); // Generation change invalidates prior motion samples; brief overhead occlusion decays via 180ms staleness.
 			if(s.stage==phase::safe && (i>=chest_count || tokens[i]!=s.weapon || !native::available(s.weapon))){s.stow();continue;}
 			const auto grip=hi::input(s.holder,hi::button::grip);
 			if(grip.release || (f.input.squeeze[h].active && !f.input.squeeze[h].down))

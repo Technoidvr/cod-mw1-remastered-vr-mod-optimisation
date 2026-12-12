@@ -67,7 +67,11 @@ namespace vr::gameplay::weapons::carry
 	{
 		std::atomic_bool alive{true}, running{};
 		game::dvar_t* enabled{};
+		game::dvar_t* support_grip_lock{};
 		std::array<game::dvar_t*, 7> slot_settings{};
+		std::chrono::steady_clock::time_point last_support_tick{};
+		std::chrono::steady_clock::time_point support_hitch_grace_until{};
+		std::array<std::chrono::steady_clock::time_point, 2> support_out_since{};
 		inventory owned; // Server is the only writer; readers receive a published copy.
 		std::mutex publication_mutex;
 		inventory published;
@@ -809,6 +813,8 @@ namespace vr::gameplay::weapons::carry
 			                      now - body.captured_at <= 150ms;
 			if (!gameplay || now < input.sampled_at || now - input.sampled_at > 150ms)
 			{
+				last_support_tick = {};
+				support_out_since = {};
 				motion_history.reset();
 				hand_interaction::suspend();
 				edges.consume(input, false, now);
@@ -1074,22 +1080,48 @@ namespace vr::gameplay::weapons::carry
 					    retained && edges.retry_release(retained->owner, event.released))
 						reason = "release pending; waiting for safe placement";
 			}
+			if (last_support_tick != std::chrono::steady_clock::time_point{} &&
+			    now > last_support_tick && now - last_support_tick > 50ms)
+			{
+				support_hitch_grace_until = now + 250ms;
+				support_out_since = {};
+			}
+			last_support_tick = now;
+
 			bool ordinary_released{};
+			const bool support_locked = support_grip_lock ? support_grip_lock->current.enabled
+			                                              : settings::support_grip_lock.default_value;
+			const bool in_hitch_grace = (now < support_hitch_grace_until);
 			for (const auto& v : owned.instances())
 				if (v.at == location::held && v.owner.can_fire() && valid_hand(v.owner.support))
 				{
+					const int off = int(v.owner.support);
 					if (underbarrel::current(v.id).owns_support)
+					{
+						support_out_since[off] = {};
 						continue;
+					}
 					// Tracking loss is not a spatial release. The pose path already
 					// stops two-hand steering while preserving committed ownership.
-					if (valid_hands != 3) continue;
+					if (valid_hands != 3)
+					{
+						support_out_since[off] = {};
+						continue;
+					}
 					// Controllers held one in front of the other hide each other from the
 					// headset cameras; an inferred position drifts and must not tear the
 					// support grip off (player report: right hand unstuck from the front).
-					if (input.grip[0].quality.position_inferred || input.grip[1].quality.position_inferred) continue;
+					if (input.grip[0].quality.position_inferred || input.grip[1].quality.position_inferred)
+					{
+						support_out_since[off] = {};
+						continue;
+					}
 					const auto held_pose = pose(v, wrists, input, valid_hands);
-					const int off = int(v.owner.support);
-					if (!held_pose.authored || held_pose.owner.id() != v.id) continue;
+					if (!held_pose.authored || held_pose.owner.id() != v.id)
+					{
+						support_out_since[off] = {};
+						continue;
+					}
 					const auto retention = retained_support(*held_pose.authored, held_pose.gun, held_pose.supports[off],
 						wrists[int(v.owner.rear)].position, wrists[off].position, body.units_per_meter, true);
 					const float support_dist_meters = body.units_per_meter > 0.0f
@@ -1102,14 +1134,32 @@ namespace vr::gameplay::weapons::carry
 					const bool trigger_reload_reach =
 						(waist_supply_entry || (interaction_input.trigger[off].active && interaction_input.trigger[off].down)) &&
 						support_dist_meters > std::max(0.18f, held_pose.authored->acquire_meters * 1.25f);
-					if (retention == support_retention::released ||
-						(retention == support_retention::retained &&
-						 !underbarrel::ordinary_support_allowed(held_pose, wrists[off], v.owner.support, true)) ||
-						trigger_reload_reach)
+					const bool toggle_support_active =
+						grip_mode && grip_mode->current.integer == 1 && !v.policy.abdominal;
+					const bool squeeze_held = input.squeeze[off].active && input.squeeze[off].down;
+					const bool lock_suppressed = support_locked && (toggle_support_active || squeeze_held);
+					const bool underbarrel_blocked = (retention == support_retention::retained &&
+						!lock_suppressed &&
+						!underbarrel::ordinary_support_allowed(held_pose, wrists[off], v.owner.support, true));
+					bool debounced_distance_release = false;
+					if (!in_hitch_grace && !lock_suppressed && retention == support_retention::released)
+					{
+						if (support_out_since[off] == std::chrono::steady_clock::time_point{})
+							support_out_since[off] = now;
+						else if (now - support_out_since[off] >= 120ms)
+							debounced_distance_release = true;
+					}
+					else
+					{
+						support_out_since[off] = {};
+					}
+					if (debounced_distance_release || underbarrel_blocked || trigger_reload_reach)
 					{
 						const auto result = owned.release(
 						    v.id, 1u << off, location::absent, false, [](const instance&) { return false; });
 						ordinary_released = result.action == outcome::support_released || ordinary_released;
+						if (result.action == outcome::support_released)
+							support_out_since[off] = {};
 					}
 				}
 			if (ordinary_released)
@@ -1978,6 +2028,10 @@ namespace vr::gameplay::weapons::carry
 			                               true,
 			                               game::DVAR_FLAG_SAVED,
 			                               "Grip release, native physical drops, waist/back weapon holsters");
+			support_grip_lock = dvars::register_bool(settings::support_grip_lock.name,
+			                                         settings::support_grip_lock.default_value,
+			                                         game::DVAR_FLAG_SAVED,
+			                                         "Keep ordinary support grips attached until Grip release, ignoring hand distance");
 			constexpr std::array names{"vr_holsterWaistWidth",
 			                           "vr_holsterWaistDown",
 			                           "vr_holsterBackDistance",

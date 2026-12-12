@@ -327,7 +327,13 @@ namespace vr::gameplay::weapons::mwr_shared
 			p.variant = m4_m203_variant;
 			return p;
 		}(),
-		mwr_rebase::adopt(ak47::assemblies[0], "mwr_ak47", "viewmodel_ak47", &ak47_reload, false),
+		[] {
+			auto p = ak47::assemblies[0];
+			// Lower both hands by 2 cm (0.02 m * 39.37 in/m = 0.7874 native units) to clear the AK-47 mesh while keeping the two-hand aim axis level.
+			p.wrists[0].position[2] -= 0.7874f;
+			p.wrists[1].position[2] -= 0.7874f;
+			return mwr_rebase::adopt(p, "mwr_ak47", "viewmodel_ak47", &ak47_reload, false);
+		}(),
 		mwr_rebase::adopt(ak74u_hand, "mwr_ak74u", "viewmodel_ak74u_sp", &ak74u_reload, false),
 		mwr_rebase::adopt(mp5_hand, "mwr_mp5", "viewmodel_mp5_sp", &mp5_reload, false),
 		mwr_rebase::adopt(mp5_hand, "mwr_mp5_wet", "viewmodel_mp5_sp_wet", &mp5_wet_reload, false),

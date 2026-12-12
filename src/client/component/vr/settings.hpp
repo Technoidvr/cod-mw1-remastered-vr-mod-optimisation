@@ -121,6 +121,7 @@ namespace vr::settings
 	inline constexpr boolean_setting recording_mode{"vr_recordingMode", false};
 	inline constexpr number_setting recording_dim{"vr_recordingDim", 65.f, 0.f, 100.f, 1.f};
 	inline constexpr boolean_setting quick_reload{"vr_quickReload", true};
+	inline constexpr boolean_setting support_grip_lock{"vr_supportGripLock", true};
 	// MWR: native reload (B / empty magazine) with the stock animation instead of physical feeds.
 	inline constexpr boolean_setting auto_reload{"vr_autoReload", false};
 	inline constexpr boolean_setting original_ak_attachment{"vr_originalAKMagazine", false};
@@ -162,6 +163,7 @@ namespace vr::settings
 		                              hand_angles_independent[0], hand_angles_independent[1],
 		                              hand_angles_initialized[0], hand_angles_initialized[1],
 		                              quick_reload,
+		                              support_grip_lock,
 		                              auto_reload,
 	                              original_ak_attachment,
 		                              chambering_guide,
