@@ -3,6 +3,7 @@
 #include "openxr_layer_policy.hpp"
 
 #include <algorithm>
+#include <cctype>
 #include <cwctype>
 #include <fstream>
 #include <string_view>
@@ -257,6 +258,27 @@ namespace vr::openxr
 			return value;
 		}
 
+		bool contains_icase(const std::string_view haystack, const std::string_view needle) noexcept
+		{
+			if (needle.empty() || haystack.size() < needle.size()) return false;
+			for (std::size_t i = 0; i + needle.size() <= haystack.size(); ++i)
+			{
+				bool match = true;
+				for (std::size_t j = 0; j < needle.size(); ++j)
+				{
+					const auto a = static_cast<unsigned char>(haystack[i + j]);
+					const auto b = static_cast<unsigned char>(needle[j]);
+					if (std::tolower(a) != std::tolower(b))
+					{
+						match = false;
+						break;
+					}
+				}
+				if (match) return true;
+			}
+			return false;
+		}
+
 		void process_manifest(const std::filesystem::path& path, implicit_layer_policy_result& result)
 		{
 			std::ifstream stream(path, std::ios::binary);
@@ -284,7 +306,15 @@ namespace vr::openxr
 				return;
 			}
 			const auto name = name_value->get<std::string>();
-			if (name != virtual_desktop_oculus_layer)
+			const auto lib_value = layer->find("library_path");
+			const auto lib_path = lib_value != layer->end() && lib_value->is_string()
+				? lib_value->get<std::string>() : std::string{};
+			const auto manifest_path_str = path_for_diagnostic(path);
+			const bool is_vd_oculus = (name == virtual_desktop_oculus_layer);
+			const bool is_reshade = contains_icase(name, "reshade") ||
+				contains_icase(lib_path, "reshade") ||
+				contains_icase(manifest_path_str, "reshade");
+			if (!is_vd_oculus && !is_reshade)
 			{
 				return;
 			}
@@ -294,15 +324,34 @@ namespace vr::openxr
 				? disable_value->get<std::string>() : std::string{};
 			if (!valid_environment_name(disable_environment))
 			{
-				result.blocking_error = "incompatible OpenXR layer has no valid disable_environment: " + name;
+				if (is_vd_oculus)
+				{
+					result.blocking_error = "incompatible OpenXR layer has no valid disable_environment: " + name;
+				}
+				else
+				{
+					(void)SetEnvironmentVariableW(L"DISABLE_RESHADE_OPENXR", L"1");
+					result.warnings.push_back(
+						"ReShade OpenXR implicit layer detected without disable_environment (" + name + " at " +
+						manifest_path_str +
+						"); remove or disable it in HKLM/HKCU\\SOFTWARE\\Khronos\\OpenXR\\1\\ApiLayers\\Implicit if VR fails to start");
+				}
 				return;
 			}
 
 			const auto environment_name = widen_ascii(disable_environment);
 			if (!SetEnvironmentVariableW(environment_name.c_str(), L"1"))
 			{
-				result.blocking_error = std::format(
+				const auto msg = std::format(
 					"failed to disable incompatible OpenXR layer {} (Win32={})", name, GetLastError());
+				if (is_vd_oculus)
+				{
+					result.blocking_error = msg;
+				}
+				else
+				{
+					result.warnings.push_back(msg);
+				}
 				return;
 			}
 			result.disabled_layers.push_back(name);

@@ -42,7 +42,7 @@ namespace vr::spatial_panel
 		// Its exterior is opaque black; ink may be absent during native reload.
 		bool draw_screen_scope(ID3D11DeviceContext*,ID3D11ShaderResourceView* scene,ID3D11ShaderResourceView* ink,
 			ID3D11RenderTargetView*,const projected_quad& canvas,unsigned width,unsigned height,
-			ID3D11ShaderResourceView* shadow=nullptr,ID3D11ShaderResourceView* flash=nullptr,const vec4& source_window={0,0,1,1}) noexcept;
+			ID3D11ShaderResourceView* shadow=nullptr,ID3D11ShaderResourceView* flash=nullptr,const vec4& source_window={0,0,1,1},bool clear_exterior=true,float contrast_boost=0.f) noexcept;
 		struct scope_draw_status {const char* stage{"not_attempted"};HRESULT result{};bool result_known{};const char* shader{"none"};};
 		scope_draw_status last_scope_draw() const noexcept {return scope_status_;}
 		// Batch native encoded ink with source-over, then composite once over the
@@ -76,7 +76,7 @@ namespace vr::spatial_panel
 			ID3D11DepthStencilView* scene_depth = nullptr, const vec4& source_window = {0,0,1,1},
 			std::span<const blur_region> backdrops={},float pupil_radius=1.f,bool screen_scope=false,
 			ID3D11ShaderResourceView* shadow=nullptr,ID3D11ShaderResourceView* flash=nullptr,blur_mode blur=blur_mode::none,float eye_box_scale=1.f,
-			const vec4& screen_fade={},const validated_surfaces& validated={}) noexcept;
+			const vec4& screen_fade={},const validated_surfaces& validated={},bool clear_exterior=true) noexcept;
 		Microsoft::WRL::ComPtr<ID3D11Device> device_;
 		Microsoft::WRL::ComPtr<ID3D11DeviceContext> deferred_;
 		Microsoft::WRL::ComPtr<ID3D11VertexShader> vs_;

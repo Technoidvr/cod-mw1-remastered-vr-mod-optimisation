@@ -7,6 +7,10 @@
 #include "native_carry.hpp"
 #include "../head_pose_bridge.hpp"
 #include "../digital_button_gate.hpp"
+#include "../eye_composition.hpp"
+#include "../world_beam_renderer.hpp"
+#include "../controller_haptics.hpp"
+#include "../engine_stereo_view.hpp"
 #include "component/command.hpp"
 #include "component/console.hpp"
 #include "component/scheduler.hpp"
@@ -36,6 +40,26 @@ namespace vr::gameplay::air_support
 		std::atomic_uint64_t selections{}, cancels{}, views{};
 		std::atomic<const char*> reason{"waiting"};
 		bool running{true};
+		struct laser_state
+		{
+			bool valid{};
+			bool firing{};
+			int hand{-1};
+			vec start{};
+			vec hit{};
+			std::chrono::steady_clock::time_point at{};
+		};
+		std::mutex laser_mutex;
+		laser_state published_laser{};
+		std::chrono::steady_clock::time_point laser_haptic_at{};
+		thread_local world_beam::renderer laser_renderer;
+		eye_composition::consumer_registration laser_registration;
+		bool at_vest_slot(const head_pose_bridge::spatial_frame& frame, const controller_input::frame& input, int h) noexcept
+		{
+			head_pose_bridge::world_pose hand{};
+			if (!input.grip[h].valid || !head_pose_bridge::tracking_to_world(frame, input.grip[h].tracking, hand)) return false;
+			return equipment::air_support_grab_distance(frame, equipment::locate_chest(frame), hand.position) <= 1.0f;
+		}
 		const char* weapon_name(std::uint32_t token) noexcept
 		{
 			const auto index = token & 0x1ff;
@@ -94,7 +118,7 @@ namespace vr::gameplay::air_support
 			const bool tracked = input.focused && head_pose_bridge::get_spatial_frame(frame) && frame.generation == input.reference_generation;
 			for (int h = 0; h < 2; ++h)
 			{
-				if (!grips[h].consume(input.squeeze[h]) || !tracked || !at_ear(frame, input, h)) continue;
+				if (!grips[h].consume(input.squeeze[h]) || !tracked || (!at_vest_slot(frame, input, h) && !at_ear(frame, input, h))) continue;
 				if (!active && s.weapon)
 				{
 					const auto* name = weapon_name(current_weapon());
@@ -136,6 +160,94 @@ namespace vr::gameplay::air_support
 			if (active && gesture_hand < 0) gesture_hand = 0; // Selected natively (keyboard).
 			pointer = active ? gesture_hand : -1;
 			if (active) reason = "designating";
+			laser_state next_laser{};
+			const int ph = pointer.load();
+			if (active && ph >= 0 && ph < 2 && tracked && input.aim[ph].valid)
+			{
+				head_pose_bridge::world_pose aim_pose{};
+				if (head_pose_bridge::tracking_to_world(frame, input.aim[ph].tracking, aim_pose))
+				{
+					const vec start = aim_pose.position;
+					const vec fwd = aim_pose.axis[0];
+					const vec end{start[0] + fwd[0] * 12000.f, start[1] + fwd[1] * 12000.f, start[2] + fwd[2] * 12000.f};
+					game::trace_t tr{};
+					game::Bounds pt{};
+					game::G_TraceCapsule(&tr, start.data(), end.data(), &pt, 0, 0x2806831);
+					const float frac = std::isfinite(tr.fraction) ? std::clamp(tr.fraction, 0.01f, 1.f) : 1.f;
+					const vec hit{start[0] + (end[0] - start[0]) * frac,
+						start[1] + (end[1] - start[1]) * frac,
+						start[2] + (end[2] - start[2]) * frac};
+					const bool firing = (input.trigger[ph].active && input.trigger[ph].down) ||
+						(input.trigger[1 - ph].active && input.trigger[1 - ph].down);
+					const auto now = std::chrono::steady_clock::now();
+					next_laser = {true, firing, ph, start, hit, now};
+					if (firing && now - laser_haptic_at >= 140ms)
+					{
+						controller_haptics::request(ph, {0.05f, 175.f, 0.72f, input.reference_generation, input.sampled_at});
+						laser_haptic_at = now;
+					}
+				}
+			}
+			{
+				const std::lock_guard lock(laser_mutex);
+				published_laser = next_laser;
+			}
+		}
+		void compose_laser(const eye_composition::event& event, ID3D11DeviceContext* context,
+			ID3D11ShaderResourceView*, ID3D11RenderTargetView* target) noexcept
+		{
+			if (!context || !target || event.eye >= 2) return;
+			laser_state ls{};
+			{
+				const std::lock_guard lock(laser_mutex);
+				ls = published_laser;
+			}
+			if (!ls.valid || std::chrono::steady_clock::now() - ls.at > 500ms) return;
+			spatial_panel::matrix vp{};
+			std::memcpy(vp.data(), event.views.eyes[event.eye].bytes.data() + engine_stereo_view::h2_current_view_projection_offset, sizeof(vp));
+			const auto& eye = event.model_origins.eyes[event.eye];
+			const auto project_pt = [&](const vec& p) noexcept
+			{
+				spatial_panel::vec4 out{};
+				for (unsigned c = 0; c < 4; ++c)
+				{
+					out[c] = vp[12 + c];
+					for (unsigned a = 0; a < 3; ++a)
+						out[c] += (p[a] - eye[a]) * vp[a * 4 + c];
+				}
+				return out;
+			};
+			const auto vsub = [](const vec& a, const vec& b) noexcept { return vec{a[0] - b[0], a[1] - b[1], a[2] - b[2]}; };
+			const auto vadd = [](const vec& a, const vec& b) noexcept { return vec{a[0] + b[0], a[1] + b[1], a[2] + b[2]}; };
+			const auto vmul = [](const vec& a, float s) noexcept { return vec{a[0] * s, a[1] * s, a[2] * s}; };
+			const auto vdot = [](const vec& a, const vec& b) noexcept { return a[0] * b[0] + a[1] * b[1] + a[2] * b[2]; };
+			const auto vcross = [](const vec& a, const vec& b) noexcept { return vec{a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]}; };
+			const auto vlen = [&](const vec& a) noexcept { return std::sqrt(vdot(a, a)); };
+			const auto vnorm = [&](const vec& a) noexcept { const float l = vlen(a); return l > 0.0001f ? vmul(a, 1.f / l) : vec{1, 0, 0}; };
+			const vec dir = vsub(ls.hit, ls.start);
+			const float dist = vlen(dir);
+			if (!std::isfinite(dist) || dist < 4.f) return;
+			const vec mid = vmul(vadd(ls.start, ls.hit), 0.5f);
+			const vec to_eye = vnorm(vsub(vec{eye[0], eye[1], eye[2]}, mid));
+			const vec side = vnorm(vcross(dir, to_eye));
+			const float hw = 0.22f;
+			world_beam::projected beam{};
+			beam.spot = true;
+			beam.color = ls.firing ? spatial_panel::vec4{3.8f, 0.18f, 0.06f, 1.0f} : spatial_panel::vec4{0.15f, 3.2f, 0.35f, 0.95f};
+			beam.points[0] = project_pt(vsub(ls.start, vmul(side, hw)));
+			beam.points[1] = project_pt(vadd(ls.start, vmul(side, hw)));
+			beam.points[2] = project_pt(vsub(ls.hit, vmul(side, hw)));
+			beam.points[3] = project_pt(vadd(ls.hit, vmul(side, hw)));
+			const vec hit_to_eye = vnorm(vsub(vec{eye[0], eye[1], eye[2]}, ls.hit));
+			const vec ref_up = std::abs(hit_to_eye[2]) < 0.9f ? vec{0, 0, 1} : vec{1, 0, 0};
+			const vec sr = vnorm(vcross(ref_up, hit_to_eye));
+			const vec su = vnorm(vcross(hit_to_eye, sr));
+			const float spot_r = std::clamp(dist * 0.012f, 1.5f, 20.0f);
+			beam.points[4] = project_pt(vadd(vsub(ls.hit, vmul(sr, spot_r)), vmul(su, -spot_r)));
+			beam.points[5] = project_pt(vadd(vadd(ls.hit, vmul(sr, spot_r)), vmul(su, -spot_r)));
+			beam.points[6] = project_pt(vadd(vsub(ls.hit, vmul(sr, spot_r)), vmul(su, spot_r)));
+			beam.points[7] = project_pt(vadd(vadd(ls.hit, vmul(sr, spot_r)), vmul(su, spot_r)));
+			(void)laser_renderer.draw(context, target, event.scene_depth, beam, event.width, event.height);
 		}
 
 		// Claymore (sniperescape action slot 4): Grip on the claymore shown on the torso
@@ -154,6 +266,7 @@ namespace vr::gameplay::air_support
 		remembered plant_restore{};
 		std::array<controller_input::digital_press_gate, 2> floor_grips{};
 		std::atomic_bool plant_attack{};
+		std::atomic_int claymore_held_hand{-1};
 		std::atomic_uint64_t plants{};
 		slot claymore_slot() noexcept
 		{
@@ -279,9 +392,14 @@ namespace vr::gameplay::air_support
 			default:
 				break;
 			}
+			const bool visible_in_hand = (plant == plant_phase::selecting && active) ||
+				plant == plant_phase::held || plant == plant_phase::firing;
+			claymore_held_hand.store(visible_in_hand ? plant_hand : -1);
 		}
 	}
 	int pointing_hand() noexcept {return pointer.load();}
+	int held_claymore_hand() noexcept {return claymore_held_hand.load();}
+	int held_designator_hand() noexcept {return pointer.load();}
 	bool plant_attack_requested() noexcept {return plant_attack.load();}
 	bool apply_view(const controller_input::frame& input, float* angles, const float* delta_angles) noexcept
 	{
@@ -310,7 +428,8 @@ namespace vr::gameplay::air_support
 		{
 			scheduler::loop(tick, scheduler::pipeline::server);
 			scheduler::loop([] {if (running && game::CL_IsCgameInitialized() && game::g_entities[0].client) tick_claymore();}, scheduler::pipeline::server);
-			scripting::on_level_start([] {pointer = -1;gesture_hand = -1;previous_weapon.clear();grips = {};plant = plant_phase::idle;plant_attack = false;floor_grips = {};plant_hand = -1;});
+			laser_registration = eye_composition::register_consumer(compose_laser, eye_composition::layer::air_support_laser);
+			scripting::on_level_start([] {pointer = -1;gesture_hand = -1;previous_weapon.clear();grips = {};plant = plant_phase::idle;plant_attack = false;claymore_held_hand = -1;floor_grips = {};plant_hand = -1;const std::lock_guard lock(laser_mutex);published_laser = {};});
 			command::add("vr_air_support_status", [] {
 				console::info("[VR air support] slot=%d active=%d pointer=%d selections=%llu cancels=%llu views=%llu restores=%llu claymore_slot=%d plants=%llu plant_phase=%d reason=%s\n",
 					designator_slot().index, int(selected()), pointer.load(), selections.load(), cancels.load(), views.load(), restores.load(), claymore_slot().index, plants.load(), int(plant), reason.load());
@@ -319,7 +438,7 @@ namespace vr::gameplay::air_support
 				console::info("[VR claymore] valid=%d loaded=%d reserve=%d\n", int(ammo.valid), int(ammo.loaded), int(ammo.reserve));
 			});
 		}
-		void pre_destroy() override {running = false;}
+		void pre_destroy() override {running = false;laser_registration.reset();}
 	};
 }
 REGISTER_COMPONENT(vr::gameplay::air_support::component)

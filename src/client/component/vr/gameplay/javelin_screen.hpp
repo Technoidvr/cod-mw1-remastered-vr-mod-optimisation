@@ -19,6 +19,7 @@ namespace vr::gameplay::weapons::javelin_screen
 	std::uint64_t stinger_view_epoch() noexcept;
 	// vr_launcherHeadAim: the head, not the tube, aims the display and the lock.
 	bool head_aim() noexcept;
+	bool physical_screen() noexcept;
 	void apply_camera(float* origin,float (*axis)[3],bool allowed,float* tan_half) noexcept;
 	inline bool overlay_material(std::string_view name) noexcept
 	{

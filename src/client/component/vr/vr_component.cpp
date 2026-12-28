@@ -25,6 +25,7 @@
 #include "engine_stereo_probe.hpp"
 #include "engine_stereo_resource_ops.hpp"
 #include "engine_stereo_renderer.hpp"
+#include "engine_stereo_tessellation_view.hpp"
 #include "engine_view_probe.hpp"
 #include "head_pose_bridge.hpp"
 #include "hidden_area_mask.hpp"
@@ -42,6 +43,7 @@
 
 #include <array>
 #include <atomic>
+#include <cstdio>
 #include <mutex>
 #include <thread>
 #include <utility>
@@ -61,13 +63,73 @@ namespace vr
 		game::dvar_t* vr_head_tracking{};
 		game::dvar_t* vr_world_scale{};
 		game::dvar_t* vr_first_person_scale{};
+		game::dvar_t* vr_hand_scale{};
 		game::dvar_t* vr_engine_swap_eyes{};
 		game::dvar_t* vr_desktop_fov{};
 		game::dvar_t* vr_render_scale{};
 		game::dvar_t* vr_sharpening{};
 		game::dvar_t* vr_hidden_area_mesh{};
+		game::dvar_t* vr_tight_culling{};
+		game::dvar_t* vr_fix_umbra_culling{};
 		game::dvar_t* vr_alternate_eye{};
 		game::dvar_t* vr_fsr{};
+		game::dvar_t* vr_lod_scale{};
+		game::dvar_t* vr_lod_bias{};
+		game::dvar_t* vr_adaptive_lod{};
+
+		void apply_vr_lod_tuning() noexcept
+		{
+			// Enforce native LOD 1.0 (matches v0.9.0) even for users with stale
+			// vr_lodScale / vr_adaptiveLod / r_lodScale* saved in config.cfg.
+			if (vr_lod_scale && std::abs(vr_lod_scale->current.value - 1.0f) > 0.001f)
+			{
+				vr_lod_scale->current.value = 1.0f;
+				vr_lod_scale->latched.value = 1.0f;
+			}
+			if (vr_adaptive_lod && vr_adaptive_lod->current.enabled)
+			{
+				vr_adaptive_lod->current.enabled = false;
+				vr_adaptive_lod->latched.enabled = false;
+			}
+			render_tuning::lod_scale.store(1.0f, std::memory_order_relaxed);
+			render_tuning::adaptive_lod.store(false, std::memory_order_relaxed);
+
+			static game::dvar_t* r_lod_rigid = nullptr;
+			static game::dvar_t* r_lod_skinned = nullptr;
+			if (!r_lod_rigid) r_lod_rigid = game::Dvar_FindVar("r_lodScaleRigid");
+			if (!r_lod_skinned) r_lod_skinned = game::Dvar_FindVar("r_lodScaleSkinned");
+			if (r_lod_rigid && r_lod_rigid->type == game::dvar_type::value &&
+				std::abs(r_lod_rigid->current.value - 1.0f) > 0.001f)
+			{
+				const float clamped = std::clamp(1.0f, r_lod_rigid->domain.value.min, r_lod_rigid->domain.value.max);
+				r_lod_rigid->current.value = clamped;
+				r_lod_rigid->latched.value = clamped;
+			}
+			if (r_lod_skinned && r_lod_skinned->type == game::dvar_type::value &&
+				std::abs(r_lod_skinned->current.value - 1.0f) > 0.001f)
+			{
+				const float clamped = std::clamp(1.0f, r_lod_skinned->domain.value.min, r_lod_skinned->domain.value.max);
+				r_lod_skinned->current.value = clamped;
+				r_lod_skinned->latched.value = clamped;
+			}
+			static game::dvar_t* r_lod_bias_rigid = nullptr;
+			static game::dvar_t* r_lod_bias_skinned = nullptr;
+			if (!r_lod_bias_rigid) r_lod_bias_rigid = game::Dvar_FindVar("r_lodBiasRigid");
+			if (!r_lod_bias_skinned) r_lod_bias_skinned = game::Dvar_FindVar("r_lodBiasSkinned");
+			const float target_bias = vr_lod_bias ? vr_lod_bias->current.value : -250.0f;
+			for (auto* dvar : {r_lod_bias_rigid, r_lod_bias_skinned})
+			{
+				if (dvar && dvar->type == game::dvar_type::value)
+				{
+					const float clamped = std::clamp(target_bias, dvar->domain.value.min, dvar->domain.value.max);
+					if (std::abs(dvar->current.value - clamped) > 0.01f)
+					{
+						dvar->current.value = clamped;
+						dvar->latched.value = clamped;
+					}
+				}
+			}
+		}
 
 		std::mutex listener_mutex;
 		std::atomic_bool soft_freeze_reported{false};
@@ -291,10 +353,17 @@ namespace vr
 					render_tuning::sharpening.store(vr_sharpening->current.value, std::memory_order_relaxed);
 				if (vr_hidden_area_mesh)
 					render_tuning::hidden_area_mesh.store(vr_hidden_area_mesh->current.enabled, std::memory_order_relaxed);
+				if (vr_tight_culling)
+				{
+					vr_tight_culling->current.enabled = false;
+					vr_tight_culling->latched.enabled = false;
+				}
+				render_tuning::tight_culling.store(false, std::memory_order_relaxed);
 				if (vr_alternate_eye)
 					render_tuning::alternate_eye.store(vr_alternate_eye->current.enabled, std::memory_order_relaxed);
 				if (vr_fsr)
 					render_tuning::fsr.store(vr_fsr->current.enabled, std::memory_order_relaxed);
+				apply_vr_lod_tuning();
 			}
 		}
 
@@ -827,16 +896,28 @@ namespace vr
 			}
 			if(vr_first_person_scale)
 				first_person_size::requested.store(vr_first_person_scale->current.value,std::memory_order_relaxed);
+			if(vr_hand_scale)
+				first_person_size::hand_requested.store(vr_hand_scale->current.value,std::memory_order_relaxed);
 			if (vr_render_scale)
 				render_tuning::render_scale.store(vr_render_scale->current.value, std::memory_order_relaxed);
 			if (vr_sharpening)
 				render_tuning::sharpening.store(vr_sharpening->current.value, std::memory_order_relaxed);
 			if (vr_hidden_area_mesh)
 				render_tuning::hidden_area_mesh.store(vr_hidden_area_mesh->current.enabled, std::memory_order_relaxed);
+			if (vr_tight_culling)
+			{
+				vr_tight_culling->current.enabled = false;
+				vr_tight_culling->latched.enabled = false;
+			}
+			render_tuning::tight_culling.store(false, std::memory_order_relaxed);
 			if (vr_alternate_eye)
 				render_tuning::alternate_eye.store(vr_alternate_eye->current.enabled, std::memory_order_relaxed);
 			if (vr_fsr)
 				render_tuning::fsr.store(vr_fsr->current.enabled, std::memory_order_relaxed);
+			if (vr_lod_scale)
+				render_tuning::lod_scale.store(vr_lod_scale->current.value, std::memory_order_relaxed);
+			if (vr_adaptive_lod)
+				render_tuning::adaptive_lod.store(vr_adaptive_lod->current.enabled, std::memory_order_relaxed);
 			engine_stereo_bridge::set_swap_eyes(vr_engine_swap_eyes != nullptr &&
 				vr_engine_swap_eyes->current.enabled);
 
@@ -926,6 +1007,9 @@ namespace vr
 			vr_first_person_scale=dvars::register_float(settings::first_person_scale.name,
 				settings::first_person_scale.default_value,settings::first_person_scale.min,
 				settings::first_person_scale.max,game::DVAR_FLAG_SAVED,"First-person geometry size; restart to apply");
+			vr_hand_scale=dvars::register_float(settings::hand_scale.name,
+				settings::hand_scale.default_value,settings::hand_scale.min,
+				settings::hand_scale.max,game::DVAR_FLAG_SAVED,"First-person hands/arms size only (weapons stay 100%); restart to apply");
 			vr_render_scale = dvars::register_float(settings::render_scale.name,
 				settings::render_scale.default_value, settings::render_scale.min,
 				settings::render_scale.max, game::DVAR_FLAG_SAVED,
@@ -937,12 +1021,22 @@ namespace vr
 			vr_hidden_area_mesh = dvars::register_bool(settings::hidden_area_mesh.name,
 				settings::hidden_area_mesh.default_value, game::DVAR_FLAG_SAVED,
 				"Mask invisible peripheral OpenXR lens corners via depth pre-stamp; applies immediately");
+			vr_tight_culling = dvars::register_bool("vr_tightCulling", false, game::DVAR_FLAG_SAVED,
+				"Disabled: full conservative stereo culling union prevents edge geometry pop-in");
+			vr_fix_umbra_culling = dvars::register_bool("vr_disableUmbra", false, game::DVAR_FLAG_SAVED,
+				"Disable single-eye Umbra occlusion culling in VR (off by default to preserve CPU performance)");
 			vr_alternate_eye = dvars::register_bool(settings::alternate_eye.name,
 				settings::alternate_eye.default_value, game::DVAR_FLAG_SAVED,
 				"Alternate Eye Rendering (AER, OpenXR only): render 1 eye per frame to reduce CPU/GPU load (90/120 Hz recommended; overrides vr_halfRate)");
 			vr_fsr = dvars::register_bool(settings::fsr.name,
 				settings::fsr.default_value, game::DVAR_FLAG_SAVED,
 				"AMD FidelityFX FSR 1.0 (EASU + RCAS) spatial upscaling when render scale < 100%; applies immediately");
+			vr_lod_scale = dvars::register_float("vr_lodScale", 1.0f, 1.0f, 3.0f, game::DVAR_FLAG_SAVED,
+				"VR rigid/world LOD multiplier (1.0=native, 1.5=balanced, 2.0=CPU perf, 2.5=ultra-CPU); applies immediately");
+			vr_lod_bias = dvars::register_float("vr_lodBias", -250.0f, -1000.0f, 0.0f, game::DVAR_FLAG_SAVED,
+				"LOD distance bias in VR (more negative = higher detail further away, 0 = vanilla)");
+			vr_adaptive_lod = dvars::register_bool("vr_adaptiveLod", false, game::DVAR_FLAG_SAVED,
+				"Automatically raise distant rigid LOD when CPU frame time exceeds budget; applies immediately");
 			vr_engine_swap_eyes = dvars::register_bool("vr_engineSwapEyes", false, game::DVAR_FLAG_SAVED,
 				"Swap the engine stereo left and right eye assignment; apply with vr_reinit");
 			vr_desktop_fov = dvars::register_float("vr_desktopFov", desktop_mirror::default_horizontal_fov,
@@ -985,17 +1079,19 @@ namespace vr
 					(void)diagnostics::write_status_snapshot(vr_enable && vr_enable->current.enabled);
 				}, scheduler::pipeline::async, 10s);
 			}
-			// MWR port dev aid (always on): run console commands dropped into
-			// overlord_cmd.txt in the game folder, so a headset session can be driven remotely.
-			scheduler::loop([]
+			// MWR port dev aid (opt-in via OVERLORD_MWR_CMD_FILE to avoid main-thread disk I/O).
+			if (GetEnvironmentVariableA("OVERLORD_MWR_CMD_FILE", nullptr, 0) != 0)
 			{
-				std::ifstream file("overlord_cmd.txt");
-				if (!file) return;
-				const std::string commands{std::istreambuf_iterator<char>(file), {}};
-				file.close();
-				std::remove("overlord_cmd.txt");
-				if (!commands.empty()) command::execute(commands, false);
-			}, scheduler::pipeline::main, 1s);
+				scheduler::loop([]
+				{
+					std::ifstream file("overlord_cmd.txt");
+					if (!file) return;
+					const std::string commands{std::istreambuf_iterator<char>(file), {}};
+					file.close();
+					std::remove("overlord_cmd.txt");
+					if (!commands.empty()) command::execute(commands, false);
+				}, scheduler::pipeline::main, 1s);
+			}
 			// MWR: native walk/sprint view bob moves the stereo camera. vr_cameraBob=0
 			// (default) holds the bob amplitudes and cycle speeds at zero; 1 restores them.
 			camera_bob = dvars::register_bool(settings::camera_bob, false, game::DVAR_FLAG_SAVED,
@@ -1004,22 +1100,154 @@ namespace vr
 			{
 				if (!vr_enable || !vr_enable->current.enabled) return;
 				const bool keep = camera_bob && camera_bob->current.enabled;
-				for (const auto* name : {"bg_viewBobMax", "bg_viewBobAmplitudeBase", "bg_viewBobAmplitudeRoll",
-					"player_sprintCameraBob", "player_walkCameraBob"})
-					if (auto* dvar = game::Dvar_FindVar(name); dvar && dvar->type == game::dvar_type::value)
+				static constexpr const char* bob_names[]{"bg_viewBobMax", "bg_viewBobAmplitudeBase",
+					"bg_viewBobAmplitudeRoll", "player_sprintCameraBob", "player_walkCameraBob"};
+				static std::array<game::dvar_t*, 5> bob_dvars{};
+				for (std::size_t i = 0; i < bob_dvars.size(); ++i)
+				{
+					if (!bob_dvars[i]) bob_dvars[i] = game::Dvar_FindVar(bob_names[i]);
+					if (auto* dvar = bob_dvars[i]; dvar && dvar->type == game::dvar_type::value)
 					{
 						const float wanted = keep ? dvar->reset.value : 0.f;
 						if (dvar->current.value != wanted) dvar->current.value = dvar->latched.value = wanted;
 					}
+				}
 			}, scheduler::pipeline::main, 1s);
 			// MWR: native depth of field (ADS focus blur, scripted DOF) blurs the whole
 			// stereo image in VR. Keep it off while VR runs.
 			scheduler::loop([]
 			{
 				if (!vr_enable || !vr_enable->current.enabled) return;
-				for (const auto* name : {"r_dof_enable", "r_dof_physical_enable"})
-					if (const auto* dvar = game::Dvar_FindVar(name); dvar && dvar->current.enabled)
-						command::execute(std::string(name) + " 0", true);
+				static constexpr const char* dof_names[]{"r_dof_enable", "r_dof_physical_enable"};
+				static std::array<game::dvar_t*, 2> dof_dvars{};
+				for (std::size_t i = 0; i < dof_dvars.size(); ++i)
+				{
+					if (!dof_dvars[i]) dof_dvars[i] = game::Dvar_FindVar(dof_names[i]);
+					if (const auto* dvar = dof_dvars[i]; dvar && dvar->current.enabled)
+						command::execute(std::string(dof_names[i]) + " 0", true);
+				}
+			}, scheduler::pipeline::main, 1s);
+			// MWR: keep r_tessellation/r_subdiv disabled (matches Overlord / prevents
+			// ground disappearance). Only disable Umbra 3 occlusion culling when
+			// vr_disableUmbra is explicitly enabled so CPU occlusion stays active by default.
+			scheduler::loop([]
+			{
+				if (!vr_enable || !vr_enable->current.enabled) return;
+
+				const bool disable_umbra = vr_fix_umbra_culling && vr_fix_umbra_culling->current.enabled;
+				static bool logged = false;
+				std::string dvar_report;
+				const bool want_log = !logged;
+
+				static constexpr const char* cull_names[]{"r_umbra", "r_umbraExclusive", "r_useUmbra", "r_tessellation", "r_subdiv", "r_dof_enable", "r_dof_physical_enable"};
+				static std::array<game::dvar_t*, 7> cull_dvars{};
+				for (std::size_t i = 0; i < cull_dvars.size(); ++i)
+				{
+					const auto* name = cull_names[i];
+					const bool is_umbra = i < 3;
+					if (!cull_dvars[i]) cull_dvars[i] = game::Dvar_FindVar(name);
+					auto* dvar = cull_dvars[i];
+					if (!dvar)
+					{
+						if (want_log) dvar_report += std::string(name) + "=missing\n";
+						continue;
+					}
+					const bool is_int_or_enum = (dvar->type == game::dvar_type::integer ||
+						dvar->type == game::dvar_type::enumeration);
+					const int before = is_int_or_enum ? dvar->current.integer : (dvar->current.enabled ? 1 : 0);
+					if (!is_umbra || disable_umbra)
+					{
+						if (dvar->type == game::dvar_type::boolean && dvar->current.enabled)
+						{
+							dvar->current.enabled = false;
+							dvar->latched.enabled = false;
+						}
+						else if (is_int_or_enum && dvar->current.integer != 0)
+						{
+							dvar->current.integer = 0;
+							dvar->latched.integer = 0;
+						}
+					}
+					if (want_log)
+					{
+						char line[128]{};
+						const int after = is_int_or_enum ? dvar->current.integer : (dvar->current.enabled ? 1 : 0);
+						std::snprintf(line, sizeof(line), "%s type=%d before=%d after=%d\n",
+							name, static_cast<int>(dvar->type), before, after);
+						dvar_report += line;
+					}
+				}
+
+				struct portal_target { const char* name; float value; };
+				constexpr portal_target portals[]{
+					{"r_portalMinClipArea", 0.0f},
+					{"r_portalBevels", 1.0f},
+				};
+				static std::array<game::dvar_t*, 2> portal_dvars{};
+				for (std::size_t i = 0; i < 2; ++i)
+				{
+					const auto& pt = portals[i];
+					if (!portal_dvars[i]) portal_dvars[i] = game::Dvar_FindVar(pt.name);
+					auto* dvar = portal_dvars[i];
+					if (!dvar)
+					{
+						if (want_log) dvar_report += std::string(pt.name) + "=missing\n";
+						continue;
+					}
+					const float before = dvar->current.value;
+					if (dvar->type == game::dvar_type::value)
+					{
+						const float clamped = std::clamp(pt.value, dvar->domain.value.min, dvar->domain.value.max);
+						if (std::abs(dvar->current.value - clamped) > 0.0001f)
+						{
+							dvar->current.value = clamped;
+							dvar->latched.value = clamped;
+						}
+					}
+					if (want_log)
+					{
+						char line[128]{};
+						std::snprintf(line, sizeof(line), "%s type=%d before=%.4f after=%.4f (range %.4f..%.4f)\n",
+							pt.name, static_cast<int>(dvar->type), before, dvar->current.value,
+							dvar->domain.value.min, dvar->domain.value.max);
+						dvar_report += line;
+					}
+				}
+
+				if (!logged)
+				{
+					const auto cu = engine_stereo_renderer::get_culling_union_status();
+					if (cu.applications > 0)
+					{
+						FILE* f = nullptr;
+						fopen_s(&f, "overlord_culling.log", "w");
+						if (f)
+						{
+							std::fprintf(f, "[%llu] MWR culling snapshot\n",
+								static_cast<unsigned long long>(GetTickCount64()));
+							std::fprintf(f, "culling_union: attempts=%llu applications=%llu failures=%llu\n",
+								static_cast<unsigned long long>(cu.attempts),
+								static_cast<unsigned long long>(cu.applications),
+								static_cast<unsigned long long>(cu.failures));
+							std::fprintf(f, "tan: L=%.4f R=%.4f D=%.4f U=%.4f near=%.4f horiz_exp=%.4f\n",
+								cu.tan_left, cu.tan_right, cu.tan_down, cu.tan_up,
+								cu.near_distance_units, cu.horizontal_origin_expansion);
+							std::fprintf(f, "fx_culling: attempts=%llu applications=%llu failures=%llu\n",
+								static_cast<unsigned long long>(cu.fx_attempts),
+								static_cast<unsigned long long>(cu.fx_applications),
+								static_cast<unsigned long long>(cu.fx_failures));
+							const auto ts = engine_stereo_tessellation::get_status();
+							std::fprintf(f, "tessellation: hooks=%d prepared=%llu applied=%llu rejected=%llu\n",
+								ts.hooks ? 1 : 0,
+								static_cast<unsigned long long>(ts.prepared),
+								static_cast<unsigned long long>(ts.applied),
+								static_cast<unsigned long long>(ts.rejected));
+							std::fprintf(f, "%s", dvar_report.c_str());
+							std::fclose(f);
+						}
+						logged = true;
+					}
+				}
 			}, scheduler::pipeline::main, 1s);
 			if (char autoexec[256]{}; GetEnvironmentVariableA("OVERLORD_MWR_AUTOEXEC", autoexec, sizeof(autoexec)) != 0)
 			{

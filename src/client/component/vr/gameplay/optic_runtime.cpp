@@ -26,13 +26,13 @@ namespace vr::gameplay::weapons::optics
 		game::dvar_t* magnification{};
 		game::dvar_t* render_scene{};
 		game::dvar_t* render_mode{};
-		[[nodiscard]] bool wants_independent_scene(const bool thermal) noexcept
+		[[nodiscard]] bool wants_independent_scene(const bool thermal, const bool requires_clearance) noexcept
 		{
 			if (!render_scene || !render_scene->current.enabled)
 				return false;
 			const int mode = render_mode ? render_mode->current.integer : 0;
 			if (mode == 1)
-				return thermal;
+				return thermal || requires_clearance;
 			if (mode == 2)
 				return false;
 			return true;
@@ -173,7 +173,7 @@ namespace vr::gameplay::weapons::optics
 			}
 			const auto& lens = pose.muzzle.optic;
 			pair.thermal = lens.thermal;
-			pair.independent = wants_independent_scene(pair.thermal);
+			pair.independent = wants_independent_scene(pair.thermal, lens.scene_clearance > 0.f);
 			if (pair.thermal && (!pair.independent || !native_thermal::ready()))
 			{
 				reason = "thermal optic requires verified native scene rendering";
@@ -357,12 +357,6 @@ namespace vr::gameplay::weapons::optics
 					}
 					else
 						parameters[3] = 0;
-					if (!event.scene_depth)
-					{
-						++missed;
-						reason = "optic scene depth unavailable";
-						return;
-					}
 				}
 				if (renderer.draw_optic(context,
 				                        image,

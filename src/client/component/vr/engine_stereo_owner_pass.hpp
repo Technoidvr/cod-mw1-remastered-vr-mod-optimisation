@@ -353,7 +353,10 @@ namespace vr::engine_stereo_owner_pass
 		auxiliary_scene::history auxiliary_history, auxiliary_next_history;
 		auxiliary_scene::image_copy auxiliary_image, pending_left_image;
 		Microsoft::WRL::ComPtr<ID3D11Texture2D> pending_left_native;
-		bool auxiliary_reset{}, auxiliary_complete{}, pending_left{};
+		bool auxiliary_reset{}, auxiliary_complete{}, auxiliary_reused{}, pending_left{};
+		auxiliary_scene::request last_auxiliary_request{};
+		std::uint64_t last_auxiliary_device_generation{};
+		std::uint64_t auxiliary_frame_counter{};
 		std::uint32_t pending_left_target{};
 		std::uint32_t pending_left_eye{};
 		std::uint8_t* record(unsigned view) noexcept
@@ -440,6 +443,8 @@ namespace vr::engine_stereo_owner_pass
 	void end_shared_shadow_pass(std::size_t pass) noexcept;
 	void set_shared_shadows(bool enabled) noexcept;
 	[[nodiscard]] std::array<std::uint64_t, 3> shared_shadow_counters() noexcept; // skipped, rendered_right, refused
+	void set_scope_half_rate(bool enabled) noexcept;
+	[[nodiscard]] bool scope_half_rate_enabled() noexcept;
 
 	// Runtime wrapper for the proven B5D0 call boundary. Calls outside the active
 	// owner/eye transaction are observation-only no-ops.

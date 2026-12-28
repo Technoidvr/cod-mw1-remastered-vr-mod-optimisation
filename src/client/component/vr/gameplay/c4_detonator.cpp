@@ -55,6 +55,11 @@ namespace vr::gameplay::c4_detonator
 		snapshot published, submitted;
 		std::atomic<int> holding{-1};
 		vr::hand holder{vr::hand::none};
+		bool dismissed{};
+		bool detonate_pending{};
+		clock::time_point detonated_at{};
+		std::uint32_t last_token{};
+		bool last_native_selected{};
 		controller_input::digital_press_gate trigger{};
 		std::unique_ptr<scene_models::rigid_part> part;
 		std::atomic<game::XModel*> model{};
@@ -114,9 +119,38 @@ namespace vr::gameplay::c4_detonator
 		}
 		void update()
 		{
-			if (!game::CL_IsCgameInitialized() || !game::g_entities[0].client) {holder = vr::hand::none;holding = -1;return;}
+			if (!game::CL_IsCgameInitialized() || !game::g_entities[0].client)
+			{
+				holder = vr::hand::none; holding = -1;
+				dismissed = false; detonate_pending = false; last_token = 0; last_native_selected = false;
+				return;
+			}
+			const auto* ps = game::g_entities[0].client;
+			const auto token = detonator_token();
+			if (!token)
+			{
+				dismissed = false; detonate_pending = false; last_token = 0; last_native_selected = false;
+			}
+			else
+			{
+				const bool native_selected = (view_aimed::native_weapon(ps) & 0x1ff) == token;
+				const auto ammo = weapons::native_ammunition::observe_carried(ps, token);
+				const bool has_ammo = ammo.valid && (ammo.loaded > 0 || ammo.reserve > 0);
+				if (token != last_token || has_ammo || (native_selected && !last_native_selected))
+				{
+					dismissed = false;
+					detonate_pending = false;
+				}
+				last_token = token;
+				last_native_selected = native_selected;
+				if (detonate_pending && clock::now() - detonated_at >= 800ms)
+				{
+					dismissed = true;
+					detonate_pending = false;
+				}
+			}
 			const auto input = controller_input::latest_interaction();
-			const bool owned = owns_detonator() && scripted_control::player_owns_arms(game::g_entities[0].client);
+			const bool owned = !dismissed && owns_detonator() && scripted_control::player_owns_arms(ps);
 			// A press maps/_c4 does not act on leaves the charge in place; the detonator
 			// stays in hand until the script takes it (it vanished after one press).
 			if (!owned || !weapons::carry::active())
@@ -150,6 +184,8 @@ namespace vr::gameplay::c4_detonator
 						const scripting::entity player{game::scr_entref_t{0, 0}};
 						scripting::notify(player, "detonate", {});
 						++detonations;
+						detonate_pending = true;
+						detonated_at = clock::now();
 					}
 					catch (...) {++rejected;}
 				}
@@ -289,6 +325,7 @@ namespace vr::gameplay::c4_detonator
 			scene_models::on_submit(submit);
 			scene_models::on_prepare_placement(prepare);
 			fastfiles::on_pre_unload(retire);
+			scripting::on_level_start([] { dismissed = false; detonate_pending = false; last_token = 0; last_native_selected = false; });
 			::command::add("vr_c4_status", []
 			{
 				console::info("[VR C4] reason=%s model_reason=%s holder=%d model=%d detonations=%llu support_releases=%llu submitted=%llu prepared=%llu rejected=%llu\n",

@@ -11,7 +11,7 @@ namespace vr::gameplay::hands
 	inline contact_rig bind_contacts(const rig& r,std::span<const bone_definition> bones,int side) noexcept
 	{
 		contact_rig out;
-		out.model_scale=r.model_scale;
+		out.model_scale=r.model_scale*r.hand_scale;
 		if (side<0 || side>1 || r.count<=0 || r.count>256 || bones.size()!=size_t(r.count)) return out;
 		for (int i=0;i<r.count;++i) if (r.parent[i]<-1 || r.parent[i]>=i) return out;
 		out.wrist=r.arms[side].wrist;

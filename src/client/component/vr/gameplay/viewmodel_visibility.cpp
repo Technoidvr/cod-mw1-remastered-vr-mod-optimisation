@@ -30,7 +30,7 @@ namespace vr::gameplay::weapons::viewmodel_visibility
 		constexpr bool surface_subsets_verified = true;
 		std::atomic_bool alive{true}, hidden_ready{}, rigid_ready{}, skin_ready{};
 		thread_local const void* skin_owner{};
-		thread_local float skin_size{1.f};
+		thread_local first_person_mesh_size::scale_spec skin_size{};
 		thread_local bool size_failed{};
 		std::atomic_uint64_t filtered{}, rejected{};
 		struct frame
@@ -89,6 +89,9 @@ namespace vr::gameplay::weapons::viewmodel_visibility
 		}
 		void hidden_stub(const void* object, std::uint32_t* bits)
 		{
+			skin_owner = object;
+			skin_size = first_person_mesh_size::for_object(object);
+			size_failed = false;
 			utils::hook::invoke<void>(hidden_target,object,bits);
 			frame value;
 			if (!bits || !find(object,value) || value.mode!=part_visibility::surface) return;
@@ -135,7 +138,7 @@ namespace vr::gameplay::weapons::viewmodel_visibility
 		void rigid_stub(const void* object, void* packet, void* history)
 		{
 			const auto size=object==skin_owner?skin_size:first_person_mesh_size::for_object(object);
-			if(size!=1.f)size_failed |= !first_person_mesh_size::prepare_packet(packet,size,first_person_mesh_size::packet_data::inverse_bind);
+			if(size.active())size_failed |= !first_person_mesh_size::prepare_packet(packet,size,first_person_mesh_size::packet_data::inverse_bind);
 			// Keep native visibility/group packing order. Only the inverse bind
 			// changes before matrix construction; surface substitution stays after it.
 			utils::hook::invoke<void>(rigid_target,object,packet,history);
@@ -155,7 +158,7 @@ namespace vr::gameplay::weapons::viewmodel_visibility
 					}
 				}
 			}
-			if(size!=1.f)size_failed |= !first_person_mesh_size::prepare_packet(packet,size,first_person_mesh_size::packet_data::surface);
+			if(size.active())size_failed |= !first_person_mesh_size::prepare_packet(packet,size,first_person_mesh_size::packet_data::surface);
 		}
 		bool skin_stub(void* begin,void* end,unsigned surfaces,unsigned vertices,void* history)
 		{
@@ -196,9 +199,9 @@ namespace vr::gameplay::weapons::viewmodel_visibility
 					else ++rejected;
 				}
 			}
-			const float size=skin_size;
+			const auto size=skin_size;
 			if (size_failed) return false;
-			if (size!=1.f && last>first)
+			if (size.active() && last>first)
 			{
 				const auto plan=plan_skin_packets({static_cast<const std::byte*>(begin),last-first},surfaces);
 				if (!plan.valid) return false;

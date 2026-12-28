@@ -107,10 +107,10 @@ namespace vr::gameplay::weapons::physical_reload
 		// zero/invalid required fields; sharing values never admits a weapon.
 		inline constexpr float waist_radius_m = .18f;
 		inline constexpr float slide_lateral_limit_m = .18f;
-		inline constexpr float well_radius_m = .045f;
+		inline constexpr float well_radius_m = .055f;
 		inline constexpr float well_contact_depth_m = .06f;
 		inline constexpr float insertion_cosine = .08715574f;
-		inline constexpr float max_contact_step_m = .25f;
+		inline constexpr float max_contact_step_m = .35f;
 		inline constexpr std::array<float, 3> rearward_axis{-1, 0, 0};
 		inline constexpr float well_capture_below_m = .06f;
 

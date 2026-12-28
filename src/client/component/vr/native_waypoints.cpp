@@ -342,6 +342,22 @@ namespace vr::native_waypoints
 		return record(value,before,commands());
 	}
 	counters get_counters() noexcept { return {calls.load(),recorded.load(),matched.load(),rejected.load(),resets.load()}; }
+	bool latest_objective(std::array<float, 3>& world_pos) noexcept
+	{
+		const auto now = GetTickCount64();
+		const std::lock_guard lock(mutex);
+		for (auto it = groups.rbegin(); it != groups.rend(); ++it)
+		{
+			const auto& g = *it;
+			if (g.narrative || g.panel || g.marker.pixels_per_meter != 0.f) continue;
+			if (now < g.timestamp || now - g.timestamp > 500) continue;
+			const auto& w = g.marker.world;
+			if (!std::isfinite(w[0]) || !std::isfinite(w[1]) || !std::isfinite(w[2])) continue;
+			world_pos = w;
+			return true;
+		}
+		return false;
+	}
 	// MWR: set once the H2 CG waypoint/script HUD boundaries are rebound.
 	bool h2_boundaries_rebound{};
 	class component final: public component_interface

@@ -25,14 +25,21 @@
 #include "presentation_options.hpp"
 #include "gunship_cabin.hpp"
 #include "render_tuning.hpp"
+#include "component/dxvk_runtime.hpp"
+#include "eye_dlss_upscaler.hpp"
+#include "eye_fsr3_upscaler.hpp"
+#include "eye_framegen.hpp"
 #include "hidden_area_mask.hpp"
 
 #include <d3d11_4.h>
 #include <algorithm>
 #include <array>
+#include <atomic>
 #include <cmath>
+#include <condition_variable>
 #include <format>
 #include <mutex>
+#include <thread>
 #include <vector>
 
 namespace vr::openxr
@@ -169,7 +176,7 @@ namespace vr::openxr
 		struct prediction
 		{
 			// waited: xrWaitFrame returned, xrBeginFrame not yet called (queued_ only).
-			bool sdk_frame_open{}, views_valid{}, native_pair_admitted{}, ui_only{}, menu_layers_ready{}, waited{};
+			bool sdk_frame_open{}, views_valid{}, native_pair_admitted{}, ui_only{}, menu_layers_ready{}, waited{}, async_fg{};
 			std::uint8_t expected_eye_mask{0x3u};
 			unsigned pending_presents{};
 			std::uint64_t pair{};
@@ -377,11 +384,13 @@ namespace vr::openxr
 			if (status_.desired_enabled && status_.applied_enabled &&
 			    status_.state != runtime_state::fatal_for_vr && poll_events() && session_running_)
 			{
+				sync_async_fg_mode();
 				if (!prediction_.sdk_frame_open && queued_.waited)
 					(void)promote_queued();
 				if (!prediction_.sdk_frame_open)
 					(void)begin_prediction(event.frame_index);
-				else if (!queued_.waited && status_.requested_scene_mode == scene_mode::engine_stereo)
+				else if (!queued_.waited && !prediction_.ui_only &&
+				         status_.requested_scene_mode == scene_mode::engine_stereo)
 					(void)queue_prediction(event.frame_index);
 			}
 			publish_status_locked();
@@ -711,7 +720,11 @@ namespace vr::openxr
 			cylinder_supported_ = has_extension(XR_KHR_COMPOSITION_LAYER_CYLINDER_EXTENSION_NAME);
 			perf_settings_supported_ = has_extension(XR_EXT_PERFORMANCE_SETTINGS_EXTENSION_NAME);
 			visibility_mask_supported_ = has_extension(XR_KHR_VISIBILITY_MASK_EXTENSION_NAME);
-			std::array<const char*, 4> enabled_extensions{};
+			const controller_extensions controller_exts{
+			    .touch_plus = has_extension("XR_META_touch_controller_plus"),
+			    .pico_controller = has_extension("XR_BD_controller_interaction"),
+			    .steam_frame = has_extension("XR_VALVE_frame_controller_interaction")};
+			std::array<const char*, 8> enabled_extensions{};
 			std::uint32_t enabled_extension_count{};
 			// MWR: D3D11 or Vulkan (DXVK) graphics binding, selected above.
 			enabled_extensions[enabled_extension_count++] = graphics_extension;
@@ -729,6 +742,18 @@ namespace vr::openxr
 			{
 				enabled_extensions[enabled_extension_count++] =
 				    XR_KHR_VISIBILITY_MASK_EXTENSION_NAME;
+			}
+			if (controller_exts.touch_plus)
+			{
+				enabled_extensions[enabled_extension_count++] = "XR_META_touch_controller_plus";
+			}
+			if (controller_exts.pico_controller)
+			{
+				enabled_extensions[enabled_extension_count++] = "XR_BD_controller_interaction";
+			}
+			if (controller_exts.steam_frame)
+			{
+				enabled_extensions[enabled_extension_count++] = "XR_VALVE_frame_controller_interaction";
 			}
 			XrInstanceCreateInfo instance_info{XR_TYPE_INSTANCE_CREATE_INFO};
 			// Runtimes key per-app settings and quirks on this name: keep the
@@ -1043,8 +1068,13 @@ namespace vr::openxr
 			graphics_ = graphics;
 			status_.device_generation = graphics.generation;
 			++status_.session_generation;
+			async_fg_failed_.store(false, std::memory_order_release);
+			if (!bool(vulkan_) && eye_framegen::active())
+			{
+				eye_framegen::log_event("INFO: async FrameGen requires DXVK Vulkan (vr_dxvk = 1); staying in sync mode");
+			}
 			publish_progress_locked("input", "create and attach OpenXR action sets");
-				if (!inputs_.initialize(dispatch_, instance_, session_, result, error))
+				if (!inputs_.initialize(dispatch_, instance_, session_, result, error, controller_exts))
 				{
 					inputs_.invalidate(controller_input::input_reason::initialization_failed,result);
 				fail(runtime_state::runtime_unavailable, error.c_str(), result);
@@ -1169,6 +1199,8 @@ namespace vr::openxr
 
 		bool teardown_locked(const bool final_shutdown) noexcept
 		{
+			stop_async_fg_thread();
+			last_ui_only_ = true;
 			inputs_.invalidate();
 			status_.controller_input_ready = false;
 			last_eye_valid_ = {};
@@ -1398,6 +1430,7 @@ namespace vr::openxr
 				else if (changed.state == XR_SESSION_STATE_STOPPING)
 				{
 					++status_.session_stopping_count;
+					stop_async_fg_thread();
 					if (prediction_.sdk_frame_open)
 					{
 						prediction_.menu_layers_ready = false;
@@ -1463,6 +1496,16 @@ namespace vr::openxr
 		// Begin the queued frame once the previous xrEndFrame returned.
 		bool promote_queued()
 		{
+			if (queued_.async_fg)
+			{
+				prediction_ = queued_;
+				queued_ = {};
+				prediction_.waited = false;
+				prediction_.sdk_frame_open = true;
+				prediction_.started_at = std::chrono::steady_clock::now();
+				head_pose_bridge::promote_staged_pose(prediction_.pair);
+				return true;
+			}
 			const XrFrameBeginInfo begin{XR_TYPE_FRAME_BEGIN_INFO};
 			const auto result = dispatch_.begin_frame(session_, &begin);
 			if (XR_FAILED(result))
@@ -1494,11 +1537,338 @@ namespace vr::openxr
 			}
 			queued_ = {};
 		}
+		struct async_menu_snapshot
+		{
+			std::array<XrCompositionLayerQuad, menu_surface::surface_count> quads{};
+			std::array<XrCompositionLayerCylinderKHR, menu_surface::surface_count> cylinders{};
+			std::array<std::uint8_t, menu_surface::surface_count> types{};
+			unsigned count{};
+		};
+		struct async_frame_snapshot
+		{
+			std::array<XrView, 2> real_views{};
+			async_menu_snapshot menus{};
+			bool has_world{};
+			std::uint64_t published_seq{};
+		};
+		async_menu_snapshot snapshot_menus_locked() const noexcept
+		{
+			async_menu_snapshot out{};
+			for (const auto* layer : menus_.layers())
+			{
+				if (!layer || out.count >= menu_surface::surface_count)
+					break;
+				if (layer->type == XR_TYPE_COMPOSITION_LAYER_QUAD)
+				{
+					auto q = *reinterpret_cast<const XrCompositionLayerQuad*>(layer);
+					q.next = nullptr;
+					out.quads[out.count] = q;
+					out.types[out.count] = 1;
+					++out.count;
+				}
+				else if (layer->type == XR_TYPE_COMPOSITION_LAYER_CYLINDER_KHR)
+				{
+					auto c = *reinterpret_cast<const XrCompositionLayerCylinderKHR*>(layer);
+					c.next = nullptr;
+					out.cylinders[out.count] = c;
+					out.types[out.count] = 2;
+					++out.count;
+				}
+			}
+			return out;
+		}
+		bool want_async_fg() const noexcept
+		{
+			return bool(vulkan_) &&
+			       session_running_ &&
+			       session_state_ == XR_SESSION_STATE_FOCUSED &&
+			       status_.submitted_frames >= 5 &&
+			       !last_ui_only_ &&
+			       !status_.reinitialize_pending &&
+			       status_.state != runtime_state::fatal_for_vr &&
+			       status_.requested_scene_mode == scene_mode::engine_stereo &&
+			       !render_tuning::alternate_eye.load(std::memory_order_relaxed) &&
+			       eye_framegen::active() &&
+			       !async_fg_failed_.load(std::memory_order_acquire);
+		}
+		void start_async_fg_thread()
+		{
+			if (async_fg_thread_.joinable() || prediction_.sdk_frame_open || queued_.waited)
+				return;
+			async_fg_stop_.store(false, std::memory_order_release);
+			async_fg_failed_.store(false, std::memory_order_release);
+			async_display_time_.store(0, std::memory_order_release);
+			async_display_period_.store(11'111'111LL, std::memory_order_release);
+			async_should_render_.store(false, std::memory_order_release);
+			async_consumed_seq_.store(0, std::memory_order_release);
+			async_published_seq_ = 0;
+			{
+				const std::lock_guard lock(async_fg_mutex_);
+				async_fg_state_ = {};
+			}
+			async_fg_active_.store(true, std::memory_order_release);
+			eye_framegen::log_event("async 90Hz OpenXR thread started");
+			async_fg_thread_ = std::thread([this] { async_fg_loop(); });
+		}
+		void stop_async_fg_thread() noexcept
+		{
+			if (async_fg_thread_.joinable() || async_fg_active_.load(std::memory_order_acquire))
+			{
+				async_fg_stop_.store(true, std::memory_order_release);
+				async_tick_cv_.notify_all();
+				if (async_fg_thread_.joinable())
+					async_fg_thread_.join();
+				async_fg_active_.store(false, std::memory_order_release);
+				async_published_seq_ = 0;
+				{
+					const std::lock_guard lock(async_fg_mutex_);
+					async_fg_state_ = {};
+				}
+				eye_framegen::log_event("async 90Hz OpenXR thread stopped");
+			}
+		}
+		void sync_async_fg_mode()
+		{
+			const bool want = want_async_fg();
+			const bool active = async_fg_active_.load(std::memory_order_acquire);
+			if (want && !active)
+			{
+				if (!prediction_.sdk_frame_open && !queued_.waited)
+					start_async_fg_thread();
+			}
+			else if (!want && active)
+			{
+				if (prediction_.sdk_frame_open && prediction_.async_fg)
+				{
+					prediction_.sdk_frame_open = false;
+					prediction_.async_fg = false;
+					(void)retire_native_prediction();
+					prediction_ = {};
+					engine_stereo_bridge::invalidate_views();
+				}
+				if (queued_.async_fg)
+					discard_queued();
+				stop_async_fg_thread();
+			}
+		}
+		void async_fg_loop() noexcept
+		{
+			// Strictly owns xrWaitFrame -> xrBeginFrame -> xrEndFrame.
+			// NEVER locks openxr_runtime::mutex_ and NEVER calls D3D11/DXVK.
+			std::uint64_t last_submitted_seq{};
+			std::uint64_t last_consumed_seq{};
+			std::uint64_t total_real{};
+			std::uint64_t total_gen{};
+			std::uint64_t period_real{};
+			std::uint64_t period_gen{};
+			std::uint64_t period_xr{};
+			bool logged_wait{}, logged_begin{}, logged_end{};
+			auto last_log = std::chrono::steady_clock::now();
+
+			while (!async_fg_stop_.load(std::memory_order_acquire))
+			{
+				XrFrameWaitInfo wait_info{XR_TYPE_FRAME_WAIT_INFO};
+				XrFrameState xr_state{XR_TYPE_FRAME_STATE};
+				const XrResult wr = dispatch_.wait_frame(session_, &wait_info, &xr_state);
+				if (XR_FAILED(wr))
+				{
+					const auto msg = std::format("ERROR: async xrWaitFrame failed (XrResult={} {})",
+					                             static_cast<std::int64_t>(wr), result_name(wr));
+					eye_framegen::log_event(msg.c_str());
+					async_fg_failed_.store(true, std::memory_order_release);
+					async_tick_cv_.notify_all();
+					break;
+				}
+				if (!logged_wait) { logged_wait = true; eye_framegen::log_event("first async xrWaitFrame OK"); }
+				async_display_time_.store(xr_state.predictedDisplayTime, std::memory_order_release);
+				if (xr_state.predictedDisplayPeriod > 0)
+					async_display_period_.store(xr_state.predictedDisplayPeriod, std::memory_order_release);
+				async_should_render_.store(xr_state.shouldRender == XR_TRUE, std::memory_order_release);
+				async_tick_cv_.notify_all();
+
+				if (async_fg_stop_.load(std::memory_order_acquire))
+				{
+					// Always close the already-waited OpenXR frame before returning to sync mode.
+					const XrFrameBeginInfo bi{XR_TYPE_FRAME_BEGIN_INFO};
+					if (XR_SUCCEEDED(dispatch_.begin_frame(session_, &bi)))
+					{
+						const XrFrameEndInfo ei{XR_TYPE_FRAME_END_INFO, nullptr,
+							xr_state.predictedDisplayTime, blend_mode_, 0, nullptr};
+						const std::lock_guard submit_lock(async_submit_mutex_);
+						(void)dispatch_.end_frame(session_, &ei);
+					}
+					break;
+				}
+
+				const XrFrameBeginInfo begin_info{XR_TYPE_FRAME_BEGIN_INFO};
+				const XrResult br = dispatch_.begin_frame(session_, &begin_info);
+				if (XR_FAILED(br))
+				{
+					const auto msg = std::format("ERROR: async xrBeginFrame failed (XrResult={} {})",
+					                             static_cast<std::int64_t>(br), result_name(br));
+					eye_framegen::log_event(msg.c_str());
+					async_fg_failed_.store(true, std::memory_order_release);
+					async_tick_cv_.notify_all();
+					break;
+				}
+				if (!logged_begin) { logged_begin = true; eye_framegen::log_event("first async xrBeginFrame OK"); }
+
+				async_frame_snapshot snap{};
+				{
+					const std::lock_guard lock(async_fg_mutex_);
+					snap = async_fg_state_;
+				}
+				if (snap.published_seq != last_consumed_seq)
+				{
+					last_consumed_seq = snap.published_seq;
+					async_consumed_seq_.store(snap.published_seq, std::memory_order_release);
+					async_tick_cv_.notify_all();
+				}
+
+				bool submit_world = false;
+				if (xr_state.shouldRender == XR_TRUE && snap.has_world)
+				{
+					submit_world = true;
+					if (snap.published_seq != last_submitted_seq)
+					{
+						last_submitted_seq = snap.published_seq;
+						async_consumed_seq_.store(snap.published_seq, std::memory_order_release);
+						async_tick_cv_.notify_all();
+						++total_real;
+						++period_real;
+					}
+					else
+					{
+						// Hardware ATW tick using the real frame's exact views (zero tearing/overshoot).
+						++total_gen;
+						++period_gen;
+					}
+				}
+
+				std::array<XrCompositionLayerProjectionView, 2> views{};
+				XrCompositionLayerProjection projection{
+				    XR_TYPE_COMPOSITION_LAYER_PROJECTION, nullptr, 0, local_space_, 2, views.data()};
+				std::array<const XrCompositionLayerBaseHeader*, menu_surface::surface_count + 1> layers{};
+				unsigned count = 0;
+
+				if (submit_world)
+				{
+					for (unsigned eye = 0; eye < 2; ++eye)
+					{
+						views[eye] = {XR_TYPE_COMPOSITION_LAYER_PROJECTION_VIEW};
+						views[eye].pose = snap.real_views[eye].pose;
+						views[eye].fov = snap.real_views[eye].fov;
+						views[eye].subImage = {
+						    eyes_[eye].handle, {{0, 0}, {int(eyes_[eye].width), int(eyes_[eye].height)}}, 0};
+					}
+					layers[count++] = reinterpret_cast<const XrCompositionLayerBaseHeader*>(&projection);
+				}
+
+				for (unsigned i = 0; i < snap.menus.count && i < menu_surface::surface_count; ++i)
+				{
+					if (snap.menus.types[i] == 1)
+						layers[count++] = reinterpret_cast<const XrCompositionLayerBaseHeader*>(&snap.menus.quads[i]);
+					else if (snap.menus.types[i] == 2)
+						layers[count++] = reinterpret_cast<const XrCompositionLayerBaseHeader*>(&snap.menus.cylinders[i]);
+				}
+
+				const XrFrameEndInfo end_info{XR_TYPE_FRAME_END_INFO,
+				                              nullptr,
+				                              xr_state.predictedDisplayTime,
+				                              blend_mode_,
+				                              count,
+				                              layers.data()};
+				XrResult er{};
+				{
+					const std::lock_guard submit_lock(async_submit_mutex_);
+					er = dispatch_.end_frame(session_, &end_info);
+				}
+				if (XR_FAILED(er))
+				{
+					const auto msg = std::format("ERROR: async xrEndFrame failed (XrResult={} {})",
+					                             static_cast<std::int64_t>(er), result_name(er));
+					eye_framegen::log_event(msg.c_str());
+					async_fg_failed_.store(true, std::memory_order_release);
+					async_tick_cv_.notify_all();
+					break;
+				}
+				if (!logged_end) { logged_end = true; eye_framegen::log_event("first async xrEndFrame OK"); }
+				++period_xr;
+
+				const auto now = std::chrono::steady_clock::now();
+				const double elapsed_s = std::chrono::duration<double>(now - last_log).count();
+				if (elapsed_s >= 2.0)
+				{
+					eye_framegen::log_async_stats(
+					    double(period_xr) / elapsed_s,
+					    double(period_real) / elapsed_s,
+					    double(period_gen) / elapsed_s,
+					    total_real,
+					    total_gen);
+					period_xr = 0;
+					period_real = 0;
+					period_gen = 0;
+					last_log = now;
+				}
+			}
+		}
 		bool finish_prediction(world_submission world,
 		                       publication_policy publication = publication_policy::invalidate)
 		{
 			if (!prediction_.sdk_frame_open)
 				return true;
+			if (prediction_.async_fg)
+			{
+				std::array<XrView, 2> real_views{};
+				for (unsigned eye = 0; eye < 2; ++eye)
+				{
+					const bool use_current = ((prediction_.expected_eye_mask & (1u << eye)) != 0) || !last_eye_valid_[eye];
+					real_views[eye] = use_current ? prediction_.views[eye] : last_eye_views_[eye];
+				}
+				const auto menu_snap = prediction_.menu_layers_ready ? snapshot_menus_locked() : async_menu_snapshot{};
+				const unsigned world_layers = (world == world_submission::include) ? 1u : 0u;
+				const unsigned count = world_layers + menu_snap.count;
+				{
+					const std::lock_guard lock(async_fg_mutex_);
+					async_fg_state_.real_views = real_views;
+					async_fg_state_.menus = menu_snap;
+					async_fg_state_.has_world = (world == world_submission::include);
+					++async_fg_state_.published_seq;
+					async_published_seq_ = async_fg_state_.published_seq;
+				}
+				prediction_.sdk_frame_open = false;
+				prediction_.async_fg = false;
+				const bool retired = retire_native_prediction();
+				const auto ended_pair = prediction_.pair;
+				if (world == world_submission::omit && prediction_.ui_only)
+					last_eye_valid_ = {};
+				prediction_ = {};
+				if (publication == publication_policy::invalidate)
+				{
+					if (queued_.waited)
+						engine_stereo_bridge::invalidate_views_for(ended_pair);
+					else
+						engine_stereo_bridge::invalidate_views();
+				}
+				auto& submission = status_.frame_submission;
+				++submission.completed;
+				submission.last_tick = GetTickCount64();
+				submission.last_world_layers = world_layers;
+				submission.last_menu_layers = menu_snap.count;
+				if (submission.last_world_layers) ++submission.world;
+				else if (count) ++submission.menu_only;
+				else ++submission.empty;
+				if (!retired)
+					return fail(
+					    runtime_state::fatal_for_vr, "native OpenXR pair retirement", XR_ERROR_RUNTIME_FAILURE);
+				if (count)
+				{
+					++status_.submitted_frames;
+					dxvk_runtime::mark_boot_healthy();
+				}
+				status_.state = runtime_state::running;
+				return true;
+			}
 			std::array<XrCompositionLayerProjectionView, 2> views{};
 			for (unsigned eye = 0; eye < 2; ++eye)
 			{
@@ -1559,7 +1929,10 @@ namespace vr::openxr
 				return fail(
 				    runtime_state::fatal_for_vr, "native OpenXR pair retirement", XR_ERROR_RUNTIME_FAILURE);
 			if (count)
+			{
 				++status_.submitted_frames;
+				dxvk_runtime::mark_boot_healthy();
+			}
 			status_.state = runtime_state::running;
 			return true;
 		}
@@ -1635,42 +2008,81 @@ namespace vr::openxr
 			prediction_.started_at = std::chrono::steady_clock::now();
 			prediction_.state = {XR_TYPE_FRAME_STATE};
 			prediction_.pair = pair;
-			const XrFrameWaitInfo wait{XR_TYPE_FRAME_WAIT_INFO};
+			XrResult result{XR_SUCCESS};
+			if (async_fg_active_.load(std::memory_order_acquire))
+			{
+				if (!queued && async_published_seq_ > async_consumed_seq_.load(std::memory_order_acquire))
+				{
+					std::unique_lock tick_lock(async_tick_mutex_);
+					async_tick_cv_.wait_for(tick_lock, std::chrono::milliseconds(16), [&]
+					{
+						return async_consumed_seq_.load(std::memory_order_acquire) >= async_published_seq_ ||
+						       async_fg_stop_.load(std::memory_order_acquire) ||
+						       async_fg_failed_.load(std::memory_order_acquire);
+					});
+				}
+				if (async_display_time_.load(std::memory_order_acquire) == 0)
+				{
+					std::unique_lock tick_lock(async_tick_mutex_);
+					async_tick_cv_.wait_for(tick_lock, std::chrono::milliseconds(50), [&]
+					{
+						return async_display_time_.load(std::memory_order_acquire) != 0 ||
+						       async_fg_stop_.load(std::memory_order_acquire) ||
+						       async_fg_failed_.load(std::memory_order_acquire);
+					});
+				}
+				const auto disp_time = async_display_time_.load(std::memory_order_acquire);
+				if (disp_time == 0 || async_fg_failed_.load(std::memory_order_acquire))
+					return false;
+				const auto disp_period = async_display_period_.load(std::memory_order_acquire);
+				prediction_.state.predictedDisplayTime = disp_time + (disp_period > 0 ? disp_period : 11'111'111LL);
+				prediction_.state.predictedDisplayPeriod = disp_period > 0 ? disp_period : 11'111'111LL;
+				prediction_.state.shouldRender = async_should_render_.load(std::memory_order_acquire) ? XR_TRUE : XR_FALSE;
+				prediction_.async_fg = true;
+				if (queued)
+					prediction_.waited = true;
+				else
+					prediction_.sdk_frame_open = true;
+			}
+			else
+			{
+				const XrFrameWaitInfo wait{XR_TYPE_FRAME_WAIT_INFO};
 				half_rate::before_wait();
-				auto result = dispatch_.wait_frame(session_, &wait, &prediction_.state);
+				result = dispatch_.wait_frame(session_, &wait, &prediction_.state);
 				half_rate::after_wait();
 				if (XR_FAILED(result))
 				{
 					inputs_.invalidate(controller_input::input_reason::wait_frame_failed,result);
-				head_pose_bridge::invalidate_pose();
-				engine_stereo_bridge::invalidate_views();
-				return fail(runtime_state::recoverable_error, "xrWaitFrame", result);
-			}
-			// vr_halfRate: a frame capped at half refresh reaches the display one
-			// period after the predicted slot; locate and submit for that slot.
-			half_rate::observe_period(prediction_.state.predictedDisplayPeriod);
-			if (half_rate::active() && prediction_.state.predictedDisplayPeriod > 0)
-				prediction_.state.predictedDisplayTime += prediction_.state.predictedDisplayPeriod;
-			if (queued)
-			{
-				// xrBeginFrame waits for the current frame's xrEndFrame (promote_queued).
-				// A queued frame that is not prepared below still gets begun and ended
-				// without a world layer, keeping every xrWaitFrame paired.
-				prediction_.waited = true;
-			}
-			else
-			{
-			const XrFrameBeginInfo begin{XR_TYPE_FRAME_BEGIN_INFO};
-				result = dispatch_.begin_frame(session_, &begin);
-				if (XR_FAILED(result))
+					head_pose_bridge::invalidate_pose();
+					engine_stereo_bridge::invalidate_views();
+					return fail(runtime_state::recoverable_error, "xrWaitFrame", result);
+				}
+				// vr_halfRate: a frame capped at half refresh reaches the display one
+				// period after the predicted slot; locate and submit for that slot.
+				half_rate::observe_period(prediction_.state.predictedDisplayPeriod);
+				if (half_rate::active() && prediction_.state.predictedDisplayPeriod > 0)
+					prediction_.state.predictedDisplayTime += prediction_.state.predictedDisplayPeriod;
+				if (queued)
 				{
-					inputs_.invalidate(controller_input::input_reason::begin_frame_failed,result);
-				head_pose_bridge::invalidate_pose();
-				engine_stereo_bridge::invalidate_views();
-				status_.reinitialize_pending = true;
-				return fail(runtime_state::recoverable_error, "xrBeginFrame", result);
-			}
-			prediction_.sdk_frame_open = true;
+					// xrBeginFrame waits for the current frame's xrEndFrame (promote_queued).
+					// A queued frame that is not prepared below still gets begun and ended
+					// without a world layer, keeping every xrWaitFrame paired.
+					prediction_.waited = true;
+				}
+				else
+				{
+					const XrFrameBeginInfo begin{XR_TYPE_FRAME_BEGIN_INFO};
+					result = dispatch_.begin_frame(session_, &begin);
+					if (XR_FAILED(result))
+					{
+						inputs_.invalidate(controller_input::input_reason::begin_frame_failed,result);
+						head_pose_bridge::invalidate_pose();
+						engine_stereo_bridge::invalidate_views();
+						status_.reinitialize_pending = true;
+						return fail(runtime_state::recoverable_error, "xrBeginFrame", result);
+					}
+					prediction_.sdk_frame_open = true;
+				}
 			}
 				if (!prediction_.state.shouldRender)
 				{
@@ -1830,6 +2242,7 @@ namespace vr::openxr
 			                                               ui.briefing,
 			                                               mode.fullscreen_video);
 			prediction_.ui_only = mode.enabled && (mode.frontend || movie);
+			last_ui_only_ = prediction_.ui_only;
 			pause_dim_ = fresh && !ui.frontend ? ui.scene_dim : 0;
 
 			if (status_.requested_scene_mode == scene_mode::engine_stereo && !prediction_.ui_only)
@@ -1955,16 +2368,44 @@ namespace vr::openxr
 			}
 			else
 			{
+				ID3D11Texture2D* effective_source = source;
+				bool temporal_upscaled = false;
+				const bool dlss_requested = eye_dlss_upscaler::is_enabled();
+				if (ID3D11Texture2D* dlss_out = nullptr;
+				    dlss_requested &&
+				    eye_dlss_upscaler::upscale_eye(index, graphics_, source, eye.width, eye.height, dlss_out) &&
+				    dlss_out)
+				{
+					effective_source = dlss_out;
+					temporal_upscaled = true;
+				}
+				else if (ID3D11Texture2D* upscaled = nullptr;
+				         eye_fsr3_upscaler::upscale_eye(index, graphics_, source, eye.width, eye.height, upscaled, dlss_requested) &&
+				         upscaled)
+				{
+					effective_source = upscaled;
+					temporal_upscaled = true;
+				}
+
+				if (eye_framegen::active() && !async_fg_active_.load(std::memory_order_acquire))
+				{
+					eye_framegen::record_real_eye(index,
+						graphics_,
+						effective_source,
+						prediction_.views[index].pose,
+						prediction_.views[index].fov);
+				}
+
 				const texture_blit::renderer::draw_request transfer{
 				    .graphics = graphics_,
-				    .source = source,
+				    .source = effective_source,
 				    .destination = eye.render_targets[eye.acquired_index].Get(),
 				    .width = eye.width,
 				    .height = eye.height,
 				    .source_encoding = texture_blit::encoding::linear,
 				    .dim = pause_dim_,
-				    .sharpness = render_tuning::sharpening.load(std::memory_order_relaxed),
-				    .fsr = render_tuning::fsr.load(std::memory_order_relaxed)};
+				    .sharpness = temporal_upscaled ? 0.0f : render_tuning::sharpening.load(std::memory_order_relaxed),
+				    .fsr = temporal_upscaled ? false : render_tuning::fsr.load(std::memory_order_relaxed)};
 				if (!blit_.draw(transfer, error))
 				{
 					result = XR_ERROR_RUNTIME_FAILURE;
@@ -1977,7 +2418,15 @@ namespace vr::openxr
 		bool release_eye(eye_swapchain& eye, unsigned index, XrResult& result, std::string& error)
 		{
 			const XrSwapchainImageReleaseInfo release{XR_TYPE_SWAPCHAIN_IMAGE_RELEASE_INFO};
-			result = dispatch_.release_swapchain_image(eye.handle, &release);
+			if (async_fg_active_.load(std::memory_order_acquire))
+			{
+				const std::lock_guard submit_lock(async_submit_mutex_);
+				result = dispatch_.release_swapchain_image(eye.handle, &release);
+			}
+			else
+			{
+				result = dispatch_.release_swapchain_image(eye.handle, &release);
+			}
 			if (XR_FAILED(result))
 			{
 				error = "xrReleaseSwapchainImage";
@@ -2183,6 +2632,26 @@ namespace vr::openxr
 		}
 		bool maintain_session(const d3d11::device_snapshot& graphics)
 		{
+			if (async_fg_failed_.load(std::memory_order_acquire))
+			{
+				stop_async_fg_thread();
+				async_fg_failed_.store(false, std::memory_order_release);
+				status_.reinitialize_pending = true;
+			}
+			else if (!want_async_fg() && async_fg_active_.load(std::memory_order_acquire))
+			{
+				if (prediction_.sdk_frame_open && prediction_.async_fg)
+				{
+					prediction_.sdk_frame_open = false;
+					prediction_.async_fg = false;
+					(void)retire_native_prediction();
+					prediction_ = {};
+					engine_stereo_bridge::invalidate_views();
+				}
+				if (queued_.async_fg)
+					discard_queued();
+				stop_async_fg_thread();
+			}
 			const auto resized = resize_generation_.exchange(0, std::memory_order_acq_rel);
 			if (status_.desired_enabled && graphics && resized == graphics.generation)
 				status_.reinitialize_pending = true;
@@ -2234,6 +2703,21 @@ namespace vr::openxr
 		XrSpace view_space_{XR_NULL_HANDLE};
 		XrSpace stage_space_{XR_NULL_HANDLE}; // Optional; floor height only.
 		std::array<eye_swapchain, 2> eyes_{};
+		bool last_ui_only_{true};
+		std::mutex async_fg_mutex_;
+		std::mutex async_submit_mutex_;
+		std::mutex async_tick_mutex_;
+		std::condition_variable async_tick_cv_;
+		async_frame_snapshot async_fg_state_{};
+		std::thread async_fg_thread_;
+		std::atomic_bool async_fg_stop_{false};
+		std::atomic_bool async_fg_active_{false};
+		std::atomic_bool async_fg_failed_{false};
+		std::atomic<XrTime> async_display_time_{0};
+		std::atomic<XrDuration> async_display_period_{11'111'111LL};
+		std::atomic_bool async_should_render_{false};
+		std::atomic_uint64_t async_consumed_seq_{0};
+		std::uint64_t async_published_seq_{0};
 		std::array<XrView, 2> last_eye_views_{};
 		std::array<bool, 2> last_eye_valid_{};
 		std::array<engine_stereo_bridge::eye_projection, 2> projections_{};

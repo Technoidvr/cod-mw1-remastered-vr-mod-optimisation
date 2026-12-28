@@ -62,7 +62,7 @@ namespace vr::gameplay::weapons
 	// drops retain their own profile identity; no global current-weapon settings.
 	struct reload_presentation_tuning
 	{
-		float slide_return_seconds{.075f}, magazine_exit_seconds{.16f}, magazine_exit_clearance_m{.01f};
+		float slide_return_seconds{.075f}, magazine_exit_seconds{.14f}, magazine_exit_clearance_m{.025f};
 	};
 	struct reload_profile
 	{
@@ -310,6 +310,14 @@ namespace vr::gameplay::weapons
 			return bolt_travel(*bolt,handle_m,retained);
 		if (p.ammunition.feed == mechanics::feed_type::open_bolt)
 			return fired_bolt_travel(*bolt, handle_m, retained, shot_age);
+		if (p.ammunition.feed == mechanics::feed_type::closed_bolt)
+		{
+			const float stroke = bolt->shot_stroke_m > 0.f
+				? bolt->shot_stroke_m
+				: (!bolt->travel.empty() ? bolt->travel.back().bolt_m : 0.f);
+			return std::max(bolt_travel(*bolt, std::max(handle_m, shot_handle_m), retained),
+			                stroke * action_shot_fraction(shot_age));
+		}
 		if (bolt->shot_stroke_m > 0)
 			return std::max(bolt_travel(*bolt, handle_m, retained),
 			                bolt->shot_stroke_m * action_shot_fraction(shot_age));

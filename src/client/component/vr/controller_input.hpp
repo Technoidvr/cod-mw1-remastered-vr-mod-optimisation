@@ -28,7 +28,7 @@ namespace vr::controller_input
 		digital_action sample(bool active, bool down, clock::time_point now) noexcept
 		{
 			if (active && (!value_.active || now < last_time_ ||
-				now - last_time_ > std::chrono::milliseconds(150)))
+				now - last_time_ > std::chrono::milliseconds(2000)))
 			{
 				++value_.generation;
 				value_.down = false;

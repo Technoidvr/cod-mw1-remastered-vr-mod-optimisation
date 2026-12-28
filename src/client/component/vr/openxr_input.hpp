@@ -8,6 +8,13 @@
 #if H2V_OPENXR_HEADERS_AVAILABLE
 namespace vr::openxr
 {
+	struct controller_extensions
+	{
+		bool touch_plus{};
+		bool pico_controller{};
+		bool steam_frame{};
+	};
+
 	// Session-owner input. Native gameplay consumes the existing copied frame;
 	// it never queries actions/spaces or decides which runtime owns a hand.
 	class input_actions
@@ -48,7 +55,8 @@ namespace vr::openxr
 		{
 			return grip_reference_;
 		}
-		bool initialize(const dispatch_table&, XrInstance, XrSession, XrResult&, std::string&);
+		bool initialize(const dispatch_table&, XrInstance, XrSession, XrResult&, std::string&,
+		                controller_extensions supported_extensions = {});
 		// Returns false for API failure; unfocused input publishes a neutral frame.
 		bool sample(const dispatch_table&, XrSession, XrSpace, XrTime, bool focused, XrResult&, std::string&);
 		void invalidate(controller_input::input_reason reason = controller_input::input_reason::runtime_reset,

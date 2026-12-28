@@ -32,6 +32,7 @@
 #include "native_stereo_source.hpp"
 #include "native_fullscreen_blur.hpp"
 #include "native_post_aa.hpp"
+#include "render_tuning.hpp"
 
 #include <utils/hook.hpp>
 #include <utils/hook_validation.hpp>
@@ -1008,7 +1009,9 @@ namespace vr::engine_stereo_renderer
 
 			culling_union_attempts.fetch_add(1, std::memory_order_relaxed);
 			engine_stereo_view::culling_union_slot culling{};
-			if (!engine_stereo_view::derive_culling_union(slot, configs, culling,transaction.stereo_views.screen_scope_aspect))
+			const float cull_ref = 0.0f;
+			if (!engine_stereo_view::derive_culling_union(slot, configs, culling,
+				transaction.stereo_views.screen_scope_aspect, cull_ref))
 			{
 				culling_union_failures.fetch_add(1, std::memory_order_relaxed);
 				return false;
@@ -1799,7 +1802,7 @@ namespace vr::engine_stereo_renderer
 			reinterpret_cast<backend_record_classifier_fn>(backend_record_classifier_function)(
 				record, nullptr, true);
 			return native_display_routes == 1 && native_post_aa::apply(record, route, view) &&
-				native_fullscreen_blur::apply(record,route);
+				(view.eye == auxiliary_scene::view_index || native_fullscreen_blur::apply(record, route));
 		}
 
 		void backend_record_classifier_probe_stub(void* const record,
@@ -2242,7 +2245,7 @@ namespace vr::engine_stereo_renderer
 										"with final scene target captured\n");
 								}
 								bool auxiliary_ready = true;
-								if (active_owner_pass.auxiliary.valid)
+								if (active_owner_pass.auxiliary.valid && !active_owner_pass.auxiliary_reused)
 								{
 									auto* const auxiliary_record = engine_stereo_owner_pass::begin_view(
 										active_owner_pass, auxiliary_scene::view_index);

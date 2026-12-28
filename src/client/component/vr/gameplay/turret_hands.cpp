@@ -9,6 +9,10 @@
 #include "../h2/entrypoints.hpp"
 #include "hands/native_schema.hpp"
 #include "../head_pose_bridge.hpp"
+#include "../eye_composition.hpp"
+#include "../world_beam_renderer.hpp"
+#include "../controller_haptics.hpp"
+#include "../handedness.hpp"
 #include "component/command.hpp"
 #include "component/console.hpp"
 #include "component/scheduler.hpp"
@@ -33,9 +37,20 @@ namespace vr::gameplay::turret_hands
 			std::array<vec, 3> axis{}; // Anchor forward, left, up.
 			vec grip{}; // Left grip centre in the anchor frame; the right mirrors it.
 			clock::time_point at{};
+			float heat{};
+			bool overheated{};
+			bool has_overheat{};
 		};
 		std::mutex mutex;
 		grips published;
+		int heat_entity{-1};
+		float heat_level{};
+		float spin_level{};
+		bool heat_overheated{};
+		clock::time_point heat_last_at{};
+		clock::time_point haptic_last_at{};
+		thread_local world_beam::renderer heat_renderer;
+		eye_composition::consumer_registration overheat_registration;
 		// Turret models with fitted grips (Overlord also keeps one profile per
 		// mounted gun); other turrets keep the native view without hands.
 		// weapon_minigun: the anchor is the rendered barrel bone (mg01 ->
@@ -49,7 +64,7 @@ namespace vr::gameplay::turret_hands
 		constexpr std::array<anchor_profile, 1> anchors{{
 			{"weapon_minigun", "tag_aim_animated", {-14.3f, 3.2f, -.2f}},
 		}};
-		struct tag_cache {const void* models{};unsigned count{};std::uint32_t tag{};vec grip{};} cache;
+		struct tag_cache {const void* models{};unsigned count{};std::uint32_t tag{};vec grip{};std::string_view model{};} cache;
 		game::dvar_t* enabled{};
 		std::array<game::dvar_t*, 3> offsets{};
 		const char* reason = "not sampled";
@@ -79,7 +94,7 @@ namespace vr::gameplay::turret_hands
 					for (unsigned b = 0; b < model->numBones; ++b)
 					{
 						const auto* name = game::SL_ConvertToString(model->boneNames[b]);
-						if (name && a.tag == name) {cache.tag = model->boneNames[b];cache.grip = a.grip;return cache;}
+						if (name && a.tag == name) {cache.tag = model->boneNames[b];cache.grip = a.grip;cache.model = a.model;return cache;}
 					}
 				}
 			return cache;
@@ -92,7 +107,17 @@ namespace vr::gameplay::turret_hands
 		// faulted at 0x140167D40 while a save load held its briefing.
 		void sample()
 		{
-			const auto clear = [](const char* why) {reason = why;const std::lock_guard lock(mutex);published.entity = -1;};
+			const auto clear = [](const char* why)
+			{
+				reason = why;
+				heat_entity = -1;
+				heat_level = 0.f;
+				spin_level = 0.f;
+				heat_overheated = false;
+				heat_last_at = {};
+				const std::lock_guard lock(mutex);
+				published.entity = -1;
+			};
 			if (!enabled || !enabled->current.enabled) return clear("disabled");
 			if (!game::CL_IsCgameInitialized() || !head_pose_bridge::get_status().enabled) return clear("no cgame or head tracking");
 			if (!view_aimed::mounted() || view_aimed::active() || barrett_gun::epoch()) return clear("not on a plain turret");
@@ -121,6 +146,70 @@ namespace vr::gameplay::turret_hands
 			game::AnglesToAxis(euler, axis);
 			for (unsigned r = 0; r < 3; ++r) g.axis[r] = {axis[r][0], axis[r][1], axis[r][2]};
 			for (const auto& row : g.axis) for (const float x : row) if (!std::isfinite(x)) return clear("anchor axis not finite");
+			// Track minigun barrel heat from WeaponDef overheat rates and live trigger input.
+			const bool is_minigun = found.model.find("minigun") != std::string_view::npos;
+			std::uint32_t weapon_token{};
+			const bool has_token = utils::native_memory::read_bytes(&weapon_token, reinterpret_cast<const std::byte*>(&game::g_entities[entity]) + 0x80, sizeof(weapon_token));
+			const auto* def = (has_token && (weapon_token & 0x1ff)) ? game::weapon_defs[weapon_token & 0x1ff] : nullptr;
+			const float def_up = (def && std::isfinite(def->overheatUpRate) && def->overheatUpRate > 0.f) ? def->overheatUpRate : 0.f;
+			const float up_rate = def_up > 0.f ? def_up : (is_minigun ? 0.22f : 0.f);
+			if (up_rate > 0.f)
+			{
+				const auto now = g.at;
+				if (entity != heat_entity)
+				{
+					heat_entity = entity;
+					heat_level = 0.f;
+					spin_level = 0.f;
+					heat_overheated = false;
+					heat_last_at = now;
+				}
+				const float dt = std::clamp(std::chrono::duration<float>(now - heat_last_at).count(), 0.f, 0.1f);
+				heat_last_at = now;
+				const float down_rate = (def && std::isfinite(def->overheatDownRate) && def->overheatDownRate > 0.f) ? def->overheatDownRate : 0.30f;
+				const float cool_rate = (def && std::isfinite(def->overheatCooldownRate) && def->overheatCooldownRate > 0.f) ? def->overheatCooldownRate : 0.22f;
+				const float spin_up = (def && std::isfinite(def->turretBarrelSpinUpTime) && def->turretBarrelSpinUpTime > 0.f) ? def->turretBarrelSpinUpTime : 0.55f;
+				const float spin_down = (def && std::isfinite(def->turretBarrelSpinDownTime) && def->turretBarrelSpinDownTime > 0.f) ? def->turretBarrelSpinDownTime : 0.65f;
+				const auto input = controller_input::latest_interaction();
+				const int dom = int(handedness::dominant());
+				const bool firing = input.focused && input.trigger[dom].active && input.trigger[dom].down;
+				const bool spinning = input.focused && input.trigger[1 - dom].active && input.trigger[1 - dom].down;
+				if (firing || spinning) spin_level = std::min(1.f, spin_level + dt / spin_up);
+				else spin_level = std::max(0.f, spin_level - dt / spin_down);
+				if (!heat_overheated)
+				{
+					if (firing && spin_level >= 0.90f) heat_level += up_rate * dt;
+					else heat_level -= down_rate * dt;
+					if (heat_level >= 1.f) { heat_level = 1.f; heat_overheated = true; }
+				}
+				else
+				{
+					heat_level -= cool_rate * dt;
+					if (heat_level <= 0.f) { heat_level = 0.f; heat_overheated = false; }
+				}
+				heat_level = std::clamp(heat_level, 0.f, 1.f);
+				g.heat = heat_level;
+				g.overheated = heat_overheated;
+				g.has_overheat = true;
+				if (input.focused)
+				{
+					if (heat_overheated && now - haptic_last_at >= 220ms)
+					{
+						const controller_haptics::pulse p{0.06f, 180.f, 0.65f, input.reference_generation, input.sampled_at};
+						controller_haptics::request(0, p);
+						controller_haptics::request(1, p);
+						haptic_last_at = now;
+					}
+					else if (firing && heat_level >= 0.65f && now - haptic_last_at >= 160ms)
+					{
+						const float amp = 0.18f + 0.37f * ((heat_level - 0.65f) / 0.35f);
+						const controller_haptics::pulse p{0.05f, 120.f + 60.f * ((heat_level - 0.65f) / 0.35f), amp, input.reference_generation, input.sampled_at};
+						controller_haptics::request(0, p);
+						controller_haptics::request(1, p);
+						haptic_last_at = now;
+					}
+				}
+			}
 			reason = "grips sampled";
 			++samples;
 			const std::lock_guard lock(mutex);
@@ -133,7 +222,72 @@ namespace vr::gameplay::turret_hands
 			return published;
 		}
 		bool fresh(const grips& g) noexcept
-		{return g.entity > 0 && clock::now() - g.at < std::chrono::milliseconds(150);}
+		{return g.entity > 0 && clock::now() - g.at < std::chrono::milliseconds(1000);}
+
+		world_beam::projected project_heat_quad(const std::array<vec, 4>& world, const std::array<float, 3>& eye,
+			const spatial_panel::matrix& vp, spatial_panel::vec4 color) noexcept
+		{
+			world_beam::projected out{};
+			out.spot = false;
+			out.color = color;
+			for (unsigned i = 0; i < 4; ++i)
+				for (unsigned c = 0; c < 4; ++c)
+				{
+					out.points[i][c] = vp[12 + c];
+					for (unsigned a = 0; a < 3; ++a)
+						out.points[i][c] += (world[i][a] - eye[a]) * vp[a * 4 + c];
+				}
+			return out;
+		}
+
+		void compose_heat_gauge(const eye_composition::event& event, ID3D11DeviceContext* context,
+			ID3D11ShaderResourceView*, ID3D11RenderTargetView* target) noexcept
+		{
+			if (!context || !target || event.eye >= 2 || !view_aimed::mounted()) return;
+			const auto g = latest();
+			if (!fresh(g) || !g.has_overheat) return;
+			spatial_panel::matrix vp{};
+			std::memcpy(vp.data(), event.views.eyes[event.eye].bytes.data() + engine_stereo_view::h2_current_view_projection_offset, sizeof(vp));
+			const auto& eye = event.model_origins.eyes[event.eye];
+			// Positioned above the rear receiver of the minigun, facing the gunner.
+			const vec center = add(g.origin, add(scale(g.axis[0], -9.5f), scale(g.axis[2], 5.8f)));
+			const vec right = scale(g.axis[1], -1.f);
+			const vec up = g.axis[2];
+			const vec back = scale(g.axis[0], -1.f);
+			const auto make_bar = [&](float x0, float x1, float hh, float depth_bias)
+			{
+				const vec c0 = add(center, scale(back, depth_bias));
+				// Order for world_beam horizontal strip (uv.x = vertical, uv.y = horizontal): BL, TL, BR, TR.
+				return std::array<vec, 4>{
+					add(add(c0, scale(right, x0)), scale(up, -hh)),
+					add(add(c0, scale(right, x0)), scale(up, hh)),
+					add(add(c0, scale(right, x1)), scale(up, -hh)),
+					add(add(c0, scale(right, x1)), scale(up, hh)),
+				};
+			};
+			const auto bg = project_heat_quad(make_bar(-3.4f, 3.4f, 0.45f, 0.0f), eye, vp, {0.03f, 0.03f, 0.05f, 0.90f});
+			(void)heat_renderer.draw(context, target, event.scene_depth, bg, event.width, event.height);
+			const float fill_w = 6.2f * std::max(g.heat, 0.05f);
+			spatial_panel::vec4 col{};
+			if (g.overheated)
+			{
+				const float sec = std::chrono::duration<float>(clock::now().time_since_epoch()).count();
+				const float pulse = 0.55f + 0.45f * std::sin(sec * 20.f);
+				col = {3.0f * pulse, 0.08f, 0.03f, 1.0f};
+			}
+			else if (g.heat < 0.5f)
+			{
+				const float t = g.heat / 0.5f;
+				col = {0.20f + 2.10f * t, 2.20f - 0.50f * t, 0.20f * (1.f - t), 1.0f};
+			}
+			else
+			{
+				const float t = (g.heat - 0.5f) / 0.5f;
+				col = {2.50f + 0.50f * t, 1.60f * (1.f - t) + 0.08f * t, 0.04f, 1.0f};
+			}
+			const auto fill = project_heat_quad(make_bar(-3.1f, -3.1f + fill_w, 0.32f, 0.08f), eye, vp, col);
+			(void)heat_renderer.draw(context, target, event.scene_depth, fill, event.width, event.height);
+		}
 
 		// Fingers wrap an upright bar (thumb up): the bar runs from pinky to index
 		// along the gun's up axis and the fingers close toward the muzzle.
@@ -225,7 +379,13 @@ namespace vr::gameplay::turret_hands
 				offsets[i] = dvars::register_float(names[i], 0.f, -24.f, 24.f, game::DVAR_FLAG_SAVED,
 					"Turret hand grip adjustment (forward, left, up), inches");
 			scheduler::loop(sample, scheduler::pipeline::server);
+			overheat_registration = eye_composition::register_consumer(compose_heat_gauge, eye_composition::layer::turret_overheat);
+			scripting::on_level_start([] { heat_entity = -1; heat_level = 0.f; spin_level = 0.f; heat_overheated = false; heat_last_at = {}; });
 			::command::add("vr_turret_hands_status", [] {console::info("%s", status().c_str());});
+		}
+		void pre_destroy() override
+		{
+			overheat_registration.reset();
 		}
 	};
 }

@@ -15,6 +15,7 @@ namespace vr::world_beam
 		Microsoft::WRL::ComPtr<ID3D11Buffer> constants_;
 		Microsoft::WRL::ComPtr<ID3D11RasterizerState> raster_;
 		Microsoft::WRL::ComPtr<ID3D11DepthStencilState> depth_;
+		Microsoft::WRL::ComPtr<ID3D11DepthStencilState> depth_off_;
 		Microsoft::WRL::ComPtr<ID3D11BlendState> blend_;
 		bool ready_{};bool ensure(ID3D11Device*);
 	public:

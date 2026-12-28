@@ -46,7 +46,7 @@ namespace vr::gameplay::weapons::physical_reload
 	// their original meanings, and unrelated feeds keep their authored volumes.
 	inline constexpr profile with_box_magazine_well(profile p) noexcept
 	{
-		p.well_radius=.055f;p.well_contact_depth=.070f;p.well_capture_below=.070f;
+		p.well_radius=.065f;p.well_contact_depth=.070f;p.well_capture_below=.070f;
 		return p;
 	}
 	inline bool finite(vec v) noexcept

@@ -61,7 +61,8 @@ namespace vr::controllers
 		constexpr int use_reload_binding = 11, weapnext_binding = 91;
 		bool gunship_bindings_verified{};
 		std::uint64_t turret_use_presses{};
-		bool turret_use_armed{}; // Right grip released since the mount began.
+		bool turret_use_armed{}; // Secondary button released since the mount began.
+		bool turret_ads_held{};
 		std::uint64_t gunship_reload_presses{}, gunship_cycle_presses{};
 		std::atomic<std::uint64_t> sprint_notify_count{};
 		// clientActive_t 0x14252B190 (stride 0xF730): viewangles +0x5C, stance +0x1C.
@@ -469,7 +470,9 @@ namespace vr::controllers
 			if (button_mask & controller_input::jump_button) ++jump_count;
 			// Empty-hand grip world use (original controller_component): +activate
 			// and its binding notification for the hand-selected native use target.
-			cmd->buttons |= gameplay::interaction::command(input, gameplay, now);
+			// Disabled while mounted so gripping/using a turret cannot trigger enter/exit.
+			if (!gameplay::view_aimed::mounted())
+				cmd->buttons |= gameplay::interaction::command(input, gameplay, now);
 			// Gunship: no movement. Turret: the left stick still drives the native
 			// forward/back (Barrett zoom); turning belongs to the aiming stick.
 			if (!gameplay::view_aimed::gunship() && !sniper) apply_locomotion(cmd, input, gameplay, now);
@@ -506,20 +509,33 @@ namespace vr::controllers
 			if (climbing) cmd->forwardmove = cmd->rightmove = 0; // Turning stays available.
 			if (gameplay && gameplay::view_aimed::mounted() && !sniper) // The sniper grips drag its aim.
 			{
-				// Right grip is the native use key: dismount (and its notify). A new
-				// use edge while mounted dismounts (MWR 0x1402FC770 from Player_Use).
-				// The world-use lease that mounted the gun ends with the mount, one
-				// command before the predicted turret flag appears; a grip still held
-				// from that press must not become a second edge. Require a release.
-				const auto& use = input.squeeze[1];
+				// Secondary button (B/Y on dominant hand) dismounts the turret so holding
+				// the spade grips never accidentally exits the helicopter/turret.
+				const auto& use = input.secondary[dominant];
 				const bool down = use.active && use.down;
 				if (!down) turret_use_armed = true;
 				if (turret_use_armed && use.presses != turret_use_presses)
 					utils::hook::invoke<void>(notify_command_address, building_client, 73, 0);
 				if (turret_use_armed && down) cmd->buttons |= 0x8;
+				// Off-hand trigger (LT) spins up the minigun barrel / turret ADS.
+				const int spin_hand = 1 - dominant;
+				const bool spin = input.trigger[spin_hand].active && input.trigger[spin_hand].down;
+				if (spin) cmd->buttons |= game::BUTTON_ADS;
+				if (binding_verified && spin != turret_ads_held)
+					utils::hook::invoke<void>(notify_command_address, building_client, spin ? 17 : 18, 0);
+				turret_ads_held = spin;
 			}
-			else turret_use_armed = false;
-			turret_use_presses = input.squeeze[1].presses;
+			else
+			{
+				turret_use_armed = false;
+				if (turret_ads_held)
+				{
+					if (binding_verified)
+						utils::hook::invoke<void>(notify_command_address, building_client, 18, 0);
+					turret_ads_held = false;
+				}
+			}
+			turret_use_presses = input.secondary[dominant].presses;
 		}
 
 		game::usercmd_s* create_command_stub(game::usercmd_s* output, const int local_client)
@@ -587,7 +603,8 @@ namespace vr::controllers
 					(display_profile=="javelin" || display_profile=="stinger");
 				if (javelin)
 				{
-					const bool open=gameplay::weapons::javelin_screen::requested(owner);
+					const bool open=gameplay::weapons::javelin_screen::requested(owner) &&
+						!gameplay::weapons::javelin_screen::physical_screen();
 					if (open!=javelin_open && binding_verified)
 						utils::hook::invoke<void>(notify_command_address,local_client,open ? 17 : 18,0);
 					javelin_open=open;

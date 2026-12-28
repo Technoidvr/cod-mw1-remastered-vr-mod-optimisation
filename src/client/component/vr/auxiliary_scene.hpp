@@ -28,6 +28,7 @@ namespace vr::auxiliary_scene
 	inline std::atomic<planner> screen_plan{};
 	inline std::atomic<planner> weapon_display_plan{};
 	inline std::atomic<std::uint64_t(*)() noexcept> weapon_display_epoch{};
+	inline std::atomic_bool weapon_display_physical{false};
 	inline bool center_record(std::array<std::uint8_t,engine_stereo_view::h2_scene_record_size>& record,const std::array<float,3>& center) noexcept
 	{
 		using namespace engine_stereo_view;

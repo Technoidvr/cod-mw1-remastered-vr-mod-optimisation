@@ -59,4 +59,5 @@ namespace vr::native_waypoints
 	bool draw_narrative_text(const std::function<void()>& draw);
 	struct counters { std::uint64_t calls{}, recorded{}, matched{}, rejected{}, resets{}; };
 	counters get_counters() noexcept;
+	bool latest_objective(std::array<float, 3>& world_pos) noexcept;
 }

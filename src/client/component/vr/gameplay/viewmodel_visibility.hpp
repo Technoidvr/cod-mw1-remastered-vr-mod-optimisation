@@ -4,6 +4,7 @@
 namespace game { struct XModel; struct XSurface; }
 #include <array>
 #include "viewmodel_policy.hpp"
+#include "first_person_mesh_size.hpp"
 #include <string>
 
 namespace vr::gameplay::weapons::viewmodel_visibility
@@ -11,7 +12,7 @@ namespace vr::gameplay::weapons::viewmodel_visibility
 	// Main asset-owner preparation; read-only source metadata, immutable GPU subset.
 	bool prepare_skinned_part(game::XModel* model,std::string_view bone,bool subtree = false);
 	bool prepare_skinned_parts(game::XModel* model,std::span<const std::string_view> bones,bool subtree);
-	struct skin_state {const void* object{};float model_scale{1.f};bool size_failed{};};
+	struct skin_state {const void* object{};first_person_mesh_size::scale_spec model_scale{};bool size_failed{};};
 	skin_state skin_object(const void* object) noexcept;
 	void restore_skin_object(skin_state) noexcept;
 	// One assembled visibility snapshot per solved viewmodel pose. Producers

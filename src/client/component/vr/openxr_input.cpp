@@ -1,9 +1,12 @@
 #include <std_include.hpp>
 #include "openxr_input.hpp"
 #include "hud_controller.hpp"
+#include "touch_controller_reference.hpp"
 #include "controller_haptics.hpp"
 #include "pose_filter.hpp"
+#include "component/console.hpp"
 #include <cmath>
+#include <cstring>
 
 #if H2V_OPENXR_HEADERS_AVAILABLE
 namespace vr::openxr
@@ -19,6 +22,9 @@ namespace vr::openxr
 			bool trigger_touch;
 			bool menu_button;
 			controller_input::analog_policy trigger_policy, squeeze_policy;
+			const char* required_extension{};
+			hud_controller::family family{hud_controller::family::generic_touch};
+			bool touch_grip_compatible{};
 		};
 		constexpr std::array recipes{
 		    binding_recipe{.profile = "/interaction_profiles/oculus/touch_controller",
@@ -29,7 +35,58 @@ namespace vr::openxr
 		                   .trigger_touch = true,
 		                   .menu_button = true,
 		                   .trigger_policy = controller_input::value_button,
-		                   .squeeze_policy = controller_input::value_button},
+		                   .squeeze_policy = controller_input::value_button,
+		                   .required_extension = nullptr,
+		                   .family = hud_controller::family::generic_touch,
+		                   .touch_grip_compatible = true},
+		    binding_recipe{.profile = "/interaction_profiles/meta/touch_controller_plus",
+		                   .axis = "/input/thumbstick",
+		                   .squeeze = "/input/squeeze/value",
+		                   .primary = {"/input/x/click", "/input/a/click"},
+		                   .secondary = {"/input/y/click", "/input/b/click"},
+		                   .trigger_touch = true,
+		                   .menu_button = true,
+		                   .trigger_policy = controller_input::value_button,
+		                   .squeeze_policy = controller_input::value_button,
+		                   .required_extension = "XR_META_touch_controller_plus",
+		                   .family = hud_controller::family::quest3,
+		                   .touch_grip_compatible = true},
+		    binding_recipe{.profile = "/interaction_profiles/bytedance/pico4_controller",
+		                   .axis = "/input/thumbstick",
+		                   .squeeze = "/input/squeeze/value",
+		                   .primary = {"/input/x/click", "/input/a/click"},
+		                   .secondary = {"/input/y/click", "/input/b/click"},
+		                   .trigger_touch = true,
+		                   .menu_button = true,
+		                   .trigger_policy = controller_input::value_button,
+		                   .squeeze_policy = controller_input::value_button,
+		                   .required_extension = "XR_BD_controller_interaction",
+		                   .family = hud_controller::family::pico,
+		                   .touch_grip_compatible = true},
+		    binding_recipe{.profile = "/interaction_profiles/bytedance/pico_neo3_controller",
+		                   .axis = "/input/thumbstick",
+		                   .squeeze = "/input/squeeze/value",
+		                   .primary = {"/input/x/click", "/input/a/click"},
+		                   .secondary = {"/input/y/click", "/input/b/click"},
+		                   .trigger_touch = true,
+		                   .menu_button = true,
+		                   .trigger_policy = controller_input::value_button,
+		                   .squeeze_policy = controller_input::value_button,
+		                   .required_extension = "XR_BD_controller_interaction",
+		                   .family = hud_controller::family::pico,
+		                   .touch_grip_compatible = true},
+		    binding_recipe{.profile = "/interaction_profiles/valve/frame_controller_valve",
+		                   .axis = "/input/thumbstick",
+		                   .squeeze = "/input/squeeze/value",
+		                   .primary = {"/input/dpad_down/click", "/input/a/click"},
+		                   .secondary = {"/input/dpad_up/click", "/input/b/click"},
+		                   .trigger_touch = true,
+		                   .menu_button = true,
+		                   .trigger_policy = controller_input::value_button,
+		                   .squeeze_policy = controller_input::value_button,
+		                   .required_extension = "XR_VALVE_frame_controller_interaction",
+		                   .family = hud_controller::family::steam_frame,
+		                   .touch_grip_compatible = true},
 		    binding_recipe{.profile = "/interaction_profiles/valve/index_controller",
 		                   .axis = "/input/thumbstick",
 		                   .squeeze = "/input/squeeze/force",
@@ -38,7 +95,10 @@ namespace vr::openxr
 		                   .trigger_touch = true,
 		                   .menu_button = false,
 		                   .trigger_policy = controller_input::index_trigger,
-		                   .squeeze_policy = controller_input::index_squeeze},
+		                   .squeeze_policy = controller_input::index_squeeze,
+		                   .required_extension = nullptr,
+		                   .family = hud_controller::family::index,
+		                   .touch_grip_compatible = false},
 		    binding_recipe{.profile = "/interaction_profiles/htc/vive_controller",
 		                   .axis = "/input/trackpad",
 		                   .squeeze = "/input/squeeze/click",
@@ -47,19 +107,31 @@ namespace vr::openxr
 		                   .trigger_touch = false,
 		                   .menu_button = true,
 		                   .trigger_policy = controller_input::value_button,
-		                   .squeeze_policy = controller_input::click_button}};
+		                   .squeeze_policy = controller_input::click_button,
+		                   .required_extension = nullptr,
+		                   .family = hud_controller::family::vive,
+		                   .touch_grip_compatible = false}};
+		bool extension_enabled(const char* name, const controller_extensions& exts) noexcept
+		{
+			if (!name) return true;
+			if (std::strcmp(name, "XR_META_touch_controller_plus") == 0) return exts.touch_plus;
+			if (std::strcmp(name, "XR_BD_controller_interaction") == 0) return exts.pico_controller;
+			if (std::strcmp(name, "XR_VALVE_frame_controller_interaction") == 0) return exts.steam_frame;
+			return false;
+		}
 	}
 
 	bool input_actions::initialize(const dispatch_table& xr,
 	                               XrInstance instance,
 	                               XrSession session,
 	                               XrResult& result,
-	                               std::string& error)
+	                               std::string& error,
+	                               controller_extensions supported_extensions)
 	{
 		instance_ = instance;
 		prompt_profile_retry_.reset();
 		for (auto& retry : analog_profile_retry_) retry.reset();
-		hud_controller::set_knuckles(controller_input::input_backend::openxr,false);
+		hud_controller::set_family(controller_input::input_backend::openxr, hud_controller::family::generic_touch);
 		profile_refresh_pending_ = true;
 		XrActionSetCreateInfo info{XR_TYPE_ACTION_SET_CREATE_INFO};
 		strcpy_s(info.actionSetName, "gameplay");
@@ -104,26 +176,39 @@ namespace vr::openxr
 			    !named("haptic", XR_ACTION_TYPE_VIBRATION_OUTPUT, hand.haptic))
 				return false;
 		}
-		// Core profiles only. Bindings preserve physical left/right roles, while
-		// weapon ownership and dominant-hand choices remain in gameplay.
-		binding_profiles_.resize(recipes.size());
+		// Core + runtime-advertised controller profiles (Quest 3 Touch Plus, Pico 4/Neo 3,
+		// Steam Frame). Bindings preserve physical left/right roles, while weapon ownership
+		// and dominant-hand choices remain in gameplay.
+		binding_profiles_.assign(recipes.size(), XR_NULL_PATH);
 		for (std::size_t recipe_index = 0; recipe_index < recipes.size(); ++recipe_index)
 		{
 			const auto& recipe = recipes[recipe_index];
+			const bool optional = (recipe.required_extension != nullptr);
+			if (optional && !extension_enabled(recipe.required_extension, supported_extensions))
+				continue;
 			std::vector<XrActionSuggestedBinding> bindings;
+			bool failed = false;
 			const auto bind = [&](XrAction action, const std::string& path)
 			{
 				XrPath handle{};
 				result = xr.string_to_path(instance, path.c_str(), &handle);
 				if (XR_FAILED(result))
 				{
+					if (optional)
+					{
+						console::warn("[VR OpenXR] Optional profile %s skipped: path %s failed (XrResult=%d)\n",
+						              recipe.profile, path.c_str(), int(result));
+						result = XR_SUCCESS;
+						failed = true;
+						return false;
+					}
 					error = "xrStringToPath: " + path;
 					return false;
 				}
 				bindings.push_back({action, handle});
 				return true;
 			};
-			for (unsigned h = 0; h < 2; ++h)
+			for (unsigned h = 0; h < 2 && !failed; ++h)
 			{
 				const std::string user = h == 0 ? "/user/hand/left" : "/user/hand/right";
 				const auto& hand = hands_[h];
@@ -134,28 +219,47 @@ namespace vr::openxr
 				    !bind(hand.haptic, user + "/output/haptic") ||
 				    !bind(h == 0 ? move_ : turn_, user + recipe.axis) ||
 				    !bind(h == 0 ? sprint_ : jump_, user + recipe.axis + "/click"))
-					return false;
+				{
+					if (!optional) return false;
+					break;
+				}
 				if (recipe.primary[h])
 				{
 					if ((recipe.trigger_touch && !bind(hand.touch, user + "/input/trigger/touch")) ||
 					    !bind(hand.secondary, user + recipe.secondary[h]))
-						return false;
+					{
+						if (!optional) return false;
+						break;
+					}
 					// Left face-primary is the dedicated tap/hold menu control. Never
 					// bind the runtime/system button or emit a simultaneous HUD action.
 					if (!bind(h == 0 ? recenter_ : hand.primary, user + recipe.primary[h]))
-						return false;
+					{
+						if (!optional) return false;
+						break;
+					}
 				}
 			}
+			if (failed) continue;
 			if (recipe.menu_button && !bind(menu_, "/user/hand/left/input/menu/click"))
-				return false;
+			{
+				if (!optional) return false;
+				continue;
+			}
 			XrPath profile_path{};
 			result = xr.string_to_path(instance, recipe.profile, &profile_path);
 			if (XR_FAILED(result))
 			{
+				if (optional)
+				{
+					console::warn("[VR OpenXR] Optional profile %s skipped (XrResult=%d)\n",
+					              recipe.profile, int(result));
+					result = XR_SUCCESS;
+					continue;
+				}
 				error = "xrStringToPath: interaction profile";
 				return false;
 			}
-			binding_profiles_[recipe_index] = profile_path;
 			const XrInteractionProfileSuggestedBinding suggested{
 			    XR_TYPE_INTERACTION_PROFILE_SUGGESTED_BINDING,
 			    nullptr,
@@ -165,9 +269,17 @@ namespace vr::openxr
 			result = xr.suggest_interaction_profile_bindings(instance, &suggested);
 			if (XR_FAILED(result))
 			{
+				if (optional)
+				{
+					console::warn("[VR OpenXR] Optional profile %s rejected (XrResult=%d); falling back\n",
+					              recipe.profile, int(result));
+					result = XR_SUCCESS;
+					continue;
+				}
 				error = std::string{"xrSuggestInteractionProfileBindings: "} + recipe.profile;
 				return false;
 			}
+			binding_profiles_[recipe_index] = profile_path;
 		}
 		const XrSessionActionSetsAttachInfo attach{
 		    XR_TYPE_SESSION_ACTION_SETS_ATTACH_INFO, nullptr, 1, &set_};
@@ -207,7 +319,7 @@ namespace vr::openxr
 	{
 		prompt_profile_retry_.reset();
 		for (auto& retry : analog_profile_retry_) retry.reset();
-		hud_controller::set_knuckles(controller_input::input_backend::openxr,false);
+		hud_controller::set_family(controller_input::input_backend::openxr, hud_controller::family::generic_touch);
 		invalidate();
 		for (auto& hand : hands_)
 			hand.trigger_policy = hand.squeeze_policy = {};
@@ -229,6 +341,7 @@ namespace vr::openxr
 			error = "xrStringToPath: grip reference profile";
 			return false;
 		}
+		const bool touch_compat = (grip_reference_.required_profile == controller_pose_reference::touch_profile);
 		std::array<bool, 2> matches{};
 		for (unsigned hand = 0; hand < hands_.size(); ++hand)
 		{
@@ -246,7 +359,17 @@ namespace vr::openxr
 				error = "xrGetCurrentInteractionProfile";
 				return false;
 			}
-			matches[hand] = profile.interactionProfile == required;
+			bool matched = (profile.interactionProfile == required);
+			if (!matched && touch_compat && profile.interactionProfile != XR_NULL_PATH)
+			{
+				for (std::size_t i = 0; i < recipes.size() && i < binding_profiles_.size(); ++i)
+					if (recipes[i].touch_grip_compatible && binding_profiles_[i] == profile.interactionProfile)
+					{
+						matched = true;
+						break;
+					}
+			}
+			matches[hand] = matched;
 		}
 		profile_matches_ = matches;
 		profile_refresh_pending_ = false;
@@ -261,21 +384,36 @@ namespace vr::openxr
 
 	bool input_actions::refresh_prompt_profile(const dispatch_table& xr,XrSession session) noexcept
 	{
-		bool queried=xr.string_to_path && xr.get_current_interaction_profile;
-		XrPath index_profile{};
-		if(queried)queried=XR_SUCCEEDED(xr.string_to_path(instance_,
-			"/interaction_profiles/valve/index_controller",&index_profile)) && index_profile!=XR_NULL_PATH;
-		bool knuckles=queried;
-		for(const auto hand:{"/user/hand/left","/user/hand/right"})
+		bool queried = xr.string_to_path && xr.get_current_interaction_profile;
+		std::array<hud_controller::family, 2> families{
+		    hud_controller::family::generic_touch, hud_controller::family::generic_touch};
+		std::array<bool, 2> known{};
+		constexpr std::array hands{"/user/hand/left", "/user/hand/right"};
+		for (std::size_t h = 0; h < hands.size() && queried; ++h)
 		{
-			if(!knuckles)break;
 			XrPath user{};
 			XrInteractionProfileState profile{XR_TYPE_INTERACTION_PROFILE_STATE};
-			queried=XR_SUCCEEDED(xr.string_to_path(instance_,hand,&user)) &&
-				XR_SUCCEEDED(xr.get_current_interaction_profile(session,user,&profile));
-			knuckles=queried && profile.interactionProfile==index_profile;
+			queried = XR_SUCCEEDED(xr.string_to_path(instance_, hands[h], &user)) &&
+			          XR_SUCCEEDED(xr.get_current_interaction_profile(session, user, &profile));
+			if (!queried || profile.interactionProfile == XR_NULL_PATH) continue;
+			for (std::size_t i = 0; i < recipes.size() && i < binding_profiles_.size(); ++i)
+			{
+				if (binding_profiles_[i] != XR_NULL_PATH && binding_profiles_[i] == profile.interactionProfile)
+				{
+					families[h] = recipes[i].family;
+					known[h] = true;
+					break;
+				}
+			}
 		}
-		hud_controller::set_knuckles(controller_input::input_backend::openxr,knuckles);
+		auto detected = hud_controller::family::generic_touch;
+		if (known[0] && known[1])
+			detected = (families[0] == families[1]) ? families[0] : hud_controller::family::generic_touch;
+		else if (known[0])
+			detected = families[0];
+		else if (known[1])
+			detected = families[1];
+		hud_controller::set_family(controller_input::input_backend::openxr, detected);
 		return queried;
 	}
 

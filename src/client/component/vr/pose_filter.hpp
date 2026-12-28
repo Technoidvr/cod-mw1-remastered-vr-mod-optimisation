@@ -72,6 +72,7 @@ namespace vr::pose_filter
 	inline constexpr float radians=.017453292519943295f;
 	inline constexpr parameters head{.015f,.002f,.25f*radians,.05f,30*radians};
 	inline constexpr parameters hand{.045f,.015f,2*radians,.25f,120*radians};
+	inline constexpr parameters one_hand_weapon{.065f,.012f,3.5f*radians,.20f,65.f*radians};
 	inline constexpr parameters desktop{.120f,0,30*radians,1,180*radians};
 	class filter
 	{

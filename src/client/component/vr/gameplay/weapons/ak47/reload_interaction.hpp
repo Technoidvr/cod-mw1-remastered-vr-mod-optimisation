@@ -25,11 +25,15 @@ namespace vr::gameplay::weapons::ak47
 	// from the steepest tilt (at most 22 degrees) or at 5 degrees from rest.
 	// Rock-out unlatches at arm_degrees + 2 = 9 degrees.
 	inline constexpr physical_reload::rock_in rock{.lug_forward = 1.1f,
-	                                               .hook_radius = .05f,
-	                                               .arm_degrees = 7,
-	                                               .seat_degrees = 5,
-	                                               .seat_rotation = 8,
-	                                               .seat_ceiling = 22};
+	                                               .hook_radius = .075f,
+	                                               .arm_degrees = 5.f,
+	                                               .seat_degrees = 4.f,
+	                                               .max_degrees = 55.f,
+	                                               .lateral_degrees = 30.f,
+	                                               .seat_rotation = 5.f,
+	                                               .seat_ceiling = 28.f,
+	                                               .hold_radius = .18f,
+	                                               .hold_lateral_degrees = 50.f};
 	// j_bolt2 travels 9.35 cm on pullout_first. User (headset, 2026-10-30): the
 	// handle should retreat to the rear of the receiver cover cut-out, ~12.5 cm
 	// on a real AKM. It reciprocates on firing and always returns forward after

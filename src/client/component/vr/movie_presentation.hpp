@@ -13,7 +13,12 @@ namespace vr::menu_surface
 	inline bool movie_theater(bool enabled,bool video,bool frontend,bool scene,
 		bool fresh_menu,unsigned menus,bool briefing,bool native_fullscreen) noexcept
 	{
-		if(!enabled||!video)return false;
+		if(!enabled)return false;
+		// No 3D cgame scene and no live LUI menu: present the native 2D swapchain
+		// (loading screen, progress bar, boot splash, transition) on the theater surface
+		// instead of stalling on stereo pair acquisition and submitting 0 layers (black).
+		if(!scene && !(frontend && fresh_menu && menus))return true;
+		if(!video)return false;
 		// Native briefing can be a modal popup while the old map is initialized.
 		// Its explicit owner wins over both scene availability and menu count.
 		if(fresh_menu&&briefing)return true;
@@ -21,6 +26,6 @@ namespace vr::menu_surface
 		// A scene may play a cinematic as a world material (Gulag monitors).
 		// Native CG's fullscreen draw gate, not the previous theater state,
 		// decides whether that playback owns the screen once a scene exists.
-		return !scene||native_fullscreen;
+		return native_fullscreen;
 	}
 }

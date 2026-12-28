@@ -52,4 +52,27 @@ namespace vr::gameplay::equipment
 		const body_reach_volume box{claymore_chest_anchor(frame,chest).position,scale(vec{-.12f,-.12f,-.07f},u),scale(vec{.12f,.12f,.07f},u),body.head_yaw_axis,0};
 		return box.box_distance(palm);
 	}
+	// MWR air support laser designator (Safehouse / Village Assault): right upper chest vest slot.
+	inline anchor air_support_chest_anchor(const head_pose_bridge::spatial_frame& frame,const chest_slots& chest) noexcept
+	{
+		auto point=chest.anchors[unsigned(slot::lethal)];
+		const auto body=head_pose_bridge::body_slots_frame(frame);
+		const auto u=body.units_per_meter;
+		point.position=sub(point.position,scale(body.head_yaw_axis[2],.14f*u));
+		point.position=sub(point.position,scale(body.head_yaw_axis[1],.06f*u));
+		return point;
+	}
+	inline anchor stowed_air_support(const head_pose_bridge::spatial_frame& frame,const chest_slots& chest,vec model_center) noexcept
+	{
+		const auto point=air_support_chest_anchor(frame,chest);
+		const auto rotation=normalize(multiply(point.rotation,quat{0,-.70710678f,0,.70710678f}));
+		return {sub(point.position,rotate(rotation,model_center)),rotation};
+	}
+	inline float air_support_grab_distance(const head_pose_bridge::spatial_frame& frame,const chest_slots& chest,vec palm) noexcept
+	{
+		if(!chest.valid)return INFINITY;
+		const auto body=head_pose_bridge::body_slots_frame(frame);const auto u=body.units_per_meter;
+		const body_reach_volume box{air_support_chest_anchor(frame,chest).position,scale(vec{-.12f,-.12f,-.10f},u),scale(vec{.12f,.12f,.10f},u),body.head_yaw_axis,0};
+		return box.box_distance(palm);
+	}
 }

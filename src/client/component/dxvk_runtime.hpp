@@ -2,6 +2,8 @@
 #include <d3d11.h>
 #include <dxgi.h>
 #include <filesystem>
+#include <fstream>
+#include <mutex>
 #include <stdexcept>
 #include <string>
 
@@ -40,6 +42,37 @@ namespace dxvk_runtime
 				path.resize(path.size() * 2);
 			}
 			return std::filesystem::path(path).parent_path() / L"overlord-mwr" / L"dxvk";
+		}
+
+		inline std::filesystem::path boot_sentinel_path()
+		{
+			return bundle_directory().parent_path() / L"dxvk_boot.pending";
+		}
+
+		inline std::filesystem::path watchdog_log_path()
+		{
+			std::wstring path(MAX_PATH, L'\0');
+			for (;;)
+			{
+				const auto length = GetModuleFileNameW(nullptr, path.data(), static_cast<DWORD>(path.size()));
+				if (length == 0) return L"overlord_dxvk_watchdog.log";
+				if (length < path.size()) { path.resize(length); break; }
+				path.resize(path.size() * 2);
+			}
+			return std::filesystem::path(path).parent_path() / L"overlord_dxvk_watchdog.log";
+		}
+
+		inline void write_watchdog_note(const char* message) noexcept
+		{
+			try
+			{
+				std::ofstream out(watchdog_log_path(), std::ios::app);
+				if (out.is_open())
+					out << "[" << GetTickCount64() << "] " << message << "\n";
+			}
+			catch (...)
+			{
+			}
 		}
 
 		// DXVK d3d11 imports CreateDXGIFactory1 by the name dxgi.dll, which the
@@ -95,10 +128,29 @@ namespace dxvk_runtime
 	// OVERLORD_MWR_DXVK=0/1 overrides the saved setting (mock tests).
 	inline void select(bool enabled)
 	{
+		bool env_forced = false;
 		if (wchar_t value[8]{}; GetEnvironmentVariableW(L"OVERLORD_MWR_DXVK", value, 8) == 1 &&
 			(value[0] == L'0' || value[0] == L'1'))
+		{
 			enabled = value[0] == L'1';
+			env_forced = true;
+		}
 		if (!enabled || detail::state().create_device) return;
+		const auto sentinel = detail::boot_sentinel_path();
+		if (!env_forced)
+		{
+			std::error_code ec;
+			if (std::filesystem::exists(sentinel, ec) && !ec)
+			{
+				std::filesystem::remove(sentinel, ec);
+				detail::write_watchdog_note("Previous DXVK launch did not reach first VR frame; auto-falling back to native D3D11.");
+				return;
+			}
+			std::filesystem::create_directories(sentinel.parent_path(), ec);
+			std::ofstream marker(sentinel, std::ios::trunc);
+			if (marker.is_open())
+				marker << GetTickCount64() << "\n";
+		}
 		// OpenXR's xrWaitFrame paces VR frames. DXVK must not add its own pacing
 		// on the desktop mirror swap chain: no latency sleep (NV low latency),
 		// no frame-rate limiter and no forced v-sync. Options the user already set
@@ -115,7 +167,7 @@ namespace dxvk_runtime
 			if (GetEnvironmentVariableW(L"DXVK_STATE_CACHE_PATH", existing_path, MAX_PATH) == 0 && !cache_dir.empty())
 				SetEnvironmentVariableW(L"DXVK_STATE_CACHE_PATH", cache_dir.c_str());
 
-			std::wstring config = L"dxvk.enableGraphicsPipelineLibrary = Auto; dxvk.numCompilerThreads = 4; dxvk.latencySleep = False; dxgi.maxFrameRate = 0; dxgi.syncInterval = 0";
+			std::wstring config = L"dxvk.enableGraphicsPipelineLibrary = True; dxvk.numCompilerThreads = 4; d3d11.cachedDynamicResources = vi; d3d11.relaxedBarriers = True; d3d11.relaxedGraphicsBarriers = True; dxvk.latencySleep = False; dxgi.maxFrameRate = 0; dxgi.syncInterval = 0";
 			wchar_t existing[1024]{};
 			if (const auto length = GetEnvironmentVariableW(L"DXVK_CONFIG", existing, 1024); length > 0 && length < 1024)
 				config += L"; " + std::wstring(existing, length);
@@ -130,6 +182,23 @@ namespace dxvk_runtime
 			!detail::bind_factory_import(d3d11, reinterpret_cast<void*>(points.create_factory1)))
 			throw std::runtime_error("The bundled Vulkan renderer (DXVK) is incomplete. Reinstall MWR VR or turn it off.");
 		detail::state() = points;
+	}
+
+	// Called once after the first VR frame is submitted cleanly.
+	inline void mark_boot_healthy() noexcept
+	{
+		static std::once_flag once;
+		std::call_once(once, []() noexcept
+		{
+			try
+			{
+				std::error_code ec;
+				std::filesystem::remove(detail::boot_sentinel_path(), ec);
+			}
+			catch (...)
+			{
+			}
+		});
 	}
 
 	// Null when the game uses the system Direct3D 11.

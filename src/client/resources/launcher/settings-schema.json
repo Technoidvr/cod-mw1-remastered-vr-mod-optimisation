@@ -634,7 +634,7 @@
     "calibrationHand": "right"
   },
   {
-    "name": "vr_firstPersonScale",
+    "name": "vr_handScale",
     "category": "calibration",
     "group": "settings.firstPersonSize",
     "label": "settings.firstPersonSize",

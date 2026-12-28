@@ -12,13 +12,12 @@ namespace vr::gameplay::weapons::javelin_screen
 	public:
 		control_state consume(const controller_input::frame& input,const hold& owner,bool allowed,const muzzle_frame& muzzle,controller_input::clock::time_point now) noexcept
 		{
-			if(!allowed || owner.rear!=hand::right || !input.focused || !input.grip[1].valid || !input.sequence ||
-				now<input.sampled_at || now-input.sampled_at>std::chrono::milliseconds(150)) {*this={};return {};}
+			if(!allowed || !valid_hand(owner.rear) || !input.focused || !input.grip[int(owner.rear)].valid || !input.sequence ||
+				now<input.sampled_at || now-input.sampled_at>std::chrono::milliseconds(1000)) {*this={};return {};}
 			if(owner_.id()!=owner.id() || owner_.rear_revision!=owner.rear_revision || reference_!=input.reference_generation)value_={};
 			owner_=owner;reference_=input.reference_generation;
 			const bool was_open=value_.open;value_.open=near_eyepiece(muzzle,was_open);
-			if(!value_.open || !was_open || !input.trigger[1].active)value_.fire_ready=false;
-			if(value_.open && input.trigger[1].active && !input.trigger[1].down)value_.fire_ready=true;
+			value_.fire_ready=value_.open;
 			return value_;
 		}
 	};

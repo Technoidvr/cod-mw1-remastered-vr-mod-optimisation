@@ -14,6 +14,15 @@ namespace vr::engine_stereo_tessellation
 		std::array<std::uint8_t, engine_stereo_view::h2_view_slot_size> culling{}, rendered{};
 	};
 
+	struct status
+	{
+		bool hooks{};
+		std::uint64_t prepared{};
+		std::uint64_t applied{};
+		std::uint64_t rejected{};
+	};
+	[[nodiscard]] status get_status() noexcept;
+
 	[[nodiscard]] inline bool replace_main_view(void* constants, const std::size_t size,
 		const shared_view& view) noexcept
 	{

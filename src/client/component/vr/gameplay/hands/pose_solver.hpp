@@ -46,6 +46,8 @@ namespace vr::gameplay::hands
 		int gun{-1}, weapon_tag{-1}, count{};
 		int muzzle{-1}, rear_grip_wrist{-1}, laser{-1};
 		float model_scale{1.f};
+		float hand_scale{1.f};
+		int hands_bone_begin{0}, hands_bone_end{0};
 	};
 	inline bool descendant(int index, int root, const rig& r)
 	{
@@ -291,10 +293,34 @@ namespace vr::gameplay::hands
 			// vr_armScale (T-pose measurement): the drawn arm matches the real arm.
 			player_height::model_arm_units = native_upper + native_lower;
 			const float arm_scale = std::clamp(player_height::arm_scale.load(), player_height::min_arm_scale, player_height::max_arm_scale);
+			const auto hand_delta =
+			    normalize(multiply(normalize(targets[hand].rotation),
+			                       conjugate(normalize(source[attach_weapon ? r.gun : a.wrist].rotation))));
+			vec palm_shift{};
+			if (r.hand_scale != 1.f && r.hand_scale > 0.f)
+			{
+				vec centroid{};
+				int finger_bones = 0;
+				for (int i = 0; i < r.count; ++i)
+				{
+					if (i != a.wrist && !r.weapon_bones[i] && descendant(i, a.wrist, r))
+					{
+						centroid = add(centroid, sub(source[i].position, wrist));
+						++finger_bones;
+					}
+				}
+				if (finger_bones > 0)
+				{
+					const float inv_count = 1.f / static_cast<float>(finger_bones);
+					const float restore = (1.f / r.hand_scale) - 1.f;
+					palm_shift = rotate(hand_delta, scale(centroid, inv_count * restore));
+				}
+			}
+			const auto wrist_target = add(targets[hand].position, palm_shift);
 			const auto limb =
 			    solve_limb(native_upper * arm_scale,
 			               native_lower * arm_scale,
-			               targets[hand].position,
+			               wrist_target,
 			               shoulder,
 			               body_axis,
 			               hand,
@@ -310,9 +336,6 @@ namespace vr::gameplay::hands
 			                                  sub(end, joint),
 			                                  source[a.shoulder].rotation);
 			const auto upper_delta = rotations.upper, lower_delta = rotations.lower;
-			const auto hand_delta =
-			    normalize(multiply(normalize(targets[hand].rotation),
-			                       conjugate(normalize(source[attach_weapon ? r.gun : a.wrist].rotation))));
 			for (int i = 0; i < r.count; ++i)
 			{
 				if (r.weapon_bones[i])
@@ -334,10 +357,11 @@ namespace vr::gameplay::hands
 				              rotate(normalize(source[r.gun].rotation), scale(*authored_rear_offset, r.model_scale)))
 				        : r.model_scale==1.f ? source[r.rear_grip_wrist].position : add(source[r.gun].position,
 				              scale(sub(source[r.rear_grip_wrist].position,source[r.gun].position),r.model_scale));
-				result[r.weapon_tag] = transformed(source[r.weapon_tag], rear_wrist, end, hand_delta);
+				const auto weapon_end = sub(end, palm_shift);
+				result[r.weapon_tag] = transformed(source[r.weapon_tag], rear_wrist, weapon_end, hand_delta);
 				for (int i = 0; i < r.count; ++i)
 					if (r.weapon_bones[i])
-						result[i] = transformed(source[i], rear_wrist, end, hand_delta);
+						result[i] = transformed(source[i], rear_wrist, weapon_end, hand_delta);
 			}
 		}
 		std::copy_n(result.begin(), r.count, output.begin());

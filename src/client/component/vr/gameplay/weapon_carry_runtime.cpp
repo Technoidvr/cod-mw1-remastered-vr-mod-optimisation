@@ -806,13 +806,25 @@ namespace vr::gameplay::weapons::carry
 			const auto input = controller_input::latest_interaction();
 			head_pose_bridge::spatial_frame body;
 			const auto* paused = game::Dvar_FindVar("cl_paused");
-			const bool gameplay = input.focused && !input.orientation_settling && head.pose_available &&
-			                      !head.recenter_pending && *game::keyCatchers == 0 && paused &&
-			                      !paused->current.integer && head_pose_bridge::get_spatial_frame(body) &&
-			                      body.generation == input.reference_generation && now >= body.captured_at &&
-			                      now - body.captured_at <= 150ms;
-			if (!gameplay || now < input.sampled_at || now - input.sampled_at > 150ms)
+			const bool in_gameplay = input.focused && !input.orientation_settling && head.pose_available &&
+			                         !head.recenter_pending && *game::keyCatchers == 0 && paused &&
+			                         !paused->current.integer && head_pose_bridge::get_spatial_frame(body) &&
+			                         body.generation == input.reference_generation;
+			const bool pose_stale = !in_gameplay || now < body.captured_at || now - body.captured_at > 150ms ||
+			                        now < input.sampled_at || now - input.sampled_at > 150ms;
+			if (in_gameplay && pose_stale &&
+			    (now < body.captured_at || now - body.captured_at <= 2000ms) &&
+			    (now < input.sampled_at || now - input.sampled_at <= 2000ms))
 			{
+				support_hitch_grace_until = now + 500ms;
+				support_out_since = {};
+				last_support_tick = now;
+				motion_history.reset();
+				return;
+			}
+			if (!in_gameplay || pose_stale)
+			{
+				support_hitch_grace_until = now + 500ms;
 				last_support_tick = {};
 				support_out_since = {};
 				motion_history.reset();
@@ -824,6 +836,7 @@ namespace vr::gameplay::weapons::carry
 				equipment::suspend();
 				return;
 			}
+			const bool gameplay = true;
 			if (input.sequence == last_sequence)
 				return;
 			std::array<head_pose_bridge::world_pose, 2> hands;
@@ -1081,9 +1094,9 @@ namespace vr::gameplay::weapons::carry
 						reason = "release pending; waiting for safe placement";
 			}
 			if (last_support_tick != std::chrono::steady_clock::time_point{} &&
-			    now > last_support_tick && now - last_support_tick > 50ms)
+			    now > last_support_tick && now - last_support_tick > 40ms)
 			{
-				support_hitch_grace_until = now + 250ms;
+				support_hitch_grace_until = now + 400ms;
 				support_out_since = {};
 			}
 			last_support_tick = now;
@@ -1132,6 +1145,7 @@ namespace vr::gameplay::weapons::carry
 					    body, wrists, valid_hands, static_cast<hand>(off), {}, 0.20f);
 					const bool waist_supply_entry = waist_dist <= 0.20f;
 					const bool trigger_reload_reach =
+						!in_hitch_grace &&
 						(waist_supply_entry || (interaction_input.trigger[off].active && interaction_input.trigger[off].down)) &&
 						support_dist_meters > std::max(0.18f, held_pose.authored->acquire_meters * 1.25f);
 					const bool toggle_support_active =
@@ -1146,7 +1160,7 @@ namespace vr::gameplay::weapons::carry
 					{
 						if (support_out_since[off] == std::chrono::steady_clock::time_point{})
 							support_out_since[off] = now;
-						else if (now - support_out_since[off] >= 120ms)
+						else if (now - support_out_since[off] >= 180ms)
 							debounced_distance_release = true;
 					}
 					else

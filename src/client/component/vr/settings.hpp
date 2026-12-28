@@ -208,6 +208,7 @@ namespace vr::settings
 	// Player height in cm (player_height.hpp); 175 keeps the authored body layout.
 	inline constexpr number_setting player_height{"vr_playerHeight", 175.f, 120.f, 220.f, 1.f};
 	inline constexpr number_setting first_person_scale{"vr_firstPersonScale", 1.f, .2f, 1.f, .01f, .01f};
+	inline constexpr number_setting hand_scale{"vr_handScale", 1.f, .5f, 1.f, .01f, .01f};
 	inline constexpr number_setting aim_assist_strength{"vr_aimAssistStrength", 0.f, 0.f, 100.f, 1.f};
 	inline constexpr number_setting enemy_melee_damage{"vr_enemyMeleeDamageScale", .5f, .1f, 2.f, .1f};
 	inline constexpr number_setting grenade_throw_speed{
@@ -278,7 +279,7 @@ namespace vr::settings
 			? standard_hand_alignment : hand_alignment;
 	}
 	inline constexpr std::array numbers{turn_speed,
-		first_person_scale,
+		hand_scale,
 		independent_hand_angles[0][0], independent_hand_angles[0][1], independent_hand_angles[0][2],
 		independent_hand_angles[1][0], independent_hand_angles[1][1], independent_hand_angles[1][2],
 		standard_independent_hand_angles[0][0], standard_independent_hand_angles[0][1], standard_independent_hand_angles[0][2],

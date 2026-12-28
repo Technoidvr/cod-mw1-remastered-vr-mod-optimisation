@@ -10,35 +10,50 @@ namespace vr::gameplay::hands
 	// segment and the hand/weapon geometry, not the tracked wrist locations.
 	inline void size_model_pose(const rig& r, std::span<bone> pose) noexcept
 	{
-		if (r.model_scale == 1.f) return;
+		const float weapon_scale = r.model_scale;
+		const float hand_scale = r.model_scale * r.hand_scale;
+		if (weapon_scale == 1.f && hand_scale == 1.f) return;
 		std::array<vec, 256> positions{};
 		for (int i = 0; i < r.count; ++i) positions[i] = pose[i].position;
 		for (int i = 0; i < r.count; ++i)
 		{
 			int root = r.weapon_bones[i] ? r.gun : -1;
+			float bone_scale = weapon_scale;
 			vec segment{};
-			if(root<0)for (const auto& limb : r.arms)
+			if (root < 0)
 			{
-				if(descendant(i,limb.wrist,r)){root=limb.wrist;break;}
-				if(descendant(i,limb.elbow,r))
-				{root=limb.elbow;segment=unit(sub(positions[limb.wrist],positions[limb.elbow]));break;}
-				if(descendant(i,limb.shoulder,r))
-				{root=limb.shoulder;segment=unit(sub(positions[limb.elbow],positions[limb.shoulder]));break;}
+				bone_scale = hand_scale;
+				for (const auto& limb : r.arms)
+				{
+					if (descendant(i, limb.wrist, r)) { root = limb.wrist; break; }
+					if (descendant(i, limb.elbow, r))
+					{
+						root = limb.elbow;
+						segment = unit(sub(positions[limb.wrist], positions[limb.elbow]));
+						break;
+					}
+					if (descendant(i, limb.shoulder, r))
+					{
+						root = limb.shoulder;
+						segment = unit(sub(positions[limb.elbow], positions[limb.shoulder]));
+						break;
+					}
+				}
 			}
-			if (root >= 0)
+			if (root >= 0 && bone_scale != 1.f)
 			{
-				const auto offset=sub(positions[i],positions[root]);
+				const auto offset = sub(positions[i], positions[root]);
 				// Auxiliary sleeve pivots must retain their fraction along the
 				// physical limb. Only their radial offset shrinks with its thickness.
-				const auto along=scale(segment,dot(offset,segment));
-				pose[i].position=add(positions[root],add(along,scale(sub(offset,along),r.model_scale)));
+				const auto along = scale(segment, dot(offset, segment));
+				pose[i].position = add(positions[root], add(along, scale(sub(offset, along), bone_scale)));
 			}
 		}
 	}
 	class model_size_scope
 	{
 	public:
-		model_size_scope(const rig& r,std::span<bone> pose) noexcept : pose_(pose),active_(r.model_scale!=1.f)
+		model_size_scope(const rig& r,std::span<bone> pose) noexcept : pose_(pose),active_(r.model_scale!=1.f || r.hand_scale!=1.f)
 		{
 			if (!active_) return;
 			std::memcpy(before_.data(),pose.data(),pose.size_bytes());

@@ -70,6 +70,16 @@ namespace vr::engine_stereo_tessellation
 		}
 	}
 
+	status get_status() noexcept
+	{
+		return {
+			installed,
+			prepared.load(std::memory_order_relaxed),
+			applied.load(std::memory_order_relaxed),
+			rejected.load(std::memory_order_relaxed),
+		};
+	}
+
 	class component final : public component_interface
 	{
 	public:

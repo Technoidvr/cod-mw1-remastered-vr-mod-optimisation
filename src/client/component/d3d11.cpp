@@ -8,6 +8,7 @@
 #include "console.hpp"
 #include "d3d11.hpp"
 #include "dxvk_runtime.hpp"
+#include "vr/eye_fsr3_upscaler.hpp"
 #include "d3d11/swap_chain_hook.hpp"
 
 #include <utils/string.hpp>
@@ -1780,6 +1781,8 @@ namespace d3d11
 #endif
 
 			const auto* dxvk = dxvk_runtime::active();
+			if (dxvk)
+				vr::eye_fsr3_upscaler::prepare_dxvk_vulkan_ml_extensions();
 			const auto result = (dxvk ? dxvk->create_device : &D3D11CreateDevice)(p_adapter, driver_type, software, flags, p_feature_levels,
 				feature_levels, sdk_version, pp_device, p_feature_level, pp_immediate_context);
 			if (FAILED(result) || pp_device == nullptr || *pp_device == nullptr ||

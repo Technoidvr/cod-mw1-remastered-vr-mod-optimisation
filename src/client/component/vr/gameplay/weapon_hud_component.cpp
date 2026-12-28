@@ -3,6 +3,8 @@
 #include "vehicles/hud.hpp"
 #include "vehicles/runtime.hpp"
 #include "weapon_hud.hpp"
+#include "tactical_wrist_display.hpp"
+#include "visual_tutorial.hpp"
 #include "weapon_hud_policy.hpp"
 #include "weapon_hud_lifetime.hpp"
 #include "weapon_hud_source.hpp"
@@ -628,9 +630,13 @@ namespace vr::gameplay::weapon_hud
 			native_hud_capture::set_requested(true);
 			composition_registration =
 			    eye_composition::register_consumer(present, eye_composition::layer::spatial_hud);
+			wrist_display::start();
+			visual_tutorial::start();
 		}
 		void pre_destroy() override
 		{
+			visual_tutorial::stop();
+			wrist_display::stop();
 			alive = false;
 			native_hud_capture::set_requested(false);
 			composition_registration.reset();

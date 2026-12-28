@@ -72,6 +72,16 @@ namespace vr::native_post_aa
 		};
 		state histories;
 		std::mutex history_mutex;
+		struct target_validation_cache
+		{
+			bool valid{};
+			std::uint64_t device_generation{}, revision{};
+			std::uint32_t route_destination{};
+			mode selected{mode::none};
+			bool frame_hooks{};
+			std::uint32_t destination{};
+		};
+		target_validation_cache validation_cache{};
 		std::array<std::atomic_uint64_t, 3> completions{};
 		std::array<std::atomic_uint32_t, 3> last_mode{};
 		std::atomic_uint64_t failures{}, seeds{}, commits{};
@@ -286,8 +296,24 @@ namespace vr::native_post_aa
 		if (!supported(selected)) return fail("unsupported_mode");
 		destination = route.destination;
 		if (selected == mode::none || view.eye == auxiliary_scene::view_index) return true;
+		const bool hooks_ready = frame_reads_installed.load(std::memory_order_acquire);
+		const auto revision = engine_stereo_eye_resources::active_resource_revision(view.pair, view.eye);
+		if (view.device_generation && revision)
+		{
+			std::lock_guard lock(history_mutex);
+			if (validation_cache.valid &&
+				validation_cache.device_generation == view.device_generation &&
+				validation_cache.revision == revision &&
+				validation_cache.route_destination == route.destination &&
+				validation_cache.selected == selected &&
+				validation_cache.frame_hooks == hooks_ready)
+			{
+				destination = validation_cache.destination;
+				return true;
+			}
+		}
 		if (!native_contract()) return fail("native_contract");
-		if (temporal(selected) && !frame_reads_installed.load(std::memory_order_acquire)) return fail("frame_reader_hooks");
+		if (temporal(selected) && !hooks_ready) return fail("frame_reader_hooks");
 		const auto output = target_texture(route.destination);
 		if (!output) return fail("display_target_missing", route.destination);
 		D3D11_TEXTURE2D_DESC desc{};
@@ -307,6 +333,11 @@ namespace vr::native_post_aa
 					return fail("history_extent", target);
 		}
 		destination = display_input_target;
+		if (view.device_generation && revision)
+		{
+			std::lock_guard lock(history_mutex);
+			validation_cache = {true, view.device_generation, revision, route.destination, selected, hooks_ready, destination};
+		}
 		return true;
 	}
 
@@ -321,10 +352,16 @@ namespace vr::native_post_aa
 			if (!supported(selected)) return reject("unsupported_mode");
 			const auto revision = engine_stereo_eye_resources::active_resource_revision(view.pair, view.eye);
 			if (!revision) return reject("history_ownership");
-			const auto graphics = d3d11::get_device_snapshot();
-			if (!graphics || graphics.generation != view.device_generation) return reject("device_generation");
+			ID3D11DeviceContext* context = view.context;
+			d3d11::device_snapshot graphics{};
+			if (!context)
+			{
+				graphics = d3d11::get_device_snapshot();
+				if (!graphics || graphics.generation != view.device_generation) return reject("device_generation");
+				context = graphics.context.Get();
+			}
 			std::lock_guard lock(history_mutex);
-			if (histories.context != graphics.context.Get() || histories.generation != graphics.generation ||
+			if (histories.context != context || histories.generation != view.device_generation ||
 				histories.revision != revision)
 			{
 				histories.committed = {};
@@ -346,8 +383,8 @@ namespace vr::native_post_aa
 			}
 			if (histories.frame != frame || (histories.pending_mask & (1u << view.eye)))
 				return reject("native_frame_changed");
-			histories.context = graphics.context.Get();
-			histories.generation = graphics.generation;
+			histories.context = context;
+			histories.generation = view.device_generation;
 			const auto effective = (view.eye == auxiliary_scene::view_index) ? mode::none : selected;
 			last_mode[view.eye].store(static_cast<std::uint32_t>(effective), std::memory_order_relaxed);
 			if (effective == mode::none)
@@ -458,6 +495,7 @@ namespace vr::native_post_aa
 	{
 		std::lock_guard lock(history_mutex);
 		if (histories.context == context && histories.generation == generation) histories = {};
+		validation_cache = {};
 	}
 
 	std::string status_text()

@@ -8,6 +8,8 @@ namespace vr::first_person_size
 	// changing size during a live session would mix those coordinate contracts.
 	inline std::atomic<float> requested{1.f};
 	inline std::atomic<float> applied{};
+	inline std::atomic<float> hand_requested{1.f};
+	inline std::atomic<float> hand_applied{};
 	inline float value() noexcept
 	{
 		const auto selected=applied.load(std::memory_order_acquire);
@@ -18,5 +20,16 @@ namespace vr::first_person_size
 		float previous{};
 		const auto selected=requested.load(std::memory_order_relaxed);
 		return applied.compare_exchange_strong(previous,selected,std::memory_order_acq_rel)?selected:previous;
+	}
+	inline float hand_value() noexcept
+	{
+		const auto selected=hand_applied.load(std::memory_order_acquire);
+		return selected>0?selected:hand_requested.load(std::memory_order_relaxed);
+	}
+	inline float freeze_hand() noexcept
+	{
+		float previous{};
+		const auto selected=hand_requested.load(std::memory_order_relaxed);
+		return hand_applied.compare_exchange_strong(previous,selected,std::memory_order_acq_rel)?selected:previous;
 	}
 }

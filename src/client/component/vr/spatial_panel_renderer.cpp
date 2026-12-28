@@ -158,6 +158,12 @@ float4 scope_ps(Vertex v) : SV_Target {
     if (any(uv < 0) || any(uv > 1)) return float4(0,0,0,1);
     float4 fg = backdrop_count.w > 0 ? ink.Sample(linear_clamp,uv) : float4(0,0,0,0);
     float3 bg = scene.Sample(linear_clamp,source_window.xy+uv*source_window.zw); // identity window for an auxiliary image
+    if (canvas.x > 0.01) {
+        float lum = dot(bg, float3(0.299, 0.587, 0.114));
+        float boosted = saturate((lum - 0.5) * (1.0 + canvas.x) + 0.5);
+        float3 enhanced = saturate((bg - 0.5) * (1.0 + canvas.x * 0.75) + 0.5);
+        bg = saturate(lerp(enhanced, float3(boosted * 0.72, boosted * 1.15, boosted * 0.70), 0.38));
+    }
     if (backdrop_count.z > 0) {
         float4 flash = scope_flash.Sample(linear_clamp,uv);
         bg = saturate(flash.rgb + bg*(1-flash.a));
@@ -599,9 +605,12 @@ float4 recording_ps(Vertex v) : SV_Target {
 		D3D11_RENDER_TARGET_VIEW_DESC target_view{};target->GetDesc(&target_view);
 		if (source_view.ViewDimension!=D3D11_SRV_DIMENSION_TEXTURE2D || source_view.Texture2D.MostDetailedMip!=0 ||
 			target_view.ViewDimension!=D3D11_RTV_DIMENSION_TEXTURE2D || target_view.Texture2D.MipSlice!=0) return false;
-		for (auto* texture:{source_texture.Get(),target_texture.Get()})
 		{
-			D3D11_TEXTURE2D_DESC desc{};texture->GetDesc(&desc);
+			D3D11_TEXTURE2D_DESC desc{};source_texture->GetDesc(&desc);
+			if (!texture_extent::valid(desc.Width,desc.Height) || desc.ArraySize!=1 || desc.SampleDesc.Count!=1) return false;
+		}
+		{
+			D3D11_TEXTURE2D_DESC desc{};target_texture->GetDesc(&desc);
 			if (desc.Width!=width || desc.Height!=height || desc.ArraySize!=1 || desc.SampleDesc.Count!=1) return false;
 		}
 		if(scene_depth)
@@ -609,21 +618,26 @@ float4 recording_ps(Vertex v) : SV_Target {
 			scene_depth->GetDevice(&owner);
 			Microsoft::WRL::ComPtr<ID3D11Resource> resource;scene_depth->GetResource(&resource);
 			Microsoft::WRL::ComPtr<ID3D11Texture2D> texture;
-			if(owner.Get()!=device.Get() || FAILED(resource.As(&texture))) return false;
-			D3D11_TEXTURE2D_DESC desc{};texture->GetDesc(&desc);
-			if(desc.Width!=width || desc.Height!=height || desc.SampleDesc.Count!=1 || desc.ArraySize!=1) return false;
+			if(owner.Get()!=device.Get() || FAILED(resource.As(&texture)))
+				scene_depth=nullptr;
+			else
+			{
+				D3D11_TEXTURE2D_DESC desc{};texture->GetDesc(&desc);
+				if(desc.Width!=width || desc.Height!=height || desc.SampleDesc.Count!=1 || desc.ArraySize!=1)
+					scene_depth=nullptr;
+			}
 		}
 		validated_surfaces surfaces{device_.Get(), std::move(target_resource), std::move(source_resource), false, false};
 		return draw_internal(context,background,reticle,target,corners,width,height,0,0,optic,false,true,scene_depth,source_window,{},pupil_radius,false,nullptr,nullptr,blur_mode::none,eye_box_scale,{},surfaces);
 	}
 	bool renderer::draw_screen_scope(ID3D11DeviceContext* context,ID3D11ShaderResourceView* scene,ID3D11ShaderResourceView* ink,
-		ID3D11RenderTargetView* target,const projected_quad& canvas,unsigned width,unsigned height,ID3D11ShaderResourceView* shadow,ID3D11ShaderResourceView* flash,const vec4& source_window) noexcept
+		ID3D11RenderTargetView* target,const projected_quad& canvas,unsigned width,unsigned height,ID3D11ShaderResourceView* shadow,ID3D11ShaderResourceView* flash,const vec4& source_window,bool clear_exterior,float contrast_boost) noexcept
 	{
 		scope_status_={"canvas",0,false};
 		for(const auto& corner:canvas)for(float x:corner)if(!std::isfinite(x) || std::abs(x)>100)return false;
 		// Nonzero plane edges are required, including when it lies behind the eye.
 		if(canvas[0]==canvas[1] || canvas[0]==canvas[2])return false;
-		return draw_internal(context,scene,ink,target,canvas,width,height,0,0,{},false,false,nullptr,source_window,{},1,true,shadow,flash);
+		return draw_internal(context,scene,ink,target,canvas,width,height,0,0,{contrast_boost,0,0,0},false,false,nullptr,source_window,{},1,true,shadow,flash,blur_mode::none,1,{},{},clear_exterior);
 	}
 	bool renderer::draw_internal(ID3D11DeviceContext* context, ID3D11ShaderResourceView* background,
 		ID3D11ShaderResourceView* ink, ID3D11RenderTargetView* destination,
@@ -631,7 +645,7 @@ float4 recording_ps(Vertex v) : SV_Target {
 		float blur_pixels, float blur_strength, const vec4& canvas, bool screen_layer, bool optic_layer,
 		ID3D11DepthStencilView* scene_depth, const vec4& source_window,std::span<const blur_region> backdrops,float pupil_radius,bool screen_scope,
 		ID3D11ShaderResourceView* shadow,ID3D11ShaderResourceView* flash,blur_mode blur,float eye_box_scale,const vec4& screen_fade,
-		const validated_surfaces& validated) noexcept
+		const validated_surfaces& validated,bool clear_exterior) noexcept
 	{
 		const bool mask_only=blur!=blur_mode::none;
 		if(screen_scope)scope_status_={"inputs",0,false};
@@ -732,7 +746,7 @@ float4 recording_ps(Vertex v) : SV_Target {
 		}
 		else if(screen_layer)deferred_->CopySubresourceRegion(background_copy_.Get(),0,
 			region.copy.left,region.copy.top,0,output,0,&region.copy);
-		if(screen_scope){const float black[]{0,0,0,1};deferred_->ClearRenderTargetView(destination,black);}
+		if(screen_scope && clear_exterior){const float black[]{0,0,0,1};deferred_->ClearRenderTargetView(destination,black);}
 		deferred_->RSSetViewports(1, &viewport); deferred_->RSSetState(raster_.Get());
 		if (screen_layer)
 		{

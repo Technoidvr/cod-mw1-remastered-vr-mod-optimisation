@@ -288,4 +288,23 @@ namespace launcher_vr_settings
 		}
 		return result;
 	}
+
+	inline std::optional<std::string> read_raw_setting(std::string_view config, const char* name)
+	{
+		if (config.substr(0, 3) == "\xef\xbb\xbf") config.remove_prefix(3);
+		std::optional<std::string> found;
+		while (!config.empty())
+		{
+			const auto end = config.find('\n');
+			const auto parts = tokens(config.substr(0, end));
+			if (parts.size() == 3 && (same_name(parts[0], "seta") || same_name(parts[0], "set")) &&
+			    native_name(parts[1], name))
+			{
+				found = parts[2];
+			}
+			if (end == std::string_view::npos) break;
+			config.remove_prefix(end + 1);
+		}
+		return found;
+	}
 }

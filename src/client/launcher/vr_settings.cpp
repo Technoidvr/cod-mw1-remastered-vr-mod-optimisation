@@ -80,7 +80,8 @@ namespace launcher_vr_settings
 
 	void initialize_startup_options(bool from_launcher)
 	{
-		const auto values = read_values(read_profile_file(game_data::get_config_source_path()));
+		const auto profile = read_profile_file(game_data::get_config_source_path());
+		const auto values = read_values(profile);
 		const auto backend = backend_environment_update(values,
 			from_launcher ? startup_source::launcher : startup_source::direct,
 			GetEnvironmentVariableA("H2V_VR_BACKEND", nullptr, 0) != 0);
@@ -92,10 +93,25 @@ namespace launcher_vr_settings
 		vr::debug_options::initialize(debug_selection(values));
 		// MWR may prepare stored native rigs before the first world Present.
 		// Freeze the saved startup size before those packets can exist.
-		vr::first_person_size::requested.store(values.at(vr::settings::first_person_scale.name).get<float>());
+		vr::first_person_size::requested.store(1.f, std::memory_order_relaxed);
 		(void)vr::first_person_size::freeze();
+		vr::first_person_size::hand_requested.store(
+			values.at(vr::settings::hand_scale.name).get<float>(), std::memory_order_relaxed);
+		(void)vr::first_person_size::freeze_hand();
 		vr::handedness::initialize(values.at(vr::settings::control_hand.name)=="left",values.at(vr::settings::pistol_holster_side.name)=="left");
-		dxvk_runtime::select(values.at(vr::settings::dxvk.name).get<bool>());
+		std::string effective_backend;
+		if (backend)
+		{
+			effective_backend = *backend;
+		}
+		else if (char env_backend[64]{}; GetEnvironmentVariableA("H2V_VR_BACKEND", env_backend, sizeof(env_backend)) > 0)
+		{
+			effective_backend = env_backend;
+		}
+		std::transform(effective_backend.begin(), effective_backend.end(), effective_backend.begin(),
+			[](unsigned char c) { return static_cast<char>(std::tolower(c)); });
+		const bool openvr_selected = (effective_backend == "openvr" || effective_backend == "steamvr");
+		dxvk_runtime::select(!openvr_selected && values.at(vr::settings::dxvk.name).get<bool>());
 	}
 
 	std::string save(const std::string& payload)

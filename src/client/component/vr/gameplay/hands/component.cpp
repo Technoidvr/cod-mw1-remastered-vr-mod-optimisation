@@ -20,6 +20,7 @@
 #include "../weapon_carry_runtime.hpp"
 #include "../weapon_carry_pose.hpp"
 #include "../../controller_input.hpp"
+#include "../../pose_filter.hpp"
 #include "../../settings.hpp"
 #include "../animation_presentation.hpp"
 #include "component/command.hpp"
@@ -61,6 +62,7 @@
 #include "../hand_interaction/runtime.hpp"
 #include "../equipment_runtime.hpp"
 #include "attachment_pose.hpp"
+#include "../tactical_wrist_display.hpp"
 #include "../viewmodel_visibility.hpp"
 #include "../secondary_motion.hpp"
 #include <mutex>
@@ -127,6 +129,7 @@ namespace vr::gameplay::hands
 		game::dvar_t* shoulder_back{};
 		game::dvar_t* grips_enabled{};
 		game::dvar_t* ads_comfort_enabled{};
+		game::dvar_t* one_hand_weapon_smoothing{};
 		bool animation_query_ready{};
 		std::atomic<bool> alive{true};
 		std::atomic_uint64_t asset_generation{1};
@@ -232,6 +235,10 @@ namespace vr::gameplay::hands
 			std::array<part_hand_transition, 2> part_motion;
 			float ads_approach_meters{};
 			weapons::secondary_motion::chain secondary_chain;
+			pose_filter::filter one_hand_filter{};
+			weapons::weapon_identity one_hand_weapon{};
+			vr::hand one_hand_rear{vr::hand::none};
+			std::uint64_t one_hand_revision{};
 			object_layout* last_object{};
 			bone* last_matrices{};
 			std::uint32_t last_timestamp{};
@@ -322,6 +329,12 @@ namespace vr::gameplay::hands
 			}
 			result = resolved.layout;
 			result.model_scale = first_person_size::freeze();
+			result.hand_scale = first_person_size::freeze_hand();
+			if (resolved.hands_model >= 0)
+			{
+				result.hands_bone_begin = models[resolved.hands_model].begin;
+				result.hands_bone_end = models[resolved.hands_model].begin + models[resolved.hands_model].count;
+			}
 			const auto twists =
 			    bind_forearm_twist(result, {bones.data(), object.bone_count}, models[resolved.hands_model]);
 			solver().binding.twist_binding = twists;
@@ -696,7 +709,7 @@ namespace vr::gameplay::hands
 					native_hidden[i / 32] |= 0x80000000u >> (i % 32);
 			std::memcpy(native_bits, native_hidden.data(), sizeof(native_hidden));
 			commit_render_bones(solved, layout.count, object->matrices, lag);
-			first_person_mesh_size::publish(object,object->matrices,object->timestamp,layout.model_scale);
+			first_person_mesh_size::publish(object,object->matrices,object->timestamp,first_person_mesh_size::scale_spec{layout.model_scale,layout.hand_scale,static_cast<std::uint16_t>(layout.hands_bone_begin),static_cast<std::uint16_t>(layout.hands_bone_end)});
 			viewmodel_visibility::publish(
 			    object, object->matrices, object->timestamp, hidden, profile->viewmodel.visibility);
 			owned_native::accept(object, object->matrices, object->timestamp);
@@ -907,9 +920,10 @@ namespace vr::gameplay::hands
 				        (!empty || !weapons::current_hold().weapon))
 				    {
 					    weapons::invalidate_muzzle();
-					    solver().grip_presenter.reset();
-					    solver().secondary_chain.reset();
 					    const auto current = weapons::current_hold();
+					    if (!(weapons::carry::active() && vr::valid_hand(current.support)))
+						    solver().grip_presenter.reset();
+					    solver().secondary_chain.reset();
 					    if (!weapons::carry::active() && current.support != vr::hand::none)
 						    weapons::commit_grip(current, weapons::grip_role::support, vr::hand::none);
 				    }
@@ -953,7 +967,7 @@ namespace vr::gameplay::hands
 			probe.input_sequence = input.sequence;
 			probe.input_age_ms = std::chrono::duration<double, std::milli>(now - input.sampled_at).count();
 			if (!input.focused || input.sequence == 0 || now < input.sampled_at ||
-			    now - input.sampled_at > std::chrono::milliseconds(150) ||
+			    now - input.sampled_at > std::chrono::milliseconds(1000) ||
 			    !head_pose_bridge::get_spatial_frame(spatial) ||
 			    spatial.generation != input.reference_generation)
 			{
@@ -1026,12 +1040,51 @@ namespace vr::gameplay::hands
 			}
 			probe.shoulder_target = shoulders;
 			probe.wrist_offsets = {input.position_offsets_meters[0],input.position_offsets_meters[1],input.position_offsets_meters[2]};
+			auto pose_input = input;
+			const float smooth_strength = one_hand_weapon_smoothing ? one_hand_weapon_smoothing->current.value : 50.f;
+			const bool one_handed_smooth = !empty && !selection_transition && owner.can_fire() &&
+			    vr::valid_hand(owner.rear) && owner.support == vr::hand::none && smooth_strength > 0.f && pose_input.focused;
+			if (one_handed_smooth)
+			{
+				const int rear_idx = int(owner.rear);
+				if (solver().one_hand_weapon != owner.id() || solver().one_hand_rear != owner.rear ||
+				    solver().one_hand_revision != owner.rear_revision)
+				{
+					solver().one_hand_filter.reset();
+					solver().one_hand_weapon = owner.id();
+					solver().one_hand_rear = owner.rear;
+					solver().one_hand_revision = owner.rear_revision;
+				}
+				if (pose_input.grip[rear_idx].valid && pose_input.aim[rear_idx].valid)
+				{
+					const auto& g = pose_input.grip[rear_idx].tracking;
+					const pose_filter::pose raw{g.position_meters, g.orientation};
+					const pose_filter::pose raw_aim{pose_input.aim[rear_idx].tracking.position_meters,
+					                                pose_input.aim[rear_idx].tracking.orientation};
+					if (pose_filter::valid(raw) && pose_filter::valid(raw_aim))
+					{
+						const auto filtered = solver().one_hand_filter.update(
+						    raw, pose_input.sequence, pose_input.reference_generation,
+						    pose_input.sampled_at, smooth_strength, pose_filter::one_hand_weapon);
+						const auto delta = pose_filter::correction(raw, filtered);
+						const auto filtered_aim = pose_filter::compose(delta, raw_aim);
+						pose_input.grip[rear_idx].tracking = {filtered.position, filtered.orientation};
+						pose_input.aim[rear_idx].tracking = {filtered_aim.position, filtered_aim.orientation};
+					}
+					else solver().one_hand_filter.reset();
+				}
+				else solver().one_hand_filter.reset();
+			}
+			else
+			{
+				solver().one_hand_filter.reset();
+			}
 			for (int hand = 0; hand < 2; ++hand)
 			{
 				head_pose_bridge::world_pose grip{}, aim{};
-				if (!input.grip[hand].valid || !input.aim[hand].valid ||
-				    !head_pose_bridge::tracking_to_world(spatial, input.grip[hand].tracking, grip) ||
-				    !head_pose_bridge::tracking_to_world(spatial, input.aim[hand].tracking, aim))
+				if (!pose_input.grip[hand].valid || !pose_input.aim[hand].valid ||
+				    !head_pose_bridge::tracking_to_world(spatial, pose_input.grip[hand].tracking, grip) ||
+				    !head_pose_bridge::tracking_to_world(spatial, pose_input.aim[hand].tracking, aim))
 				{
 					if (hand != int(owner.holding_hand()))
 					{
@@ -1045,7 +1098,7 @@ namespace vr::gameplay::hands
 					original();
 					return;
 				}
-				if (!tracked_wrist(input, spatial, view_offset, hand, probe.wrist_offsets, targets[hand]))
+				if (!tracked_wrist(pose_input, spatial, view_offset, hand, probe.wrist_offsets, targets[hand]))
 				{
 					reason = "controller wrist offset rejected";
 					++skipped;
@@ -1209,7 +1262,7 @@ namespace vr::gameplay::hands
 				finalize_arms();
 				commit_render_bones(solved, layout.count, object->matrices, lag);
 				sized_source.commit();
-				first_person_mesh_size::publish(object,object->matrices,object->timestamp,layout.model_scale);
+				first_person_mesh_size::publish(object,object->matrices,object->timestamp,first_person_mesh_size::scale_spec{layout.model_scale,layout.hand_scale,static_cast<std::uint16_t>(layout.hands_bone_begin),static_cast<std::uint16_t>(layout.hands_bone_end)});
 				attachments::publish(
 				    {reinterpret_cast<std::uintptr_t>(object),
 				     reinterpret_cast<std::uintptr_t>(object->matrices),
@@ -1228,6 +1281,19 @@ namespace vr::gameplay::hands
 				     {},
 				     storage_body,
 				     reload_tokens,layout.model_scale});
+				for (int h = 0; h < 2; ++h)
+				{
+					if (layout.arms[h].elbow >= 0 && layout.arms[h].wrist >= 0)
+						vr::gameplay::wrist_display::publish_forearm(
+							h,
+							{object->matrices[layout.arms[h].elbow].position[0],
+							 object->matrices[layout.arms[h].elbow].position[1],
+							 object->matrices[layout.arms[h].elbow].position[2]},
+							{object->matrices[layout.arms[h].wrist].position[0],
+							 object->matrices[layout.arms[h].wrist].position[1],
+							 object->matrices[layout.arms[h].wrist].position[2]},
+							input.reference_generation);
+				}
 				empty_native::accept(object, object->matrices, object->timestamp);
 				vehicles::publish_render_hands(
 				    input,
@@ -1470,7 +1536,8 @@ namespace vr::gameplay::hands
 					    int(owner.rear),
 					    int(probe.grip.support),
 					    spatial.head_yaw_axis,
-					    weapons::recoil::current_climb(owner, input.reference_generation, now));
+					    weapons::recoil::current_sample(owner, input.reference_generation, now),
+					    spatial.units_per_meter);
 				const auto ads_control = weapons::optics::control_for(owner, input);
 				if (layout.muzzle >= 0)
 				{
@@ -1753,7 +1820,8 @@ namespace vr::gameplay::hands
 				                                      spatial.units_per_meter,
 				                                      ads_control.active);
 				const bool launcher_display = weapons::javelin_screen::requested(owner) &&
-				                              weapons::javelin_screen::camera_epoch() != 0;
+				                              weapons::javelin_screen::camera_epoch() != 0 &&
+				                              !weapons::javelin_screen::physical_screen();
 				weapons::viewmodel_visibility::publish(
 				    object,
 				    object->matrices,
@@ -1926,7 +1994,8 @@ namespace vr::gameplay::hands
 				    int(owner.rear),
 				    -1,
 				    spatial.head_yaw_axis,
-				    weapons::recoil::current_climb(owner, input.reference_generation, now));
+				    weapons::recoil::current_sample(owner, input.reference_generation, now),
+				    spatial.units_per_meter);
 			if (!profiled)
 			{
 				// Capture the native rear contact before replacing the arm matrices.
@@ -2011,7 +2080,7 @@ namespace vr::gameplay::hands
 				finalize_arms();
 				commit_render_bones(solved, layout.count, object->matrices, lag);
 				sized_source.commit();
-				first_person_mesh_size::publish(object,object->matrices,object->timestamp,layout.model_scale);
+				first_person_mesh_size::publish(object,object->matrices,object->timestamp,first_person_mesh_size::scale_spec{layout.model_scale,layout.hand_scale,static_cast<std::uint16_t>(layout.hands_bone_begin),static_cast<std::uint16_t>(layout.hands_bone_end)});
 				probe.solved = true;
 				++applications;
 				++transition_poses;
@@ -2103,7 +2172,7 @@ namespace vr::gameplay::hands
 			finalize_arms(visible_hands);
 			commit_render_bones(solved, layout.count, object->matrices, lag);
 			sized_source.commit();
-			first_person_mesh_size::publish(object,object->matrices,object->timestamp,layout.model_scale);
+			first_person_mesh_size::publish(object,object->matrices,object->timestamp,first_person_mesh_size::scale_spec{layout.model_scale,layout.hand_scale,static_cast<std::uint16_t>(layout.hands_bone_begin),static_cast<std::uint16_t>(layout.hands_bone_end)});
 			attachments::publish(
 			    {reinterpret_cast<std::uintptr_t>(object),
 			     reinterpret_cast<std::uintptr_t>(object->matrices),
@@ -2122,6 +2191,19 @@ namespace vr::gameplay::hands
 			     knife_poses,
 			     storage_body,
 			     reload_tokens,layout.model_scale});
+			for (int h = 0; h < 2; ++h)
+			{
+				if (layout.arms[h].elbow >= 0 && layout.arms[h].wrist >= 0)
+					vr::gameplay::wrist_display::publish_forearm(
+						h,
+						{object->matrices[layout.arms[h].elbow].position[0],
+						 object->matrices[layout.arms[h].elbow].position[1],
+						 object->matrices[layout.arms[h].elbow].position[2]},
+						{object->matrices[layout.arms[h].wrist].position[0],
+						 object->matrices[layout.arms[h].wrist].position[1],
+						 object->matrices[layout.arms[h].wrist].position[2]},
+						input.reference_generation);
+			}
 			// Only AFTER native bones have been committed. Rendering later matches
 			// the exact object/buffer/epoch AND consumed bone, not current_muzzle().
 			if (layout.muzzle >= 0)
@@ -2200,7 +2282,7 @@ namespace vr::gameplay::hands
 				     << '/' << input.trigger[1].down << " touch_input_sequence=" << input.sequence
 				     << " safe_index_blend=" << solver().safe_index_weight
 				     << " safe_index_applied=" << solver().safe_index_applied << '\n';
-				text << "model_scale=" << first_person_size::value() << " contract=" << probe.contract << " muzzle_forward_dot=" << probe.muzzle_forward_dot
+				text << "model_scale=" << first_person_size::value() << " hand_scale=" << first_person_size::hand_value() << " contract=" << probe.contract << " muzzle_forward_dot=" << probe.muzzle_forward_dot
 				     << " holding_hand=" << static_cast<int>(probe.owner.rear)
 				     << " weapon_token=" << probe.owner.weapon << " hold_revision=" << probe.owner.revision
 				     << " models=" << probe.model_count << " bones=" << probe.bone_count
@@ -2308,6 +2390,13 @@ namespace vr::gameplay::hands
 			    settings::ads_comfort.default_value,
 			    game::DVAR_FLAG_SAVED,
 			    "Move compatible two-handed sights closer to the eye while aiming");
+			one_hand_weapon_smoothing = dvars::register_float(
+			    "vr_oneHandWeaponSmoothing",
+			    50.f,
+			    0.f,
+			    100.f,
+			    game::DVAR_FLAG_SAVED,
+			    "Adaptive smoothing strength (0-100) when holding a weapon with one hand");
 			enabled = dvars::register_bool(
 			    "vr_independentHands",
 			    true,

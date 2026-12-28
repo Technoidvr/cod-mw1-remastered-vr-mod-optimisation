@@ -2,6 +2,7 @@
 #include "projection_bounds.hpp"
 
 #include "engine_stereo_view.hpp"
+#include "render_tuning.hpp"
 #include <atomic>
 #include "stabilization.hpp"
 #include "placement_compensation.hpp"
@@ -32,8 +33,10 @@ namespace vr::engine_stereo_view
 		// Keep shoulder-held geometry visible without moving an already closer
 		// native near plane outward. Shared by rendered eyes and visibility.
 		constexpr float maximum_vr_near_distance_units = 1.0f;
-		// Culling-only screen-right margin in tangent space; optical FOV stays exact.
-		constexpr float right_culling_tangent_margin = 0.35f;
+		// Culling-only screen-edge margins in tangent space; optical FOV stays exact.
+		constexpr float right_culling_tangent_margin = 1.0f;
+		constexpr float bottom_culling_tangent_margin = 0.85f;
+		constexpr float edge_culling_tangent_margin = 0.25f;
 		static_assert(origin_offset == h2_view_origin_offset);
 		static_assert(h2_relative_eye_offset_offset + origin_size <=
 			h2_scene_record_size);
@@ -177,7 +180,9 @@ namespace vr::engine_stereo_view
 
 		bool write_projection(std::array<std::uint8_t, h2_view_slot_size>& bytes,
 			const float tan_left, const float tan_right, const float tan_down,
-			const float tan_up, const float reverse_z_scale) noexcept
+			const float tan_up, const float reverse_z_scale,
+			const float jitter_ndc_x = 0.0f, const float jitter_ndc_y = 0.0f,
+			const float culling_margin_x = 0.0f, const float culling_margin_y = 0.0f) noexcept
 		{
 			const auto width = tan_right - tan_left;
 			const auto height = tan_up - tan_down;
@@ -193,8 +198,8 @@ namespace vr::engine_stereo_view
 			std::array<float, 16> matrix{};
 			matrix[0] = 2.0f / width;
 			matrix[5] = 2.0f / height;
-			matrix[8] = -(tan_right / width + tan_left / width);
-			matrix[9] = -(tan_up / height + tan_down / height);
+			matrix[8] = -(tan_right / width + tan_left / width) + jitter_ndc_x;
+			matrix[9] = -(tan_up / height + tan_down / height) + jitter_ndc_y;
 			matrix[11] = 1.0f;
 			matrix[14] = reverse_z_scale;
 			std::memcpy(bytes.data() + projection_matrix_offset,
@@ -203,8 +208,8 @@ namespace vr::engine_stereo_view
 			// Native Umbra (2AF550) and near-frustum consumers (779FA0)
 			// reconstruct a symmetric frustum from these legacy scalars.
 			// Half the off-axis width/height clips its longer side.
-			const auto half_width = std::max(-tan_left, tan_right);
-			const auto half_height = std::max(-tan_down, tan_up);
+			const auto half_width = std::max(-tan_left, tan_right) + culling_margin_x;
+			const auto half_height = std::max(-tan_down, tan_up) + culling_margin_y;
 			write_float(bytes, tan_half_x_offset, half_width);
 			write_float(bytes, tan_half_y_offset, half_height);
 			write_float(bytes, secondary_tan_half_x_offset, half_width);
@@ -243,9 +248,11 @@ namespace vr::engine_stereo_view
 
 			const auto& projection = config.eyes[config.view_eye];
 			const auto reverse_z_scale = vr_near_distance(natural,config.half_eye_offset_units);
+			const auto fsr3_jitter = render_tuning::sample_fsr3_jitter(config.pair_id);
 			return write_projection(output.bytes, projection.tan_left,
 				projection.tan_right, projection.tan_down, projection.tan_up,
-				reverse_z_scale);
+				reverse_z_scale, fsr3_jitter.ndc_x, fsr3_jitter.ndc_y,
+				right_culling_tangent_margin, bottom_culling_tangent_margin);
 		}
 	}
 
@@ -277,7 +284,8 @@ namespace vr::engine_stereo_view
 
 	bool derive_culling_union(const void* const natural_slot,
 		const std::array<engine_stereo_bridge::render_config, 2>& configs,
-		culling_union_slot& output,float screen_scope_aspect) noexcept
+		culling_union_slot& output,float screen_scope_aspect,
+		float culling_reference_distance) noexcept
 	{
 		output = {};
 		if (natural_slot == nullptr || !coherent_configs(configs)) return false;
@@ -296,7 +304,10 @@ namespace vr::engine_stereo_view
 		const auto& first = (mask == 0x2u) ? configs[1].eyes[configs[1].view_eye] : configs[0].eyes[configs[0].view_eye];
 		const auto& second = (mask == 0x1u) ? configs[0].eyes[configs[0].view_eye] : configs[1].eyes[configs[1].view_eye];
 		output.near_distance_units = reverse_z_scale;
-		output.horizontal_origin_expansion = half_ipd / reverse_z_scale;
+		const auto expansion_distance = (culling_reference_distance > reverse_z_scale &&
+			std::isfinite(culling_reference_distance))
+			? culling_reference_distance : reverse_z_scale;
+		output.horizontal_origin_expansion = half_ipd / expansion_distance;
 		if (!std::isfinite(output.horizontal_origin_expansion) ||
 			output.horizontal_origin_expansion <= 0.0f ||
 			output.horizontal_origin_expansion > 20.0f) return false;
@@ -307,11 +318,13 @@ namespace vr::engine_stereo_view
 		// plane, so expanding by halfIPD/near encloses both translated frusta
 		// for the complete visible depth range, including near geometry.
 		output.tan_left = std::min(first.tan_left, second.tan_left) -
-			output.horizontal_origin_expansion;
+			output.horizontal_origin_expansion - edge_culling_tangent_margin;
 		output.tan_right = std::max(first.tan_right, second.tan_right) +
 			output.horizontal_origin_expansion + right_culling_tangent_margin;
-		output.tan_down = std::min(first.tan_down, second.tan_down);
-		output.tan_up = std::max(first.tan_up, second.tan_up);
+		output.tan_down = std::min(first.tan_down, second.tan_down) -
+			bottom_culling_tangent_margin;
+		output.tan_up = std::max(first.tan_up, second.tan_up) +
+			edge_culling_tangent_margin;
 		if(screen_scope_aspect>0)
 		{
 			// This scene is completely covered by the fixed scope compositor. Its
@@ -324,9 +337,21 @@ namespace vr::engine_stereo_view
 			output.tan_right=std::max(.1f,x)+output.horizontal_origin_expansion+right_culling_tangent_margin;
 			output.tan_down=-std::max(.1f,y);output.tan_up=std::max(.1f,y);
 		}
+		else
+		{
+			// Symmetrize the culling envelope so matrix[8] == 0 and matrix[9] == 0,
+			// eliminating any asymmetric clipping bias for DPVS and Hull Shaders.
+			const float sym_x = std::max(-output.tan_left, output.tan_right);
+			const float sym_y = std::max(-output.tan_down, output.tan_up);
+			output.tan_left = -sym_x;
+			output.tan_right = sym_x;
+			output.tan_down = -sym_y;
+			output.tan_up = sym_y;
+		}
 		rebuild_view_rotation(output.bytes);
 		if (!write_projection(output.bytes, output.tan_left, output.tan_right,
-			output.tan_down, output.tan_up, reverse_z_scale))
+			output.tan_down, output.tan_up, reverse_z_scale, 0.0f, 0.0f, 0.0f,
+			screen_scope_aspect > 0 ? 0.0f : edge_culling_tangent_margin))
 		{
 			output = {};
 			return false;
@@ -355,8 +380,9 @@ namespace vr::engine_stereo_view
 		// plane order: right edge, left edge, bottom edge, top edge.
 		const std::array<float, 4> slopes{
 			std::max(a.tan_right, b.tan_right) + right_culling_tangent_margin,
-			-std::min(a.tan_left, b.tan_left),
-			-std::min(a.tan_down, b.tan_down), std::max(a.tan_up, b.tan_up)};
+			-std::min(a.tan_left, b.tan_left) + edge_culling_tangent_margin,
+			-std::min(a.tan_down, b.tan_down) + bottom_culling_tangent_margin,
+			std::max(a.tan_up, b.tan_up) + edge_culling_tangent_margin};
 		std::array<std::array<float, 4>, 4> planes{};
 		for (std::size_t plane{}; plane < planes.size(); ++plane)
 		{

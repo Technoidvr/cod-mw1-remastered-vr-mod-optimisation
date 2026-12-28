@@ -34,6 +34,7 @@ namespace vr::gameplay::weapons::javelin_screen
 		namespace probe=diagnostics::screen;
 		game::dvar_t* option{};
 		game::dvar_t* head_aim_option{};
+		game::dvar_t* physical_screen_option{};
 		std::atomic_bool alive{true};
 		std::mutex mutex;
 		proximity_controls proximity;
@@ -78,11 +79,16 @@ namespace vr::gameplay::weapons::javelin_screen
 			std::array<spatial_panel::projected_quad, 2> canvas{};
 			auxiliary_scene::request request{};
 			std::array<std::array<float, 4>, 2> windows{}; // MWR: per-eye crop of the eye image.
+			bool physical{};
 		};
 		thread_local pair_state pair;
 		thread_local spatial_panel::renderer renderer;
 		thread_local screen_scope::anchored_plane plane;
 		thread_local std::shared_ptr<const native_hud_capture::frame> retained_ink;
+		bool use_physical_screen(const selection& state) noexcept
+		{
+			return physical_screen_option && physical_screen_option->current.enabled && state.javelin;
+		}
 		selection current() noexcept
 		{
 			selection value;
@@ -91,7 +97,7 @@ namespace vr::gameplay::weapons::javelin_screen
 				value = selected;
 			}
 			const auto now = controller_input::clock::now();
-			if (!enabled() || now < value.at || now - value.at > 150ms)
+			if (!enabled() || now < value.at || now - value.at > 1000ms)
 				return {};
 			return value;
 		}
@@ -231,6 +237,7 @@ namespace vr::gameplay::weapons::javelin_screen
 			const auto record=gsl::finally([&]{probe::javelin_scope.record(observed);});
 			if (!pair.epoch || event.views.screen_scope_epoch)
 			{
+				auxiliary_scene::weapon_display_physical.store(false, std::memory_order_relaxed);
 				plane = {};
 				retained_ink.reset();
 				return {};
@@ -294,6 +301,117 @@ namespace vr::gameplay::weapons::javelin_screen
 					retained_ink = pair.ink;
 				observed.hud_retained=pair.ink&&pair.ink!=capture.ink;observed.layer_mask=pair.ink?1:0;
 				observed.stage="plan_geometry";
+				if (use_physical_screen(state))
+				{
+					auxiliary_scene::weapon_display_physical.store(true, std::memory_order_relaxed);
+					muzzle_frame muzzle = current_muzzle();
+					hands::vec clu_center{}, forward{}, right{}, up{};
+					if (!clu_frame(muzzle, clu_center, forward, right, up))
+					{
+						{
+							const std::lock_guard lock(mutex);
+							muzzle = camera.aim;
+						}
+						if (!clu_frame(muzzle, clu_center, forward, right, up))
+						{
+							observed.rejected |= probe::plane;
+							return {};
+						}
+					}
+					const auto screen_center = hands::sub(clu_center, hands::scale(forward, 0.005f * muzzle.units_per_meter));
+					const float screen_w = 0.095f * muzzle.units_per_meter;
+					const float screen_h = screen_w / canvas_aspect;
+					spatial_panel::quad world_quad{};
+					if (!spatial_panel::billboard(screen_center, right, up, screen_w, screen_h, world_quad))
+					{
+						observed.rejected |= probe::plane;
+						return {};
+					}
+					constexpr float zoom_half_y = 0.28f;
+					const auto aim_pt = hands::add(muzzle.position, hands::scale(muzzle.axis[0], 5000.f));
+					spatial_panel::matrix vp0{};
+					for (unsigned eye = 0; eye < 2; ++eye)
+					{
+						spatial_panel::matrix vp{};
+						std::memcpy(vp.data(),
+						            event.views.eyes[eye].bytes.data() +
+						                engine_stereo_view::h2_current_view_projection_offset,
+						            sizeof(vp));
+						if (eye == 0) vp0 = vp;
+						if (!spatial_panel::project(world_quad,
+						                            event.model_origins.eyes[eye],
+						                            vp,
+						                            0.001f,
+						                            pair.canvas[eye],
+						                            false,
+						                            spatial_panel::clip_mode::hardware))
+						{
+							observed.rejected |= probe::projection;
+							return {};
+						}
+						engine_stereo_bridge::eye_projection projection;
+						std::array<float, 4> base_win{};
+						if (!engine_stereo_view::read_projection(event.views.eyes[eye], projection) ||
+						    !screen_scope::window(projection, zoom_half_y * canvas_aspect, zoom_half_y, base_win))
+						{
+							reason = "native Javelin FOV rejected";
+							observed.rejected |= probe::window;
+							observed.crop = base_win;
+							return {};
+						}
+						float u_c = 0.5f, v_c = 0.5f;
+						spatial_panel::vec4 clip{};
+						for (unsigned c = 0; c < 4; ++c)
+						{
+							clip[c] = vp[12 + c];
+							for (unsigned axis = 0; axis < 3; ++axis)
+								clip[c] += (aim_pt[axis] - event.model_origins.eyes[eye][axis]) * vp[axis * 4 + c];
+						}
+						if (std::isfinite(clip[0]) && std::isfinite(clip[1]) && std::isfinite(clip[3]) && clip[3] > 0.001f)
+						{
+							const float px = clip[0] / clip[3] * 0.5f + 0.5f;
+							const float py = 0.5f - clip[1] / clip[3] * 0.5f;
+							if (std::isfinite(px) && std::isfinite(py))
+							{
+								u_c = std::clamp(px, 0.f, 1.f);
+								v_c = std::clamp(py, 0.f, 1.f);
+							}
+						}
+						const float wx = std::clamp(u_c - base_win[2] * 0.5f, 0.f, (std::max)(0.f, 1.f - base_win[2]));
+						const float wy = std::clamp(v_c - base_win[3] * 0.5f, 0.f, (std::max)(0.f, 1.f - base_win[3]));
+						pair.windows[eye] = {wx, wy, base_win[2], base_win[3]};
+						if (!auxiliary_scene::valid_window(pair.windows[eye]))
+						{
+							reason = "native Javelin FOV rejected";
+							observed.rejected |= probe::window;
+							observed.crop = pair.windows[eye];
+							return {};
+						}
+					}
+					const auto front = hands::sub(
+						hands::add(muzzle.position, hands::scale(muzzle.axis[0], 0.35f * muzzle.units_per_meter)),
+						event.model_origins.eyes[0]);
+					const float front_depth = front[0] * vp0[3] + front[1] * vp0[7] + front[2] * vp0[11] + vp0[15];
+					const float near_clip = (std::isfinite(front_depth) && front_depth > 1.f && front_depth < 10000.f) ? front_depth : 0.f;
+					auxiliary_scene::request request;
+					request.window = pair.windows[0];
+					request.eye = 0;
+					request.owner = state.owner.weapon;
+					request.generation = state.owner.instance_generation;
+					request.reference = state.reference;
+					request.revision = pair.epoch;
+					request.near_distance = near_clip;
+					request.native_center = false;
+					request.valid = true;
+					pair.physical = true;
+					pair.request = request;
+					observed.stage = "planned";
+					observed.crop = request.window;
+					observed.success = true;
+					++planned;
+					return request;
+				}
+				auxiliary_scene::weapon_display_physical.store(false, std::memory_order_relaxed);
 				spatial_panel::vec3 position{};
 				float separation{};
 				for (unsigned i = 0; i < 3; ++i)
@@ -430,6 +548,57 @@ namespace vr::gameplay::weapons::javelin_screen
 			};
 			try
 			{
+				if (pair.physical)
+				{
+					probe::check(observed.rejected,pair.pair==event.pair_id,probe::pair);
+					probe::check(observed.rejected,pair.publication==event.views.eyes[event.eye].publication,probe::publication);
+					probe::check(observed.rejected,pair.device==event.device_generation,probe::device);
+					probe::check(observed.rejected,pair.epoch==event.views.weapon_display_epoch,probe::epoch);
+					if(pair.ink)probe::check(observed.rejected,pair.ink->context==observed.context,probe::hud_context);
+					const auto* aux_req = event.auxiliary;
+					const bool use_aux = event.auxiliary_image && aux_req && aux_req->valid &&
+						aux_req->owner == pair.request.owner &&
+						aux_req->generation == pair.request.generation &&
+						aux_req->revision == pair.epoch &&
+						aux_req->reference == pair.request.reference;
+					ID3D11ShaderResourceView* feed = use_aux ? event.auxiliary_image : source;
+					const spatial_panel::vec4 feed_window = use_aux ? spatial_panel::vec4{0, 0, 1, 1} : pair.windows[event.eye];
+					probe::check(observed.rejected,feed!=nullptr,probe::auxiliary_image);
+					if (pair.pair != event.pair_id ||
+					    pair.publication != event.views.eyes[event.eye].publication ||
+					    pair.device != event.device_generation ||
+					    pair.epoch != event.views.weapon_display_epoch || !pair.request.valid ||
+					    (pair.ink && pair.ink->context != reinterpret_cast<std::uintptr_t>(context)) || !feed)
+					{
+						reason = "display frame unavailable";
+						return;
+					}
+					auto* ink = pair.ink ? pair.ink->view.Get() : nullptr;
+					if (!renderer.draw_screen_scope(context,
+					                                feed,
+					                                ink,
+					                                target,
+					                                pair.canvas[event.eye],
+					                                event.width,
+					                                event.height,
+					                                nullptr,
+					                                nullptr,
+					                                feed_window,
+					                                false,
+					                                0.85f))
+					{
+						reason = "display composition rejected";
+						probe::draw_result(observed,renderer.last_scope_draw());
+						observed.rejected|=probe::composition;
+						return;
+					}
+					++drawn;
+					probe::draw_result(observed,renderer.last_scope_draw());
+					observed.stage="composed";observed.success=true;
+					reason = pair.ink ? "physical Javelin CLU screen and HUD"
+					                  : "physical Javelin CLU screen; native HUD temporarily absent";
+					return;
+				}
 				probe::check(observed.rejected,pair.pair==event.pair_id,probe::pair);
 				probe::check(observed.rejected,pair.publication==event.views.eyes[event.eye].publication,probe::publication);
 				probe::check(observed.rejected,pair.device==event.device_generation,probe::device);
@@ -556,7 +725,7 @@ namespace vr::gameplay::weapons::javelin_screen
 		if (!value.owner.weapon || value.owner.id() != owner.id())
 			return true;
 		const auto now = controller_input::clock::now();
-		return now >= value.at && now - value.at <= 150ms && value.control.open && value.control.fire_ready;
+		return now >= value.at && now - value.at <= 1000ms && value.control.open && value.control.fire_ready;
 	}
 	bool lock_aim(const hold& owner, muzzle_frame& aim) noexcept
 	{
@@ -568,7 +737,7 @@ namespace vr::gameplay::weapons::javelin_screen
 		}
 		const auto now = controller_input::clock::now();
 		if (!value.control.open || value.owner.id() != owner.id() || captured.epoch != value.epoch ||
-		    now < captured.at || now - captured.at > 150ms || captured.aim.owner.id() != owner.id() ||
+		    now < captured.at || now - captured.at > 1000ms || captured.aim.owner.id() != owner.id() ||
 		    captured.aim.owner.rear_revision != owner.rear_revision)
 			return false;
 		aim = captured.aim;
@@ -591,6 +760,7 @@ namespace vr::gameplay::weapons::javelin_screen
 		return camera.epoch;
 	}
 	bool head_aim() noexcept {return head_aim_option && head_aim_option->current.enabled;}
+	bool physical_screen() noexcept {return use_physical_screen(current());}
 	void apply_camera(float* origin, float (*axis)[3], bool allowed, float* tan_half) noexcept
 	{
 		const auto value = current();
@@ -605,7 +775,11 @@ namespace vr::gameplay::weapons::javelin_screen
 		    display_profile(muzzle.profile_id) &&
 		    ready(muzzle, value.owner, frame.reference_generation, controller_input::clock::now()))
 		{
-			if (head_aim())
+			if (use_physical_screen(value))
+			{
+				next = {muzzle, value.epoch, controller_input::clock::now()};
+			}
+			else if (head_aim())
 			{
 				// Head aim (vr_launcherHeadAim): the display and the lock view stay
 				// on the head camera; the launcher only has to be at the shoulder.
@@ -613,6 +787,10 @@ namespace vr::gameplay::weapons::javelin_screen
 				std::copy(origin, origin + 3, head.position.begin());
 				for (unsigned i = 0; i < 3; ++i) std::copy(axis[i], axis[i] + 3, head.axis[i].begin());
 				next = {head, value.epoch, controller_input::clock::now()};
+				fov_in_x = tan_half[0]; fov_in_y = tan_half[1];
+				tan_half[0] = half_y * canvas_aspect;
+				tan_half[1] = half_y;
+				fov_out_y = half_y;
 			}
 			else
 			{
@@ -620,13 +798,11 @@ namespace vr::gameplay::weapons::javelin_screen
 				std::copy(muzzle.position.begin(), muzzle.position.end(), origin);
 				for (unsigned i = 0; i < 3; ++i)
 					std::copy(muzzle.axis[i].begin(), muzzle.axis[i].end(), axis[i]);
+				fov_in_x = tan_half[0]; fov_in_y = tan_half[1];
+				tan_half[0] = half_y * canvas_aspect;
+				tan_half[1] = half_y;
+				fov_out_y = half_y;
 			}
-			// Preserve optical framing during native reload and ADS interpolation.
-			// HUD projection sees this same corrected widescreen camera.
-			fov_in_x = tan_half[0]; fov_in_y = tan_half[1];
-			tan_half[0] = half_y * canvas_aspect;
-			tan_half[1] = half_y;
-			fov_out_y = half_y;
 		}
 		const std::lock_guard lock(mutex);
 		camera = next;
@@ -644,6 +820,11 @@ namespace vr::gameplay::weapons::javelin_screen
 			    true,
 			    game::DVAR_FLAG_SAVED,
 			    "Independent Javelin display while the actual eyepiece is close to the eyes");
+			physical_screen_option = dvars::register_bool(
+			    "vr_javelinPhysicalScreen",
+			    true,
+			    game::DVAR_FLAG_SAVED,
+			    "Mount the Javelin CLU display physically on the launcher in 3D stereo");
 			// UIIntWatch's JavelinActive case: CALL followed by TEST AL,AL and
 			// SETNE into its integer result. Do not detour the shared getter: its
 			// other callers include target drawing and non-UI native code.
@@ -707,6 +888,7 @@ namespace vr::gameplay::weapons::javelin_screen
 			lock_ads_call = nullptr;
 			auxiliary_scene::weapon_display_plan = nullptr;
 			auxiliary_scene::weapon_display_epoch = nullptr;
+			auxiliary_scene::weapon_display_physical.store(false, std::memory_order_relaxed);
 			composition_registration.reset();
 		}
 	};

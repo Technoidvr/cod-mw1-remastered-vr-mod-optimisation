@@ -6,6 +6,12 @@
 
 namespace vr::gameplay::weapons::carry
 {
+	inline bool is_pistol_profile(const profile& source) noexcept
+	{
+		return source.aiming == aim_rule::rear_hand &&
+			!source.melee && !source.defense && !source.launcher &&
+			source.id.find("designator") == std::string_view::npos;
+	}
 	inline hands::quat control_basis(const profile& source,const hands::anchor& grip,hands::quat neutral,int hand) noexcept
 	{
 		// Inventory blades follow the same anatomical wrist as the empty VR hand.
@@ -34,6 +40,14 @@ namespace vr::gameplay::weapons::carry
 			for(int h=0;h<2;++h)supports[h]=support_grip(source,h,library.mirror_basis[rig.arms[h].wrist]);
 			for(int h=0;h<2;++h)rotations[h]=control_basis(source,controls[h],library.neutral_wrists[h],h);
 			if(source.melee)value.control_rotations=&rotations;
+			else if(is_pistol_profile(source))
+			{
+				// +10 deg around local +Y (left) pitches the +X barrel 10 deg downward (-Z).
+				constexpr hands::quat pistol_pitch_down{0.0f, 0.08715574f, 0.0f, 0.99619470f};
+				for(int h=0;h<2;++h)
+					rotations[h]=hands::normalize(hands::multiply(rotations[h],pistol_pitch_down));
+				value.control_rotations=&rotations;
+			}
 			if(source.control_grips)
 			{
 				value.authored_rear=int(valid_hand(owner.rear)?owner.rear:owner.pose_rear);

@@ -15,6 +15,8 @@
 #include "movie_presentation.hpp"
 #include "dxvk_interop.hpp"
 #include "render_tuning.hpp"
+#include "eye_dlss_upscaler.hpp"
+#include "eye_fsr3_upscaler.hpp"
 
 #include <openvr.h>
 
@@ -1937,11 +1939,31 @@ namespace vr::openvr
 			// Standard OpenVR D3D11 path: submit the ordinary same-device ring texture
 			// filled by the proven, immediate-context-ordered target-4 copy. No shared
 			// handle, cross-device import, CPU readback, compatibility path, or Flush exists.
-			Texture_t texture{prepared_native_pair_[index].color.Get(),
+			ID3D11Texture2D* submit_tex = prepared_native_pair_[index].color.Get();
+			const std::uint32_t eye_w = status_.eyes[index].width;
+			const std::uint32_t eye_h = status_.eyes[index].height;
+			if (direct_graphics_ && submit_tex && eye_w > 0 && eye_h > 0)
+			{
+				const bool dlss_requested = eye_dlss_upscaler::is_enabled();
+				if (ID3D11Texture2D* dlss_out = nullptr;
+				    dlss_requested &&
+				    eye_dlss_upscaler::upscale_eye(static_cast<std::uint32_t>(index), direct_graphics_, submit_tex, eye_w, eye_h, dlss_out) &&
+				    dlss_out)
+				{
+					submit_tex = dlss_out;
+				}
+				else if (ID3D11Texture2D* upscaled = nullptr;
+				         eye_fsr3_upscaler::upscale_eye(static_cast<std::uint32_t>(index), direct_graphics_, submit_tex, eye_w, eye_h, upscaled, dlss_requested) &&
+				         upscaled)
+				{
+					submit_tex = upscaled;
+				}
+			}
+			Texture_t texture{submit_tex,
 				TextureType_DirectX, ColorSpace_Linear};
 			const VRTextureBounds_t bounds{0.0f, 0.0f, 1.0f, 1.0f};
 			diagnostics::gpu_interop_entered(
-				reinterpret_cast<std::uintptr_t>(prepared_native_pair_[index].color.Get()), index);
+				reinterpret_cast<std::uintptr_t>(submit_tex), index);
 			const auto submit_exit = gsl::finally([]()
 			{
 				diagnostics::gpu_interop_exited();

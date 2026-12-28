@@ -3,6 +3,7 @@
 #include "independent_fire_runtime.hpp"
 #include "view_aimed_weapon.hpp"
 #include "weapon_recoil.hpp"
+#include "weapon_fire_selector.hpp"
 #include "independent_fire_clock.hpp"
 #include "native_ballistics.hpp"
 #include "native_carry_model.hpp"
@@ -120,6 +121,7 @@ namespace vr::gameplay::weapons::independent_fire
 			{value.clock.cancel();value.reason="unsupported native firing timing";continue;}
 			const auto manual=tube::current(item.id);
 			if(manual.active && manual.definition && tube::levered(manual.definition->ammunition))t=mechanical_cycle_timing();
+			else fire_selector::update_and_apply(item.id,owner,input,now,t);
 			if (!value.clock.due(input,owner,true,fresh,now,command_time,t))
 			{value.reason=fresh ? "waiting for trigger/cadence" : "waiting for current weapon pose";continue;}
 			++value.attempts;
@@ -173,6 +175,10 @@ namespace vr::gameplay::weapons::independent_fire
 		void post_unpack() override
 		{
 			initialized=native_ballistics::initialize();
+			command::add("vr_firemode",[] {
+				fire_selector::request_cycle();
+				console::info("[VR] Cycling fire mode (AUTO / 3-RD / SEMI)\n");
+			});
 			command::add("vr_dual_fire_status",[] {scheduler::once([] {
 				std::ostringstream out;out << "initialized=" << initialized << " dual=" << dual() << " command_time=" << last_command << " same_tick_pairs=" << same_tick_pairs << ' ' << native_ballistics::rebase_status() << '\n';
 				for (const auto& entry:instances.entries()) if (const auto& v=entry.value;v.id) out << "weapon=" << v.id.weapon << " instance=" << v.id.generation << " attempts=" << v.attempts
@@ -182,7 +188,7 @@ namespace vr::gameplay::weapons::independent_fire
 					utils::io::write_file_atomic("minidumps/overlord-dual-fire.txt",text);},scheduler::pipeline::async);
 			},scheduler::pipeline::server);});
 		}
-		void pre_destroy() override {alive=false;}
+		void pre_destroy() override {alive=false;fire_selector::clear();}
 	};
 }
 REGISTER_COMPONENT(vr::gameplay::weapons::independent_fire::component)

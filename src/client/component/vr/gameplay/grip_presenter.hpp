@@ -32,10 +32,16 @@ namespace vr::gameplay::weapons
 				reset();
 				return {};
 			}
+			const bool stale_gap = now < last_time_ || now - last_time_ > std::chrono::milliseconds(2000);
 			if (owner.id() != weapon_ || owner.rear_revision != rear_revision_ || assembly != assembly_ ||
-				input.reference_generation != reference_ || now < last_time_ ||
-				now - last_time_ > std::chrono::milliseconds(150))
-				reset();
+				input.reference_generation != reference_ || stale_gap)
+			{
+				const bool keep_support = authoritative_support && valid_hand(owner.support) &&
+					owner.id() == weapon_ && owner.rear_revision == rear_revision_ &&
+					assembly == assembly_ && input.reference_generation == reference_;
+				if (keep_support) blend_ = 1.f;
+				else reset();
+			}
 			const float dt =
 				last_time_ == controller_input::clock::time_point{}
 					? 0.0f

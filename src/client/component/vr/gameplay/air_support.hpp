@@ -10,6 +10,10 @@ namespace vr::gameplay::air_support
 {
 	// Hand that points while the native designator is the current weapon; -1 otherwise.
 	int pointing_hand() noexcept;
+	// Hand that holds the selected claymore; -1 otherwise.
+	int held_claymore_hand() noexcept;
+	// Hand that holds the selected air support laser designator; -1 otherwise.
+	int held_designator_hand() noexcept;
 	// Claymore: hand to the floor + Grip selects it; the plant needs one native attack.
 	bool plant_attack_requested() noexcept;
 	// FinishMove: the pointing hand's direction replaces the head in the native view.

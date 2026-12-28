@@ -33,6 +33,10 @@ namespace mwr_port
 		"camera",
 		"vr",
 		"vr::engine_stereo_renderer",
+		"vr::eye_motion_vectors",
+		"vr::eye_fsr3_upscaler",
+		"vr::eye_dlss_upscaler",
+		"vr::eye_framegen",
 		"vr::native_post_aa", // Per-eye SMAA T2x/Filmic history readers (MWR 0x140072E25/0x140073090).
 		"vr::shader_preload", // Lock native shader warmup off, including hardware optimization and LUI/config writes.
 		// Phase 3: VR menu panels and native HUD capture

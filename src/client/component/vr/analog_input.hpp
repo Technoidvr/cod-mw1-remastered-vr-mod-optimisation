@@ -47,7 +47,7 @@ namespace vr::controller_input
 				std::isfinite(policy.press) && std::isfinite(policy.release) &&
 				policy.release >= 0 && policy.release <= policy.press && policy.press <= 1;
 			if (!active || !active_ || policy != policy_ || now < at_ ||
-				now - at_ > std::chrono::milliseconds(150))
+				now - at_ > std::chrono::milliseconds(2000))
 				down_ = false;
 			if (active)
 			{

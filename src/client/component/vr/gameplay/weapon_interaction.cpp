@@ -41,6 +41,8 @@ namespace vr::gameplay::weapons
 		game::dvar_t* aim_assist_strength{};
 		game::dvar_t* recoil_enabled{};
 		game::dvar_t* recoil_penalty{};
+		game::dvar_t* recoil_natural{};
+		game::dvar_t* recoil_strength{};
 		recoil::state recoil_state;
 		std::atomic<std::uint64_t> applied{}, rejected{}, obstructed{};
 		std::atomic<std::uint64_t> spread_applied{}, spread_rejected{};
@@ -157,7 +159,7 @@ namespace vr::gameplay::weapons
 			const auto driver = owner.holding_hand();
 			if (!gameplay_active(input) || !scripted_control::firing_allowed(entity->client) || now < input.sampled_at ||
 				!valid_hand(driver) || !input.grip[int(driver)].valid || !input.aim[int(driver)].valid ||
-				now - input.sampled_at > std::chrono::milliseconds(150) ||
+				now - input.sampled_at > std::chrono::milliseconds(1000) ||
 				!ready(shot.pose, owner, input.reference_generation, now) ||
 				entity_weapon(entity) != owner.weapon || entity_delivery(entity, owner.weapon)==fire_delivery::unsupported)
 			{
@@ -213,10 +215,16 @@ namespace vr::gameplay::weapons
 				<< "aim_assist_strength=" << (aim_assist_strength ? aim_assist_strength->current.value : 0.f)
 				<< " aim_assist_degrees=" << settings::aim_assist_degrees(
 					aim_assist_strength ? aim_assist_strength->current.value : 0.f) << '\n'
-				<< aim_assist::status()
-				<< "recoil=" << (recoil_enabled && recoil_enabled->current.enabled)
+				<< aim_assist::status();
+			const auto sample = recoil::current_sample(owner,input.reference_generation,controller_input::clock::now());
+			out << "recoil=" << (recoil_enabled && recoil_enabled->current.enabled)
+				<< " natural=" << (!recoil_natural || recoil_natural->current.enabled)
+				<< " strength=" << (recoil_strength ? recoil_strength->current.value : 1.0f)
 				<< " penalty=" << (recoil_penalty ? recoil_penalty->current.integer : 1)
-				<< " climb_degrees=" << recoil::current_climb(owner,input.reference_generation,controller_input::clock::now()) << '\n'
+				<< " climb_degrees=" << sample.pitch_degrees
+				<< " yaw_degrees=" << sample.yaw_degrees
+				<< " roll_degrees=" << sample.roll_degrees
+				<< " kick_mm=" << (sample.kick_back_meters * 1000.f) << '\n'
 				<< "muzzle=[" << pose.position[0] << ',' << pose.position[1] << ',' << pose.position[2]
 				<< "] forward=[" << pose.axis[0][0] << ',' << pose.axis[0][1] << ',' << pose.axis[0][2]
 				<< "] trigger_active/down L=" << input.trigger[0].active << '/' << input.trigger[0].down
@@ -250,14 +258,23 @@ namespace vr::gameplay::weapons
 			const auto* raw_name=definition->szInternalName;
 			const auto name=raw_name ? std::string_view{raw_name,strnlen_s(raw_name,64)} : std::string_view{};
 			degrees *= weapon_scale(name,static_cast<int>(definition->weapClass));
+			const bool natural = !recoil_natural || recoil_natural->current.enabled;
+			const float strength = recoil_strength ? std::clamp(recoil_strength->current.value, 0.f, 2.5f) : 1.f;
+			if (strength <= 0.f) return;
 			const auto mode = recoil_penalty ? std::clamp(recoil_penalty->current.integer, 0, 2) : 1;
-			degrees *= multiplier(static_cast<penalty_mode>(mode), owner.support != hand::none,
-				static_cast<int>(definition->weapClass),name,actual);
-			recoil_state.shot(owner, reference, at, degrees);
+			degrees *= natural
+				? natural_multiplier(static_cast<penalty_mode>(mode), owner.support != hand::none,
+					static_cast<int>(definition->weapClass),name,actual)
+				: multiplier(static_cast<penalty_mode>(mode), owner.support != hand::none,
+					static_cast<int>(definition->weapClass),name,actual);
+			degrees *= strength;
+			recoil_state.shot(owner, reference, at, degrees, natural, owner.support != hand::none);
 		}
-		float current_climb(const hold& owner, std::uint64_t reference, clock::time_point at) noexcept
+		sample current_sample(const hold& owner, std::uint64_t reference, clock::time_point at) noexcept
 		{return alive.load(std::memory_order_relaxed) && recoil_enabled && recoil_enabled->current.enabled ?
-			recoil_state.current(owner, reference, at) : 0.f;}
+			recoil_state.current_sample(owner, reference, at) : sample{};}
+		float current_climb(const hold& owner, std::uint64_t reference, clock::time_point at) noexcept
+		{return current_sample(owner, reference, at).pitch_degrees;}
 		void clear() noexcept { recoil_state.clear(); }
 	}
 
@@ -365,6 +382,10 @@ namespace vr::gameplay::weapons
 			static const char* recoil_modes[]{"all", "long", "off", nullptr};
 			recoil_penalty = dvars::register_enum(settings::recoil_penalty, recoil_modes, 1, game::DVAR_FLAG_SAVED,
 				"Single-hand recoil penalty: all weapons, long weapons, or off");
+			recoil_natural = dvars::register_bool("vr_naturalRecoil", true, game::DVAR_FLAG_SAVED,
+				"Use natural 6-DOF spring-damper weapon recoil with rearward kick, organic yaw/roll, and smooth recovery");
+			recoil_strength = dvars::register_float("vr_recoilStrength", 1.0f, 0.0f, 2.5f, game::DVAR_FLAG_SAVED,
+				"Global multiplier for VR weapon recoil intensity (default 1.0)");
 			constexpr std::uint8_t identity[]{0x48, 0x8d, 0x05, 0xe8, 0x1c, 0x38, 0x02, 0x48,
 											  0x03, 0xf8, 0x8b, 0x47, 0x28, 0x89, 0x42, 0x14};
 			identity_verified = verify(0x1401A94A1, identity); // MWR FinishMove (H2 0x1403D0331)

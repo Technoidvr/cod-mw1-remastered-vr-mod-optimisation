@@ -198,7 +198,7 @@ namespace vr::gameplay::weapons::launcher
 		const std::lock_guard lock(mutex);auto* i=find(ammo.id());if(!i)return false;const auto& v=i->view;
 		const auto now=controller_input::clock::now();
 		const bool allowed=v.active && v.owner.can_fire() && !v.fault && !v.spent && v.fire_armed && !valid_hand(v.rocket.actor) &&
-			ammo.loaded==1 && v.loaded==1 && now>=v.at && now-v.at<=150ms && javelin_screen::allows_fire(v.owner);
+			ammo.loaded==1 && v.loaded==1 && now>=v.at && now-v.at<=1000ms && javelin_screen::allows_fire(v.owner);
 		return shots.allow(ammo.weapon,ammo.instance_generation?ammo.instance_generation:1,command,ammo.loaded,native_ammunition::local_role(ps)==0,allowed);
 	}
 	void consumed(const void* ps,int command,std::uint32_t token,bool alternate,int amount,int side,const native_ammunition::snapshot& before,const native_ammunition::snapshot& after,bool sustained)noexcept

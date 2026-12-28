@@ -84,6 +84,7 @@ namespace vr::eye_composition
 	enum class layer : unsigned
 	{
 		world_equipment,
+		motion_vectors,
 		weapon_guides,
 		optics,
 		weapon_display,
@@ -97,6 +98,10 @@ namespace vr::eye_composition
 		interaction_diagnostics,
 		menu_backdrop,
 		recording_frame,
+		turret_overheat,
+		air_support_laser,
+		wrist_display,
+		visual_tutorial,
 		count
 	};
 	inline std::atomic<std::uint64_t (*)() noexcept> remote_camera_epoch{};
@@ -157,7 +162,9 @@ namespace vr::eye_composition
 			    (static_cast<layer>(i) == layer::spatial_hud || static_cast<layer>(i) == layer::indicators ||
 			     static_cast<layer>(i) == layer::remote_hud))
 				continue;
-			if (value.views.weapon_display_epoch && !visible_on_weapon_display(static_cast<layer>(i)))
+			if (value.views.weapon_display_epoch &&
+			    !auxiliary_scene::weapon_display_physical.load(std::memory_order_relaxed) &&
+			    !visible_on_weapon_display(static_cast<layer>(i)))
 				continue;
 			if (const auto fn = detail::consumers[i].load())
 				fn(value, context, source, output);

@@ -774,30 +774,33 @@ namespace vr::engine_stereo_owner_pass
 	namespace
 	{
 		std::atomic_bool shared_shadows_enabled{true};
+		std::atomic_bool scope_half_rate{false};
 		std::array<std::atomic_uint64_t, 3> shared_shadow_stats{}; // skipped, rendered right, refused
 	}
 	void set_shared_shadows(const bool enabled) noexcept { shared_shadows_enabled.store(enabled); }
+	void set_scope_half_rate(const bool enabled) noexcept { scope_half_rate.store(enabled, std::memory_order_relaxed); }
+	bool scope_half_rate_enabled() noexcept { return scope_half_rate.load(std::memory_order_relaxed); }
 	std::array<std::uint64_t, 3> shared_shadow_counters() noexcept
 	{ return {shared_shadow_stats[0].load(), shared_shadow_stats[1].load(), shared_shadow_stats[2].load()}; }
 	bool begin_shared_shadow_pass(const std::size_t pass) noexcept
 	{
 		auto* const active = active_transaction;
 		if (pass >= 2 || active == nullptr || !*active || !active->production || active->failed ||
-			active->expected_eye_mask != 0x3u ||
+			(active->expected_eye_mask != 0x3u && !active->auxiliary.valid) ||
 			GetCurrentThreadId() != active->owner_thread_id) return false;
 		auto& range = active->shared_shadow[pass];
-		if (active->current_view == 0)
+		if (active->current_view == active->primary_eye)
 		{
 			range = {active->dynamic_index_left_count, active->dynamic_index_left_count, true, false};
 			return false;
 		}
-		if (active->current_view != 1) return false;
+		if (active->current_view >= auxiliary_scene::view_count) return false;
 		// Spot-light atlas (pass 1) re-render differed by 1-92 bytes in ~1/3 of
 		// readback checks (per-eye LOD); only the byte-identical sun pass is shared.
 		if (pass != 0) return false;
-		// An auxiliary (scope) view renders between the eyes and may rewrite the
-		// light maps for its own culled lights: the right eye then renders its own.
-		if (!shared_shadows_enabled.load(std::memory_order_relaxed) || active->auxiliary.valid ||
+		// Auxiliary (scope) view also skips pass 0 so it never overwrites the
+		// shared sun shadow map between eyes; both aux and secondary eye reuse it.
+		if (!shared_shadows_enabled.load(std::memory_order_relaxed) ||
 			!range.closed || active->dynamic_index_right_count != range.begin ||
 			range.end > active->dynamic_index_left_count)
 		{
@@ -813,7 +816,7 @@ namespace vr::engine_stereo_owner_pass
 	void end_shared_shadow_pass(const std::size_t pass) noexcept
 	{
 		auto* const active = active_transaction;
-		if (pass >= 2 || active == nullptr || !*active || active->current_view != 0 ||
+		if (pass >= 2 || active == nullptr || !*active || active->current_view != active->primary_eye ||
 			GetCurrentThreadId() != active->owner_thread_id) return;
 		auto& range = active->shared_shadow[pass];
 		if (!range.open) return;
@@ -1279,7 +1282,7 @@ namespace vr::engine_stereo_owner_pass
 		output.dynamic_upload.data = output.claim.frontend;
 		output.dynamic_upload.thread = output.owner_thread_id;
 		output.dynamic_upload.primary_eye = output.primary_eye;
-		output.auxiliary={};output.auxiliary_complete=false;output.pending_left=false;output.pending_left_eye=output.primary_eye;output.thermal_world=false;
+		output.auxiliary={};output.auxiliary_complete=false;output.auxiliary_reused=false;output.pending_left=false;output.pending_left_eye=output.primary_eye;output.thermal_world=false;
 		if (production)
 		{
 			const eye_composition::event event{output.claim.views,output.records.pair_id,output.device_generation,
@@ -1319,12 +1322,49 @@ namespace vr::engine_stereo_owner_pass
 				output.records.pair_id,output.auxiliary_history,output.auxiliary_next_history,output.auxiliary_reset);});
 			if(accepted)
 			{
-				if(!request.full_thermal)
+				++output.auxiliary_frame_counter;
+				const auto& prev = output.last_auxiliary_request;
+				const bool window_close =
+					std::abs(request.window[0] - prev.window[0]) < 0.04f &&
+					std::abs(request.window[1] - prev.window[1]) < 0.04f &&
+					std::abs(request.window[2] - prev.window[2]) < 0.04f &&
+					std::abs(request.window[3] - prev.window[3]) < 0.04f;
+				const bool can_reuse = scope_half_rate.load(std::memory_order_relaxed) &&
+					((output.auxiliary_frame_counter & 1u) == 0u) &&
+					output.auxiliary_image.view != nullptr &&
+					output.last_auxiliary_device_generation == output.device_generation &&
+					prev.valid &&
+					prev.owner == request.owner &&
+					prev.generation == request.generation &&
+					prev.reference == request.reference &&
+					prev.revision == request.revision &&
+					prev.full_thermal == request.full_thermal &&
+					prev.eye == request.eye &&
+					window_close;
+				if (can_reuse)
 				{
-					const float zero_ssr=0.0f;
-					std::memcpy(output.auxiliary_record.data()+thermal_scene::ssr_offset,&zero_ssr,sizeof(zero_ssr));
+					output.auxiliary = prev;
+					output.auxiliary_complete = true;
+					output.auxiliary_reused = true;
+					observed.stage = "auxiliary_reused";
+					observed.success = true;
 				}
-				output.auxiliary=request;observed.stage="auxiliary_admitted";observed.success=true;
+				else
+				{
+					if(!request.full_thermal)
+					{
+						const float zero_ssr=0.0f;
+						std::memcpy(output.auxiliary_record.data()+thermal_scene::ssr_offset,&zero_ssr,sizeof(zero_ssr));
+					}
+					output.auxiliary=request;
+					output.last_auxiliary_request=request;
+					output.last_auxiliary_device_generation=output.device_generation;
+					observed.stage="auxiliary_admitted";observed.success=true;
+				}
+			}
+			else
+			{
+				output.last_auxiliary_request = {};
 			}
 			if(observed.active||request.valid)probe::auxiliary.record(observed);
 			// The auxiliary must be built from native thermal input BEFORE this
@@ -1341,6 +1381,7 @@ namespace vr::engine_stereo_owner_pass
 		else
 		{
 			output.auxiliary_history.valid=false;
+			output.last_auxiliary_request={};
 		}
 		output.dynamic_upload.single_view = (output.expected_eye_mask != 0x3u && !output.auxiliary.valid);
 		output.dynamic_upload.deferred_only_until_aux = (output.expected_eye_mask != 0x3u && output.auxiliary.valid);
@@ -1979,7 +2020,8 @@ namespace vr::engine_stereo_owner_pass
 					{active.records.pair_id, active.device_generation, eye,
 						active.temporal_history.seeded ||
 						(eye == auxiliary_scene::view_index && active.auxiliary_reset),
-						active.expected_eye_mask != 0x3u})))
+						active.expected_eye_mask != 0x3u,
+						active.context.Get()})))
 				display_error = "destination_route";
 			if (display_error)
 			{
@@ -2015,7 +2057,7 @@ namespace vr::engine_stereo_owner_pass
 				active.current_view=auxiliary_scene::no_view;
 				return true;
 			}
-			if (eye==active.primary_eye && active.auxiliary.valid)
+			if (eye==active.primary_eye && active.auxiliary.valid && !active.auxiliary_reused)
 			{
 				// Preserve primary eye display/depth before the extra owner reuses native
 				// scratch targets. Composition stays outside the native-session lock.

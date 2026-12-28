@@ -469,11 +469,13 @@ namespace vr::native_menu
 	presentation current_presentation() noexcept
 	{
 		if(!installed||!requested)return {};
-		const auto* enabled=game::Dvar_FindVar("vr_enable");
-		if(!enabled||!enabled->current.enabled)return {};
+		static game::dvar_t* enabled{};
+		static game::dvar_t* fullscreen{};
+		if (!enabled) enabled = game::Dvar_FindVar("vr_enable");
+		if (!enabled || !enabled->current.enabled) return {};
 		// Native CG's cinematic draw combines active playback
 		// with this dvar. It is an ownership gate, never playback evidence alone.
-		const auto* fullscreen=game::Dvar_FindVar("cg_cinematicFullscreen");
+		if (!fullscreen) fullscreen = game::Dvar_FindVar("cg_cinematicFullscreen");
 		// MWR AC-130: the gunship monitor is presented flat. The native (non-stereo)
 		// frame with its own HUD goes to the theater surface or the cabin screen.
 		// A pause/options menu over the gunship is an ordinary VR menu panel:
