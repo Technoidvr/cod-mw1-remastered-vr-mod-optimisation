@@ -58,7 +58,7 @@ namespace vr::settings
 	inline constexpr choice_setting scope_render_mode{
 		.name = "vr_scopeRenderMode",
 		.values = {"on", "thermal_only", "off"},
-		.default_index = 0,
+		.default_index = 1,
 		.label_keys = {"choice.scopeRenderOn", "choice.scopeRenderThermalOnly", "choice.scopeRenderOff"}};
 	inline constexpr choice_setting tracer_style{
 		.name = "vr_tracerStyle",

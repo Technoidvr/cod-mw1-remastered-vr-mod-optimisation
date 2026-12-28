@@ -4,6 +4,7 @@
 #include "product.hpp"
 
 #include "engine_stereo_bridge.hpp"
+#include "eye_tracking.hpp"
 #include "frame_capture.hpp"
 #include "half_rate.hpp"
 #include "head_pose_bridge.hpp"
@@ -724,7 +725,13 @@ namespace vr::openxr
 			    .touch_plus = has_extension("XR_META_touch_controller_plus"),
 			    .pico_controller = has_extension("XR_BD_controller_interaction"),
 			    .steam_frame = has_extension("XR_VALVE_frame_controller_interaction")};
-			std::array<const char*, 8> enabled_extensions{};
+			const bool eye_gaze_supported = has_extension("XR_EXT_eye_gaze_interaction");
+			const bool quad_views_supported = has_extension("XR_VARJO_quad_views");
+			const bool fb_foveation_supported = has_extension("XR_FB_foveation");
+			eye_tracking::set_capabilities({eye_gaze_supported, quad_views_supported, fb_foveation_supported, false});
+			console::info("[VR Perf] OpenXR caps: eye_gaze=%d quad_views=%d fb_foveation=%d\n",
+			              eye_gaze_supported, quad_views_supported, fb_foveation_supported);
+			std::array<const char*, 12> enabled_extensions{};
 			std::uint32_t enabled_extension_count{};
 			// MWR: D3D11 or Vulkan (DXVK) graphics binding, selected above.
 			enabled_extensions[enabled_extension_count++] = graphics_extension;
@@ -754,6 +761,10 @@ namespace vr::openxr
 			if (controller_exts.steam_frame)
 			{
 				enabled_extensions[enabled_extension_count++] = "XR_VALVE_frame_controller_interaction";
+			}
+			if (eye_gaze_supported)
+			{
+				enabled_extensions[enabled_extension_count++] = "XR_EXT_eye_gaze_interaction";
 			}
 			XrInstanceCreateInfo instance_info{XR_TYPE_INSTANCE_CREATE_INFO};
 			// Runtimes key per-app settings and quirks on this name: keep the
@@ -1102,6 +1113,7 @@ namespace vr::openxr
 
 		bool teardown_preserving_error() noexcept
 		{
+			eye_tracking::clear();
 			const auto state = status_.state;
 			const auto error = status_.last_error;
 			const auto result = static_cast<XrResult>(status_.last_xr_result);

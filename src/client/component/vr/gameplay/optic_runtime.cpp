@@ -7,6 +7,7 @@
 #include "weapon_interaction.hpp"
 #include "viewmodel_visibility.hpp"
 #include "../eye_composition.hpp"
+#include "../eye_tracking.hpp"
 #include <utils/native_memory.hpp>
 #include "../native_thermal.hpp"
 #include "../settings.hpp"
@@ -26,13 +27,20 @@ namespace vr::gameplay::weapons::optics
 		game::dvar_t* magnification{};
 		game::dvar_t* render_scene{};
 		game::dvar_t* render_mode{};
+		[[nodiscard]] bool is_dedicated_sniper_mission() noexcept
+		{
+			const auto* map = game::Dvar_FindVar("mapname");
+			if (!map || !map->current.string) return false;
+			const std::string_view name{map->current.string};
+			return name == "scoutsniper" || name == "sniperescape";
+		}
 		[[nodiscard]] bool wants_independent_scene(const bool thermal, const bool requires_clearance) noexcept
 		{
 			if (!render_scene || !render_scene->current.enabled)
 				return false;
-			const int mode = render_mode ? render_mode->current.integer : 0;
+			const int mode = render_mode ? render_mode->current.integer : 1;
 			if (mode == 1)
-				return thermal || requires_clearance;
+				return thermal || (requires_clearance && is_dedicated_sniper_mission());
 			if (mode == 2)
 				return false;
 			return true;
@@ -682,6 +690,19 @@ namespace vr::gameplay::weapons::optics
 			composition_registration =
 			    eye_composition::register_consumer(compose, eye_composition::layer::optics);
 			::command::add("vr_debug_aux_eye",[](const ::command::params& p){engine_stereo_owner_pass::set_debug_aux_eye(p.size()>1?std::atoi(p.get(1)):0);});
+			command::add(
+			    "vr_perf_caps",
+			    []
+			    {
+				    const auto caps = eye_tracking::get_capabilities();
+				    console::info(
+				        "[VR Perf] scope_mode=%s eye_gaze_ext=%d eye_gaze_active=%d quad_views_ext=%d fb_foveation_ext=%d single_pass=pending (branch perf/single-pass-eyetracking-scope)\n",
+				        active_scope_mode_label(),
+				        caps.eye_gaze_ext,
+				        caps.eye_gaze_active,
+				        caps.quad_views_ext,
+				        caps.fb_foveation_ext);
+			    });
 			command::add(
 			    "vr_optics_status",
 			    []
