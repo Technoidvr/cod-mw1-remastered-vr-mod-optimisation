@@ -121,10 +121,33 @@ namespace vr::desktop_mirror
 	void draw(const float horizontal_fov)
 	{
 		const auto* viewport = ImGui::GetMainViewport();
+		static const game::dvar_t* aspect_dvar{};
+		if (!aspect_dvar) aspect_dvar = game::Dvar_FindVar("vr_desktopAspect");
+		const int aspect_mode = aspect_dvar ? aspect_dvar->current.integer : 0;
+		float draw_w = viewport->Size.x;
+		float draw_h = viewport->Size.y;
+		ImVec2 draw_pos = viewport->Pos;
+		if (aspect_mode == 0 || aspect_mode == 2)
+		{
+			const float target_aspect = (aspect_mode == 0) ? (16.f / 9.f) : (4.f / 3.f);
+			const float win_aspect = viewport->Size.x / (std::max)(1.f, viewport->Size.y);
+			if (win_aspect > target_aspect + 1e-3f)
+			{
+				draw_h = viewport->Size.y;
+				draw_w = draw_h * target_aspect;
+			}
+			else if (win_aspect < target_aspect - 1e-3f)
+			{
+				draw_w = viewport->Size.x;
+				draw_h = draw_w / target_aspect;
+			}
+			draw_pos = {viewport->Pos.x + (viewport->Size.x - draw_w) * 0.5f,
+			            viewport->Pos.y + (viewport->Size.y - draw_h) * 0.5f};
+		}
 		bool mirror_ready{};
 		const auto publish = gsl::finally([&] {
-			recording_frame::publish_viewport(mirror_ready ? viewport->Size.x : 0,
-				mirror_ready ? viewport->Size.y : 0,horizontal_fov);
+			recording_frame::publish_viewport(mirror_ready ? draw_w : 0,
+				mirror_ready ? draw_h : 0,horizontal_fov);
 		});
 		const auto hwnd = viewport ? static_cast<HWND>(viewport->PlatformHandleRaw) : nullptr;
 		if (hwnd != nullptr && IsIconic(hwnd))
@@ -158,7 +181,7 @@ namespace vr::desktop_mirror
 		}
 
 		const auto crop = eye.recording_crop ? eye.recording_crop : project(eye.projection, eye.width, eye.height,
-			viewport->Size.x, viewport->Size.y, horizontal_fov);
+			draw_w, draw_h, horizontal_fov);
 		requested_fov.store(horizontal_fov, std::memory_order_relaxed);
 		effective_fov.store(crop.horizontal_fov, std::memory_order_relaxed);
 		fov_limited.store(crop.limited, std::memory_order_relaxed);
@@ -171,7 +194,7 @@ namespace vr::desktop_mirror
 		const float amount=stabilization::settings().desktop.amount();
 		smoothing_strength.store(amount,std::memory_order_relaxed);
 		stabilized_view stabilized;
-		const std::array<float,3> current_viewport{viewport->Size.x,viewport->Size.y,horizontal_fov};
+		const std::array<float,3> current_viewport{draw_w,draw_h,horizontal_fov};
 		if(camera_generation!=eye.generation || camera_viewport!=current_viewport)
 		{camera_filter.reset();camera_generation=eye.generation;camera_viewport=current_viewport;}
 		if(std::isfinite(amount) && amount>0)
@@ -218,9 +241,13 @@ namespace vr::desktop_mirror
 		const auto origin = viewport->Pos;
 		draw_list->PushClipRect(origin,
 			{origin.x + viewport->Size.x, origin.y + viewport->Size.y}, true);
+		if (draw_w < viewport->Size.x - 0.5f || draw_h < viewport->Size.y - 0.5f)
+			draw_list->AddRectFilled(origin,
+				{origin.x + viewport->Size.x, origin.y + viewport->Size.y},
+				IM_COL32(0, 0, 0, 255));
 		draw_list->AddCallback(bind_linear_eye_shader, nullptr);
-		draw_list->AddImage(view, origin,
-			{origin.x + viewport->Size.x, origin.y + viewport->Size.y},
+		draw_list->AddImage(view, draw_pos,
+			{draw_pos.x + draw_w, draw_pos.y + draw_h},
 			stabilized.valid?ImVec2{0,0}:ImVec2{crop.u0,crop.v0}, stabilized.valid?ImVec2{1,1}:ImVec2{crop.u1,crop.v1});
 		draw_list->AddCallback(restore_constants,nullptr);
 		draw_list->AddCallback(ImDrawCallback_ResetRenderState, nullptr);

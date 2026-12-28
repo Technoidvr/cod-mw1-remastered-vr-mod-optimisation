@@ -107,9 +107,9 @@ namespace vr::settings
 	inline constexpr std::array stabilization_toggles{
 	    "vr_desktopStabilization", "vr_headStabilization", "vr_handStabilization"};
 	inline constexpr std::array stabilization_strengths{
-	    number_setting{"vr_desktopStabilizationStrength", 50, 0, 100, 1},
+	    number_setting{"vr_desktopStabilizationStrength", 65, 0, 100, 1},
 	    number_setting{"vr_headStabilizationStrength", 30, 0, 100, 1},
-	    number_setting{"vr_handStabilizationStrength", 40, 0, 100, 1}};
+	    number_setting{"vr_handStabilizationStrength", 45, 0, 100, 1}};
 	struct boolean_setting
 	{
 		const char* name;
@@ -187,9 +187,9 @@ namespace vr::settings
 		                              boolean_setting{disable_lens_flare, true},
 		                              boolean_setting{camera_bob, false},
 		                              boolean_setting{recoil, true},
-		                              boolean_setting{stabilization_toggles[0], false},
+		                              boolean_setting{stabilization_toggles[0], true},
 		                              boolean_setting{stabilization_toggles[1], false},
-		                              boolean_setting{stabilization_toggles[2], false},
+		                              boolean_setting{stabilization_toggles[2], true},
 		                              hidden_area_mesh,
 		                              alternate_eye,
 		                              fsr};

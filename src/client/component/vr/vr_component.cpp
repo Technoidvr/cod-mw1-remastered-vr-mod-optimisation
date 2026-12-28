@@ -1042,6 +1042,9 @@ namespace vr
 			vr_desktop_fov = dvars::register_float("vr_desktopFov", desktop_mirror::default_horizontal_fov,
 				30.0f, 120.0f, game::DVAR_FLAG_SAVED,
 				"Desktop horizontal FOV in degrees; limited to the right-eye image, applies immediately");
+			static const char* desktop_aspect_modes[]{"16:9", "window", "4:3", nullptr};
+			dvars::register_enum("vr_desktopAspect", desktop_aspect_modes, 0, game::DVAR_FLAG_SAVED,
+				"Desktop mirror aspect ratio for OBS/capture: 16:9 (default), window, or 4:3");
 
 			callbacks_finalized.store(false, std::memory_order_release);
 			shutdown_started.store(false, std::memory_order_release);

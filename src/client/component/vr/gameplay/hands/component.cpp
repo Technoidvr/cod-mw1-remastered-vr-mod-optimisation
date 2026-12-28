@@ -1041,7 +1041,7 @@ namespace vr::gameplay::hands
 			probe.shoulder_target = shoulders;
 			probe.wrist_offsets = {input.position_offsets_meters[0],input.position_offsets_meters[1],input.position_offsets_meters[2]};
 			auto pose_input = input;
-			const float smooth_strength = one_hand_weapon_smoothing ? one_hand_weapon_smoothing->current.value : 50.f;
+			const float smooth_strength = one_hand_weapon_smoothing ? one_hand_weapon_smoothing->current.value : 65.f;
 			const bool one_handed_smooth = !empty && !selection_transition && owner.can_fire() &&
 			    vr::valid_hand(owner.rear) && owner.support == vr::hand::none && smooth_strength > 0.f && pose_input.focused;
 			if (one_handed_smooth)
@@ -2392,7 +2392,7 @@ namespace vr::gameplay::hands
 			    "Move compatible two-handed sights closer to the eye while aiming");
 			one_hand_weapon_smoothing = dvars::register_float(
 			    "vr_oneHandWeaponSmoothing",
-			    50.f,
+			    65.f,
 			    0.f,
 			    100.f,
 			    game::DVAR_FLAG_SAVED,

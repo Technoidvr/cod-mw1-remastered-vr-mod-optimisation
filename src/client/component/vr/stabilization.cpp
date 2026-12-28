@@ -23,9 +23,10 @@ namespace vr::stabilization
 		void post_unpack() override
 		{
 			constexpr const char* descriptions[]{"Smooth desktop view rotation only", "Light headset micro-jitter filter; may add tracking lag", "Smooth shared hand, aim and interaction poses"};
+			constexpr bool defaults[]{true, false, true};
 			for(unsigned i=0;i<3;++i)
 			{
-				enabled[i]=dvars::register_bool(vr::settings::stabilization_toggles[i],false,game::DVAR_FLAG_SAVED,descriptions[i]);
+				enabled[i]=dvars::register_bool(vr::settings::stabilization_toggles[i],defaults[i],game::DVAR_FLAG_SAVED,descriptions[i]);
 				const auto& s=vr::settings::stabilization_strengths[i];
 				strength[i]=dvars::register_float(s.name,s.default_value,s.min,s.max,game::DVAR_FLAG_SAVED,"Stabilization strength, 0 bypasses; applies immediately");
 			}
