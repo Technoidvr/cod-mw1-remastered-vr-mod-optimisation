@@ -131,10 +131,13 @@ namespace vr::gameplay::equipment::chest_items
 			{
 				const auto& item=s.items[i];if(!item.model || item.quantity<=0 || (i<2 && grenades::occupies_slot(i)))continue;
 				anchor world{};
-				if((i==2 || i==3) && item.in_hand && item.hand>=0 && item.hand<2)
+				const int live_des = (i==3) ? air_support::held_designator_hand() : -1;
+				const bool held_now = (i==3) ? (live_des>=0 && live_des<2) : (i==2 && item.in_hand && item.hand>=0 && item.hand<2);
+				const int held_hand_now = (i==3) ? live_des : item.hand;
+				if(held_now)
 				{
 					head_pose_bridge::world_pose hand_world{};
-					if(!live_input.grip[item.hand].valid || !head_pose_bridge::tracking_to_world(body,live_input.grip[item.hand].tracking,hand_world))continue;
+					if(!live_input.grip[held_hand_now].valid || !head_pose_bridge::tracking_to_world(body,live_input.grip[held_hand_now].tracking,hand_world))continue;
 					// Convert row-major forward/left/up basis to quaternion (column-major columns = axis[0..2]).
 					const auto& m=hand_world.axis;
 					const float m00=m[0][0],m01=m[1][0],m02=m[2][0];
@@ -156,8 +159,15 @@ namespace vr::gameplay::equipment::chest_items
 					}
 					else
 					{
-						world.rotation=normalize(q);
-						world.position=sub(hand_world.position,rotate(world.rotation,item.center));
+						// Hold the radio handset vertically (verified across all 3 prior live poses:
+						// antenna up, keypad facing the player).
+						const quat q_radio{0.70710678f, 0.f, 0.70710678f, 0.f};
+						world.rotation=normalize(multiply(q,q_radio));
+						const float u=body.units_per_meter;
+						const auto base=add(
+							sub(hand_world.position,scale(hand_world.axis[1],0.04f*u)),
+							add(scale(hand_world.axis[0],0.06f*u),scale(hand_world.axis[2],-0.07f*u)));
+						world.position=sub(base,rotate(world.rotation,item.center));
 					}
 				}
 				else world=i==2?stowed_claymore(body,chest,item.center):i==3?stowed_air_support(body,chest,item.center):stowed_chest_item(chest,item_slots[i],scale(item.center,item.scale));
@@ -165,7 +175,7 @@ namespace vr::gameplay::equipment::chest_items
 				std::copy(world.position.begin(),world.position.end(),placement.base.origin);
 				std::copy(world.rotation.begin(),world.rotation.end(),placement.base.quat);
 				float color[4]{1,1,1,1};scene_models::submit(item.model,&placement,scene_models::no_cast_shadow,&lighting[i],color,color,color,8.f,
-					((i==2 || i==3) && item.in_hand)?scene_models::visibility::held_item:scene_models::visibility::native);++submissions;
+					held_now?scene_models::visibility::held_item:scene_models::visibility::native);++submissions;
 			}
 		}
 		scene_models::placement_result prepare(const scene_models::preparation& p,const void* entry,game::GfxPlacement& current,game::GfxPlacement& previous) noexcept

@@ -4,10 +4,13 @@
 #include "../hud_controller.hpp"
 #include "../handedness.hpp"
 #include "../eye_composition.hpp"
+#include "../hud_prompts.hpp"
 #include "../engine_stereo_view.hpp"
 #include "../native_conversion_command_list.hpp"
 #include "native_ammunition.hpp"
 #include "underbarrel_runtime.hpp"
+#include "weapon_fire_selector.hpp"
+#include "world_interaction.hpp"
 #include "component/command.hpp"
 #include "component/console.hpp"
 #include "component/game_text.hpp"
@@ -35,11 +38,11 @@
 namespace vr::gameplay::visual_tutorial
 {
 	inline constexpr unsigned panel_w = 640, panel_h = 384;
-	inline constexpr unsigned hint_w = 224, hint_h = 112;
+	inline constexpr unsigned hint_w = 512, hint_h = 200;
 	inline constexpr int total_steps = 9;
 	inline constexpr const char* training_map_name = "killhouse";
 
-	enum class hint_kind : int { none = 0, reload = 1, holster = 2, air_support = 3, grenade_launcher = 4, grenade_launcher_reload = 5 };
+	enum class hint_kind : int { none = 0, reload = 1, holster = 2, air_support = 3, grenade_launcher = 4, grenade_launcher_reload = 5, pickup_left = 6, pickup_right = 7, pickup_both = 8, fire_mode = 9, action_prompt = 10 };
 
 	namespace detail
 	{
@@ -129,10 +132,25 @@ float4 ps(VSOut v) : SV_Target {
 			Microsoft::WRL::ComPtr<ID3D11ShaderResourceView> panel_srv;
 			Microsoft::WRL::ComPtr<ID3D11Texture2D> hint_tex;
 			Microsoft::WRL::ComPtr<ID3D11ShaderResourceView> hint_srv;
+			Microsoft::WRL::ComPtr<ID3D11Texture2D> pickup_tex;
+			Microsoft::WRL::ComPtr<ID3D11ShaderResourceView> pickup_srv;
+			Microsoft::WRL::ComPtr<ID3D11Texture2D> mode_tex;
+			Microsoft::WRL::ComPtr<ID3D11ShaderResourceView> mode_srv;
+			Microsoft::WRL::ComPtr<ID3D11Texture2D> action_tex;
+			Microsoft::WRL::ComPtr<ID3D11ShaderResourceView> action_srv;
 			std::vector<std::uint32_t> panel_px;
 			std::vector<std::uint32_t> hint_px;
+			std::vector<std::uint32_t> pickup_px;
+			std::vector<std::uint32_t> mode_px;
+			std::vector<std::uint32_t> action_px;
 			std::uint64_t last_panel_ms{};
 			std::uint64_t last_hint_ms{};
+			std::uint64_t last_pickup_ms{};
+			std::uint64_t last_mode_ms{};
+			std::uint64_t last_action_ms{};
+			hint_kind last_pickup_kind{hint_kind::none};
+			int last_mode_id{0};
+			int last_action_key{int(hud_prompts::key::count)};
 			bool ready{};
 		};
 		inline thread_local gpu_state gpu;
@@ -690,11 +708,26 @@ float4 ps(VSOut v) : SV_Target {
 			sp.attempted = true;
 			std::string file;
 			const char* fname = names[std::size_t(slot)];
-			const std::array<std::string, 3> paths{
+			std::string exe_dir;
+			char mod_path[MAX_PATH]{};
+			if (const DWORD len = GetModuleFileNameA(nullptr, mod_path, MAX_PATH); len > 0 && len < MAX_PATH)
+			{
+				exe_dir.assign(mod_path, len);
+				const auto slash = exe_dir.find_last_of("\\/");
+				if (slash != std::string::npos) exe_dir.resize(slash);
+				else exe_dir.clear();
+			}
+			std::vector<std::string> paths{
 				std::string{"vr_tutorial/"} + fname,
 				std::string{"overlord-mwr/vr_tutorial/"} + fname,
 				std::string{"h2-mod/vr_tutorial/"} + fname
 			};
+			if (!exe_dir.empty())
+			{
+				paths.push_back(exe_dir + "/vr_tutorial/" + fname);
+				paths.push_back(exe_dir + "/overlord-mwr/vr_tutorial/" + fname);
+				paths.push_back(exe_dir + "/h2-mod/vr_tutorial/" + fname);
+			}
 			bool read_ok = false;
 			for (const auto& p : paths)
 			{
@@ -704,7 +737,11 @@ float4 ps(VSOut v) : SV_Target {
 					break;
 				}
 			}
-			if (!read_ok) return sp;
+			if (!read_ok)
+			{
+				console::warn("[VR Tutorial] Missing visual asset: %s\n", fname);
+				return sp;
+			}
 			const utils::image img(file);
 			const int w = img.get_width(), h = img.get_height();
 			if (w <= 0 || h <= 0 || w > 2048 || h > 2048) return sp;
@@ -775,18 +812,44 @@ float4 ps(VSOut v) : SV_Target {
 		{
 			const std::uint32_t orange = rgba(255, 140, 26, 255);
 			const std::uint32_t green = rgba(96, 255, 148, 255);
-			const std::uint32_t glow = rgba(255, 140, 26, unsigned(105.f + 135.f * pulse));
-			const int outer = r + int(std::lround(4.f * pulse));
-			c.ring(x, y, outer, 2, active_now ? green : glow);
-			c.ring(x, y, r, 3, active_now ? green : orange);
+			const std::uint32_t glow = rgba(255, 140, 26, unsigned(125.f + 130.f * pulse));
+			const int outer = r + 3 + int(std::lround(5.f * pulse));
+			c.ring(x, y, outer, 3, active_now ? green : glow);
+			c.ring(x, y, r, 4, active_now ? green : orange);
+			c.circle(x, y, std::max(2, r / 4), active_now ? green : rgba(255, 224, 140, 210));
+		}
+
+		inline void draw_pill(canvas& c, int cx, int y, int w, int h, const char* label,
+			std::uint32_t border_col, std::uint32_t text_col, int scale = 1,
+			std::uint32_t fill_col = rgba(22, 32, 44, 240)) noexcept
+		{
+			const int x0 = cx - w / 2;
+			c.fill(x0, y, w, h, fill_col);
+			c.border(x0, y, w, h, 2, border_col);
+			const int text_y = y + (h - 7 * scale) / 2;
+			c.text_center(cx, text_y, label, scale, text_col);
+		}
+
+		inline void draw_arrow_right(canvas& c, int x0, int x1, int cy, std::uint32_t col) noexcept
+		{
+			c.line(float(x0), float(cy), float(x1), float(cy), 2.f, col);
+			c.line(float(x1 - 5), float(cy - 5), float(x1), float(cy), 2.f, col);
+			c.line(float(x1 - 5), float(cy + 5), float(x1), float(cy), 2.f, col);
+		}
+
+		inline void draw_arrow_down(canvas& c, int cx, int y0, int y1, std::uint32_t col) noexcept
+		{
+			c.line(float(cx), float(y0), float(cx), float(y1), 2.f, col);
+			c.line(float(cx - 5), float(y1 - 5), float(cx), float(y1), 2.f, col);
+			c.line(float(cx + 5), float(y1 - 5), float(cx), float(y1), 2.f, col);
 		}
 
 		inline void draw_side_meters(canvas& c, bool is_right, const controller_input::frame& input,
 			const control_highlights& hl, bool fr, float pulse) noexcept
 		{
 			const int side = is_right ? 1 : 0;
-			const int panel_x = is_right ? 512 : 14;
-			const int panel_w_s = 114;
+			const int panel_x = is_right ? 552 : 12;
+			const int panel_w_s = 76;
 			const std::uint32_t orange = rgba(255, 140, 26, 255);
 			const std::uint32_t green = rgba(96, 255, 148, 255);
 			const std::uint32_t cyan = rgba(76, 204, 245, 255);
@@ -794,44 +857,45 @@ float4 ps(VSOut v) : SV_Target {
 			const std::uint32_t white = rgba(235, 245, 252, 255);
 			const std::uint32_t pulse_col = rgba(255, 140, 26, unsigned(130.f + 125.f * pulse));
 
-			c.fill(panel_x, 66, panel_w_s, 198, rgba(14, 22, 30, 232));
-			c.border(panel_x, 66, panel_w_s, 198, 2, outline);
+			c.fill(panel_x, 49, panel_w_s, 252, rgba(14, 22, 30, 232));
+			c.border(panel_x, 49, panel_w_s, 252, 2, outline);
 
 			const char* hand_lbl = is_right
-				? (fr ? "MAIN DROITE" : "RIGHT HAND")
-				: (fr ? "MAIN GAUCHE" : "LEFT HAND");
-			c.text_center(panel_x + panel_w_s / 2, 76, hand_lbl, 1, cyan);
-			c.fill(panel_x + 8, 90, panel_w_s - 16, 1, rgba(70, 110, 132, 180));
+				? (fr ? "DROITE" : "RIGHT")
+				: (fr ? "GAUCHE" : "LEFT");
+			c.text_center(panel_x + panel_w_s / 2, 58, hand_lbl, 1, cyan);
+			c.fill(panel_x + 8, 70, panel_w_s - 16, 1, rgba(70, 110, 132, 180));
 
 			const float trig_v = analog_or_digital(input.trigger_analog[side], input.trigger[side]);
 			const bool trig_hl = is_right ? hl.r_trig : hl.l_trig;
-			const int tx = panel_x + 18;
-			const int gx = panel_x + 68;
-			const int by = 116;
-			if (trig_hl) c.border(tx - 3, by - 3, 32, 92, 2, pulse_col);
-			c.fill(tx, by, 26, 86, rgba(10, 16, 22, 245));
-			c.border(tx, by, 26, 86, 2, trig_v > 0.25f ? green : (trig_hl ? orange : outline));
-			const int tfill = int(std::lround(trig_v * 82.f));
-			if (tfill > 0) c.fill(tx + 2, by + 84 - tfill, 22, tfill, trig_v > 0.5f ? green : orange);
-			c.text_center(tx + 13, by - 14, is_right ? "RT" : "LT", 1, trig_hl ? orange : white);
+			const int tx = panel_x + 11;
+			const int gx = panel_x + 43;
+			const int by = 92;
+			const int bh = 128;
+			if (trig_hl) c.border(tx - 3, by - 3, 28, bh + 6, 2, pulse_col);
+			c.fill(tx, by, 22, bh, rgba(10, 16, 22, 245));
+			c.border(tx, by, 22, bh, 2, trig_v > 0.25f ? green : (trig_hl ? orange : outline));
+			const int tfill = int(std::lround(trig_v * float(bh - 4)));
+			if (tfill > 0) c.fill(tx + 2, by + bh - 2 - tfill, 18, tfill, trig_v > 0.5f ? green : orange);
+			c.text_center(tx + 11, by - 13, is_right ? "RT" : "LT", 1, trig_hl ? orange : white);
 
 			const float grip_v = analog_or_digital(input.squeeze_analog[side], input.squeeze[side]);
 			const bool grip_hl = is_right ? hl.r_grip : hl.l_grip;
-			if (grip_hl) c.border(gx - 3, by - 3, 32, 92, 2, pulse_col);
-			c.fill(gx, by, 26, 86, rgba(10, 16, 22, 245));
-			c.border(gx, by, 26, 86, 2, grip_v > 0.25f ? green : (grip_hl ? orange : outline));
-			const int gfill = int(std::lround(grip_v * 82.f));
-			if (gfill > 0) c.fill(gx + 2, by + 84 - gfill, 22, gfill, grip_v > 0.5f ? green : orange);
-			c.text_center(gx + 13, by - 14, is_right ? "RG" : "LG", 1, grip_hl ? orange : white);
+			if (grip_hl) c.border(gx - 3, by - 3, 28, bh + 6, 2, pulse_col);
+			c.fill(gx, by, 22, bh, rgba(10, 16, 22, 245));
+			c.border(gx, by, 22, bh, 2, grip_v > 0.25f ? green : (grip_hl ? orange : outline));
+			const int gfill = int(std::lround(grip_v * float(bh - 4)));
+			if (gfill > 0) c.fill(gx + 2, by + bh - 2 - gfill, 18, gfill, grip_v > 0.5f ? green : orange);
+			c.text_center(gx + 11, by - 13, is_right ? "RG" : "LG", 1, grip_hl ? orange : white);
 
 			const auto& sv = is_right ? input.turn : input.move;
 			const bool s_hl = is_right ? hl.r_stick : hl.l_stick;
 			const int scx = panel_x + panel_w_s / 2;
-			const int scy = 236;
-			c.circle(scx, scy, 18, rgba(22, 34, 44, 240));
-			c.ring(scx, scy, 18, 2, std::hypot(sv[0], sv[1]) > 0.25f ? green : (s_hl ? orange : outline));
-			const int sdx = scx + int(std::lround(std::clamp(sv[0], -1.f, 1.f) * 10.f));
-			const int sdy = scy - int(std::lround(std::clamp(sv[1], -1.f, 1.f) * 10.f));
+			const int scy = 262;
+			c.circle(scx, scy, 20, rgba(22, 34, 44, 240));
+			c.ring(scx, scy, 20, 2, std::hypot(sv[0], sv[1]) > 0.25f ? green : (s_hl ? orange : outline));
+			const int sdx = scx + int(std::lround(std::clamp(sv[0], -1.f, 1.f) * 11.f));
+			const int sdy = scy - int(std::lround(std::clamp(sv[1], -1.f, 1.f) * 11.f));
 			c.circle(sdx, sdy, 5, std::hypot(sv[0], sv[1]) > 0.25f ? green : white);
 		}
 
@@ -910,45 +974,45 @@ float4 ps(VSOut v) : SV_Target {
 			const auto px = [&](float u) noexcept { return vx + int(std::lround(u * float(vw))); };
 			const auto py = [&](float v) noexcept { return vy + int(std::lround(v * float(vh))); };
 
-			c.text_center(71, 78, fr ? "DOS (ARRIERE)" : "BACK RIG", 1, back_hl ? orange : cyan);
-			c.text_center(569, 78, fr ? "FACE (AVANT)" : "FRONT RIG", 1, front_hl ? orange : cyan);
+			c.text_center(48, 60, fr ? "DOS" : "BACK", 1, back_hl ? orange : cyan);
+			c.text_center(592, 60, fr ? "FACE" : "FRONT", 1, front_hl ? orange : cyan);
 
 			if (back_hl)
 			{
-				draw_orange_callout(c, px(0.232f), py(0.265f), 11, pulse, false);
-				draw_orange_callout(c, px(0.320f), py(0.265f), 11, pulse, false);
-				c.line(128.f, 114.f, float(px(0.232f) - 10), float(py(0.265f)), 2.f, orange);
-				c.text_center(71, 102, fr ? "ARME 1 + 2" : "GUN 1 + 2", 1, orange);
-				c.text_center(71, 116, fr ? "EPAULES G / D" : "L/R SHOULDERS", 1, white);
-				draw_orange_callout(c, px(0.676f), py(0.560f), 10, pulse, false);
-				draw_orange_callout(c, px(0.794f), py(0.560f), 10, pulse, false);
-				c.line(510.f, 184.f, float(px(0.794f) + 10), float(py(0.560f)), 2.f, orange);
-				c.text_center(569, 174, fr ? "2 PISTOLETS" : "2 SIDEARMS", 1, orange);
-				c.text_center(569, 188, fr ? "HANCHES G / D" : "L/R HIPS", 1, white);
-				draw_orange_callout(c, px(0.730f), py(0.435f), 9, pulse, false);
-				c.text_center(71, 188, fr ? "CHARGEURS" : "MAGAZINES", 1, cyan);
-				c.text_center(71, 202, fr ? "TAILLE (GRIP)" : "WAIST (GRIP)", 1, white);
+				draw_orange_callout(c, px(0.232f), py(0.265f), 12, pulse, false);
+				draw_orange_callout(c, px(0.320f), py(0.265f), 12, pulse, false);
+				c.line(90.f, 114.f, float(px(0.232f) - 12), float(py(0.265f)), 2.f, orange);
+				c.text_center(48, 102, fr ? "ARME 1+2" : "GUN 1+2", 1, orange);
+				c.text_center(48, 116, fr ? "EPAULES" : "SHLD L/R", 1, white);
+				draw_orange_callout(c, px(0.676f), py(0.560f), 11, pulse, false);
+				draw_orange_callout(c, px(0.794f), py(0.560f), 11, pulse, false);
+				c.line(550.f, 190.f, float(px(0.794f) + 11), float(py(0.560f)), 2.f, orange);
+				c.text_center(592, 180, fr ? "2 PIST." : "2 PIST.", 1, orange);
+				c.text_center(592, 194, fr ? "HANCHES" : "HIPS L/R", 1, white);
+				draw_orange_callout(c, px(0.730f), py(0.435f), 10, pulse, false);
+				c.text_center(48, 188, fr ? "MAGS" : "MAGS", 1, cyan);
+				c.text_center(48, 202, fr ? "TAILLE" : "WAIST", 1, white);
 			}
 			if (front_hl)
 			{
-				draw_orange_callout(c, px(0.730f), py(0.125f), 10, pulse, false);
-				c.line(510.f, 96.f, float(px(0.730f) + 10), float(py(0.125f)), 2.f, orange);
-				c.text_center(569, 96, "NVG", 1, orange);
+				draw_orange_callout(c, px(0.730f), py(0.125f), 11, pulse, false);
+				c.line(550.f, 82.f, float(px(0.730f) + 11), float(py(0.125f)), 2.f, orange);
+				c.text_center(592, 78, "NVG", 1, orange);
 
-				draw_orange_callout(c, px(0.720f), py(0.280f), 10, pulse, false);
-				draw_orange_callout(c, px(0.785f), py(0.335f), 10, pulse, false);
-				c.line(510.f, 134.f, float(px(0.785f) + 10), float(py(0.335f)), 2.f, orange);
-				c.text_center(569, 126, "GRENADES", 1, orange);
-				c.text_center(569, 140, fr ? "CLAYM/LASER" : "CLAYM/LASER", 1, white);
+				draw_orange_callout(c, px(0.720f), py(0.280f), 11, pulse, false);
+				draw_orange_callout(c, px(0.785f), py(0.335f), 11, pulse, false);
+				c.line(550.f, 130.f, float(px(0.785f) + 11), float(py(0.335f)), 2.f, orange);
+				c.text_center(592, 122, "GRENADES", 1, orange);
+				c.text_center(592, 136, "CLM/LSR", 1, white);
 
-				draw_orange_callout(c, px(0.822f), py(0.455f), 11, pulse, false);
-				c.line(510.f, 178.f, float(px(0.822f) + 10), float(py(0.455f)), 2.f, orange);
-				c.text_center(569, 172, fr ? "BRASSARD 3D" : "3D WRIST HUD", 1, orange);
-				c.text_center(569, 186, "AMMO/OBJ/VIT", 1, white);
+				draw_orange_callout(c, px(0.822f), py(0.455f), 12, pulse, false);
+				c.line(550.f, 174.f, float(px(0.822f) + 12), float(py(0.455f)), 2.f, orange);
+				c.text_center(592, 168, fr ? "BRASSARD" : "WRIST", 1, orange);
+				c.text_center(592, 182, "HUD 3D", 1, white);
 
-				draw_orange_callout(c, px(0.730f), py(0.435f), 9, pulse, false);
-				c.text_center(71, 178, fr ? "CHARGEURS" : "MAGAZINES", 1, cyan);
-				c.text_center(71, 192, fr ? "TAILLE (GRIP)" : "WAIST (GRIP)", 1, white);
+				draw_orange_callout(c, px(0.730f), py(0.435f), 10, pulse, false);
+				c.text_center(48, 178, fr ? "MAGS" : "MAGS", 1, cyan);
+				c.text_center(48, 192, fr ? "TAILLE" : "WAIST", 1, white);
 			}
 		}
 
@@ -969,17 +1033,21 @@ float4 ps(VSOut v) : SV_Target {
 			c.border(0, 0, int(panel_w), int(panel_h), 3, frame_col);
 			c.border(6, 6, int(panel_w) - 12, int(panel_h) - 12, 1, rgba(76, 204, 245, 90));
 
-			// Subtle header band
-			c.fill(8, 8, int(panel_w) - 16, 40, rgba(18, 30, 42, 240));
+			// Slim header band
+			c.fill(8, 8, int(panel_w) - 16, 28, rgba(18, 30, 42, 240));
 			const auto fam = active_controller_family(input);
-			c.text(20, 19, fr ? "OPTILORD VR // GUIDE MANETTES" : "OPTILORD VR // CONTROLLER GUIDE", 2, cyan);
+			c.text(18, 15, fr ? "OPTILORD VR" : "OPTILORD VR", 2, cyan);
 			// Controller family badge pill
-			c.fill(int(panel_w) - 196, 15, 118, 22, rgba(24, 40, 52, 235));
-			c.border(int(panel_w) - 196, 15, 118, 22, 1, cyan);
-			c.text_center(int(panel_w) - 137, 22, controller_badge_label(fam), 1, white);
+			c.fill(int(panel_w) - 294, 12, 114, 20, rgba(24, 40, 52, 235));
+			c.border(int(panel_w) - 294, 12, 114, 20, 1, cyan);
+			c.text_center(int(panel_w) - 237, 19, controller_badge_label(fam), 1, white);
+			const bool is_frame = (fam == hud_controller::family::steam_frame);
+			c.fill(int(panel_w) - 172, 12, 98, 20, rgba(28, 22, 16, 235));
+			c.border(int(panel_w) - 172, 12, 98, 20, 1, rgba(255, 140, 26, 220));
+			c.text_center(int(panel_w) - 123, 19, is_frame ? "B+UP: SKIP" : "B+Y: SKIP", 1, rgba(255, 168, 72, 255));
 			char pbuf[32]{};
 			std::snprintf(pbuf, sizeof(pbuf), "%d/%d", std::clamp(step + 1, 1, total_steps), total_steps);
-			c.text(int(panel_w) - 66, 19, pbuf, 2, amber);
+			c.text(int(panel_w) - 62, 15, pbuf, 2, amber);
 
 			// 9-step progress bar
 			for (int i = 0; i < total_steps; ++i)
@@ -988,15 +1056,15 @@ float4 ps(VSOut v) : SV_Target {
 				const std::uint32_t col = (done_banner || i < step || (i == step && validated))
 					? green
 					: (i == step ? amber : rgba(38, 54, 68, 255));
-				c.fill(sx, 53, 61, 5, col);
+				c.fill(sx, 40, 61, 5, col);
 			}
 
 			if (done_banner)
 			{
 				c.text_center(int(panel_w) / 2, 148,
-					fr ? "PRET AU COMBAT !" : "READY FOR COMBAT!", 4, green);
+					fr ? "PRET !" : "READY!", 4, green);
 				c.text_center(int(panel_w) / 2, 210,
-					fr ? "CONSOLE: VR_TUTORIAL POUR REVOIR" : "CONSOLE: VR_TUTORIAL TO REPLAY", 2, dim_txt);
+					"VR_TUTORIAL", 2, dim_txt);
 				return;
 			}
 
@@ -1009,162 +1077,370 @@ float4 ps(VSOut v) : SV_Target {
 			if (step == 2 || step == 3)
 			{
 				if (soldier_sp.valid)
-					draw_studio_soldier(c, 136, 62, 368, 207, soldier_sp, step == 2, step == 3, fr, pulse);
+					draw_studio_soldier(c, 96, 49, 448, 252, soldier_sp, step == 2, step == 3, fr, pulse);
 				else
 					draw_body_zones(c, int(panel_w) / 2, 174, step == 2, step == 3, fr, pulse);
 				if (validated)
-					c.text_center(int(panel_w) / 2, 252, fr ? "VALIDE!" : "DONE!", 2, green);
+					c.text_center(int(panel_w) / 2, 276, fr ? "OK!" : "DONE!", 3, green);
 			}
 			else if (ctrl_sp.valid)
 			{
 				draw_side_meters(c, false, input, hl, fr, pulse);
-				draw_studio_controllers(c, 136, 62, 368, 207, ctrl_sp, fam, step, input, hl, pulse, fr);
+				draw_studio_controllers(c, 96, 49, 448, 252, ctrl_sp, fam, step, input, hl, pulse, fr);
 				draw_side_meters(c, true, input, hl, fr, pulse);
 				if (validated)
-					c.text_center(int(panel_w) / 2, 252, fr ? "VALIDE!" : "DONE!", 2, green);
+					c.text_center(int(panel_w) / 2, 276, fr ? "OK!" : "DONE!", 3, green);
 			}
 			else
 			{
 				// Procedural fallback when PNG assets are absent
-				draw_controller(c, 190, 178, false, input, hl, pulse, fam);
-				draw_controller(c, 450, 178, true, input, hl, pulse, fam);
+				draw_controller(c, 190, 174, false, input, hl, pulse, fam);
+				draw_controller(c, 450, 174, true, input, hl, pulse, fam);
 				if (validated)
-					c.text_center(int(panel_w) / 2, 166, fr ? "VALIDE!" : "DONE!", 3, green);
+					c.text_center(int(panel_w) / 2, 166, fr ? "OK!" : "DONE!", 3, green);
 				else
 					c.text_center(int(panel_w) / 2, 166, "LIVE", 1, rgba(96, 200, 235, 190));
 			}
 
-			// Bottom instruction card
-			c.fill(14, 278, int(panel_w) - 28, 92, rgba(16, 24, 34, 244));
-			c.border(14, 278, int(panel_w) - 28, 92, 2, validated ? green : rgba(255, 140, 26, 200));
+			// Compact visual button-badge strip (no prose sentences)
+			const std::uint32_t orange = rgba(255, 140, 26, 255);
+			const std::uint32_t accent = validated ? green : orange;
+			c.fill(14, 308, int(panel_w) - 28, 66, rgba(16, 24, 34, 246));
+			c.border(14, 308, int(panel_w) - 28, 66, 2, accent);
 
 			const char* title = "";
-			const char* desc = "";
-			if (fr)
+			const int cx = int(panel_w) / 2;
+			switch (step)
 			{
-				switch (step)
-				{
-				case 0: title = "1. DEPLACER & TOURNER"; desc = "POUSSEZ LE STICK GAUCHE OU DROIT"; break;
-				case 1: title = "2. GACHETTES GRIP (LG / RG)"; desc = "SAISIR, 2E MAIN ET OBJETS DU MONDE"; break;
-				case 2: title = "3. HOLSTERS DOS & 2 PISTOLETS"; desc = "EPAULES = 2 ARMES / HANCHES G/D = 2 PISTOLETS"; break;
-				case 3: title = "4. GILET TACTIQUE & BRASSARD 3D"; desc = "GRENADES, CLAYMORE, LASER, NVG, HUD POIGNET"; break;
-				case 4: title = "5. GACHETTES TIR (LT / RT)"; desc = "TIR (RT), LANCE-GRENADE (GRIP+LT), TOURELLE"; break;
-				case 5: title = "6. SELECTEUR DE TIR (2X A / X)"; desc = "AUTO / RAFALE 3 COUPS / COUP PAR COUP"; break;
-				case 6: title = "7. RECHARGEMENT PHYSIQUE"; desc = "B/Y EJECTE + GRIP TAILLE + CULASSE"; break;
-				case 7: title = "8. SAUT, SPRINT & ACCROUPIR"; desc = "A SAUT / STICK G SPRINT / D BAS"; break;
-				case 8: title = "9. MENU & RECENTRAGE (X)"; desc = "CLIC = MENU / MAINTIEN = RECENTRER"; break;
-				default: break;
-				}
+			case 0:
+				title = fr ? "DEPLACER / TOURNER" : "MOVE / TURN";
+				draw_pill(c, cx - 80, 342, 112, 22, fr ? "STICK G" : "L-STICK", accent, white);
+				draw_pill(c, cx + 80, 342, 112, 22, fr ? "STICK D" : "R-STICK", accent, white);
+				break;
+			case 1:
+				title = fr ? "SAISIR / 2E MAIN" : "GRAB / FOREGRIP";
+				draw_pill(c, cx - 64, 342, 86, 22, "LG", accent, white);
+				draw_pill(c, cx + 64, 342, 86, 22, "RG", accent, white);
+				break;
+			case 2:
+				title = fr ? "HOLSTERS & 2 PISTOLETS" : "HOLSTERS & 2 PISTOLS";
+				draw_pill(c, cx - 104, 342, 140, 22, fr ? "EPAULES: ARME 1/2" : "SHLD: GUN 1/2", accent, white);
+				draw_pill(c, cx + 104, 342, 140, 22, fr ? "HANCHES: 2 PIST." : "HIPS: 2 PISTOLS", cyan, white);
+				break;
+			case 3:
+				title = fr ? "GILET & BRASSARD 3D" : "VEST & 3D WRIST HUD";
+				draw_pill(c, cx - 160, 342, 84, 22, "NVG", cyan, white);
+				draw_pill(c, cx - 56, 342, 92, 22, "GRENADES", accent, white);
+				draw_pill(c, cx + 56, 342, 96, 22, "CLM / LSR", accent, white);
+				draw_pill(c, cx + 168, 342, 92, 22, "HUD 3D", green, white);
+				break;
+			case 4:
+				title = fr ? "TIR / M203" : "FIRE / M203";
+				draw_pill(c, cx - 84, 342, 86, 22, "RT: TIR", accent, white);
+				draw_pill(c, cx + 70, 342, 142, 22, "GRIP + LT: M203", cyan, white);
+				break;
+			case 5:
+				title = fr ? "MODE DE TIR" : "FIRE SELECTOR";
+				draw_pill(c, cx - 72, 342, 96, 22, "2X A / X", accent, white);
+				draw_arrow_right(c, cx - 14, cx + 14, 353, accent);
+				draw_pill(c, cx + 96, 342, 134, 22, "AUTO / 3RD / SEMI", white, orange);
+				break;
+			case 6:
+				title = fr ? "RECHARGER" : "RELOAD";
+				draw_pill(c, cx - 150, 342, 90, 22, "B / Y", accent, white);
+				draw_arrow_right(c, cx - 98, cx - 72, 353, accent);
+				draw_pill(c, cx - 10, 342, 108, 22, fr ? "GRIP TAILLE" : "WAIST GRIP", accent, white);
+				draw_arrow_right(c, cx + 52, cx + 78, 353, accent);
+				draw_pill(c, cx + 138, 342, 104, 22, fr ? "CULASSE" : "RACK SLIDE", green, white);
+				break;
+			case 7:
+				title = fr ? "SAUT / SPRINT / BAS" : "JUMP / SPRINT / CROUCH";
+				draw_pill(c, cx - 140, 342, 92, 22, fr ? "A: SAUT" : "A: JUMP", accent, white);
+				draw_pill(c, cx, 342, 130, 22, fr ? "STICK G: SPRINT" : "L-CLICK: SPRINT", accent, white);
+				draw_pill(c, cx + 146, 342, 118, 22, fr ? "D BAS: ACCR." : "R-DN: CROUCH", cyan, white);
+				break;
+			case 8:
+				title = fr ? "MENU / RECENTRER" : "MENU / RECENTER";
+				draw_pill(c, cx - 78, 342, 112, 22, "X: MENU", accent, white);
+				draw_pill(c, cx + 78, 342, 124, 22, fr ? "HOLD: CENTRER" : "HOLD: RECENTER", cyan, white);
+				break;
+			default:
+				break;
 			}
-			else
-			{
-				switch (step)
-				{
-				case 0: title = "1. MOVE & TURN"; desc = "PUSH THE LEFT OR RIGHT THUMBSTICK"; break;
-				case 1: title = "2. GRIP TRIGGERS (LG / RG)"; desc = "GRAB, FOREGRIP & WORLD OBJECTS"; break;
-				case 2: title = "3. BACK HOLSTERS & 2 SIDEARMS"; desc = "SHOULDERS = 2 GUNS / L/R HIPS = 2 PISTOLS"; break;
-				case 3: title = "4. TACTICAL VEST & 3D CUFF"; desc = "GRENADES, CLAYMORE, LASER, NVG, WRIST HUD"; break;
-				case 4: title = "5. FIRE TRIGGERS (LT / RT)"; desc = "FIRE (RT), GRENADE LAUNCHER (GRIP+LT), TURRET"; break;
-				case 5: title = "6. FIRE SELECTOR (2X A / X)"; desc = "FULL AUTO / 3-RD BURST / SEMI-AUTO"; break;
-				case 6: title = "7. PHYSICAL RELOAD"; desc = "B/Y EJECT + WAIST GRIP + RACK SLIDE"; break;
-				case 7: title = "8. JUMP, SPRINT & CROUCH"; desc = "A JUMP / L-STICK SPRINT / R-DOWN"; break;
-				case 8: title = "9. MENU & RECENTER (X)"; desc = "TAP = MENU / HOLD = RECENTER"; break;
-				default: break;
-				}
-			}
-			c.text_center(int(panel_w) / 2, 290, title, 2, validated ? green : rgba(255, 140, 26, 255));
-			c.text_center(int(panel_w) / 2, 320, desc, 1, white);
-			const bool is_frame = (fam == hud_controller::family::steam_frame);
-			c.text_center(int(panel_w) / 2, 346,
-				is_frame
-					? (fr ? "GRIP / BOUTON = SUITE  |  MAINTENIR B + D-PAD HAUT POUR PASSER"
-					      : "GRIP / BUTTON = NEXT  |  HOLD B + D-PAD UP TO SKIP")
-					: (fr ? "GRIP / BOUTON = SUITE  |  MAINTIEN B+Y = PASSER"
-					      : "GRIP / BUTTON = NEXT  |  HOLD B+Y = SKIP"),
-				1, dim_txt);
+			c.text_center(cx, 318, title, 2, accent);
 		}
 
-		inline void rasterize_hint(std::vector<std::uint32_t>& px, hint_kind kind, bool fr, std::uint64_t now_ms) noexcept
+		inline void rasterize_hint(std::vector<std::uint32_t>& px, hint_kind kind, bool fr,
+			std::uint64_t now_ms, hud_controller::family fam) noexcept
 		{
-			px.assign(std::size_t(hint_w) * hint_h, rgba(12, 18, 24, 214));
+			px.assign(std::size_t(hint_w) * hint_h, rgba(10, 16, 22, 232));
 			canvas c{px, int(hint_w), int(hint_h)};
 			const float pulse = 0.5f + 0.5f * std::sin(float(now_ms) * 0.010f);
-			const unsigned pa = unsigned(160.f + 95.f * pulse);
+			const unsigned pa = unsigned(185.f + 70.f * pulse);
+			const std::uint32_t orange = rgba(255, 140, 26, pa);
+			const std::uint32_t cyan = rgba(76, 204, 245, pa);
+			const std::uint32_t green = rgba(96, 255, 148, pa);
 			const std::uint32_t accent = (kind == hint_kind::holster || kind == hint_kind::grenade_launcher)
-				? rgba(76, 204, 245, pa)
-				: (kind == hint_kind::air_support ? rgba(96, 255, 148, pa) : rgba(255, 198, 52, pa));
+				? cyan : (kind == hint_kind::air_support ? green : orange);
 			const std::uint32_t white = rgba(240, 248, 255, 255);
-			const std::uint32_t sub = rgba(170, 205, 225, 255);
-			const std::uint32_t ring = rgba(120, 175, 200, 220);
 
 			c.border(0, 0, int(hint_w), int(hint_h), 3, accent);
-			const int cx = 40, cy = 56;
+
+			const int vx = 10, vy = 10, vw = 320, vh = 180;
+			const auto px_at = [&](float u) noexcept { return vx + int(std::lround(u * float(vw))); };
+			const auto py_at = [&](float v) noexcept { return vy + int(std::lround(v * float(vh))); };
+
+			if (kind == hint_kind::fire_mode)
+			{
+				const int mode_id = weapons::fire_selector::current_label_id();
+				const int bars = (mode_id == 1) ? 4 : (mode_id == 2 ? 3 : 1);
+				const char* lbl = (mode_id == 1) ? "AUTO" : (mode_id == 2 ? "3-RD" : "SEMI");
+				const std::uint32_t mcol = (mode_id == 1) ? orange : (mode_id == 2 ? cyan : green);
+				c.border(0, 0, int(hint_w), int(hint_h), 4, mcol);
+				c.fill(16, 16, 260, 168, rgba(16, 24, 34, 245));
+				c.border(16, 16, 260, 168, 2, rgba(80, 118, 144, 220));
+				const int total_w = bars * 36 + (bars - 1) * 18;
+				const int start_x = 16 + (260 - total_w) / 2;
+				for (int i = 0; i < bars; ++i)
+				{
+					const int bx = start_x + i * 54;
+					c.fill(bx, 48, 36, 108, mcol);
+					c.fill(bx + 6, 36, 24, 16, rgba(255, 224, 140, 245));
+					c.border(bx, 48, 36, 108, 2, white);
+				}
+				draw_pill(c, 396, 62, 184, 76, lbl, mcol, white, 4, rgba(20, 30, 42, 248));
+				return;
+			}
+
 			if (kind == hint_kind::holster)
 			{
-				// Mini torso holster icon
-				c.circle(cx, cy - 26, 8, rgba(32, 46, 58, 240));
-				c.fill(cx - 18, cy - 16, 36, 40, rgba(32, 46, 58, 240));
-				c.border(cx - 18, cy - 16, 36, 40, 2, ring);
-				c.circle(cx - 16, cy - 12, 6, accent);
-				c.circle(cx + 16, cy - 12, 6, accent);
-				c.circle(cx + 14, cy + 24, 5, rgba(255, 198, 52, pa));
-
-				c.text(74, 16, "HOLSTER", 2, accent);
-				c.text(74, 46, fr ? "EPAULES G/D: ARME" : "L/R SHLD: PRIMARY", 1, white);
-				c.text(74, 64, fr ? "HANCHE: PISTOLET" : "HIP: SIDEARM", 1, white);
-				c.text(74, 82, "GRIP (LG / RG)", 1, sub);
-			}
-			else if (kind == hint_kind::air_support)
-			{
-				// Mini laser designator icon
-				c.fill(cx - 16, cy - 10, 20, 26, rgba(32, 46, 58, 240));
-				c.border(cx - 16, cy - 10, 20, 26, 2, ring);
-				c.line(float(cx + 4), float(cy + 2), float(cx + 24), float(cy + 2), 3.f, accent);
-				c.circle(cx + 24, cy + 2, 5, accent);
-
-				c.text(74, 16, fr ? "LASER AIR" : "AIR LASER", 2, accent);
-				c.text(74, 46, fr ? "GRIP GILET / OREILLE" : "GRIP VEST / EAR", 1, white);
-				c.text(74, 64, fr ? "RT: MARQUER CIBLE" : "RT: MARK TARGET", 1, white);
-				c.text(74, 82, fr ? "SOUTIEN COBRA" : "COBRA SUPPORT", 1, sub);
-			}
-			else if (kind == hint_kind::grenade_launcher || kind == hint_kind::grenade_launcher_reload)
-			{
-				// Mini underbarrel rifle + grenade tube icon
-				c.fill(cx - 20, cy - 12, 42, 10, rgba(46, 62, 76, 240));
-				c.border(cx - 20, cy - 12, 42, 10, 1, ring);
-				c.fill(cx - 12, cy - 1, 26, 12, rgba(32, 46, 58, 240));
-				c.border(cx - 12, cy - 1, 26, 12, 2, accent);
-				c.circle(cx + 15, cy + 5, 4, accent);
-				c.fill(cx - 18, cy - 2, 6, 16, rgba(46, 62, 76, 240));
-
-				if (kind == hint_kind::grenade_launcher_reload)
+				const auto& sp = get_sprite(3);
+				if (sp.valid)
 				{
-					c.text(74, 16, fr ? "RECH. M203" : "RELOAD GL", 2, accent);
-					c.text(74, 46, fr ? "TUBE: OUVRIR/FERMER" : "OPEN/CLOSE TUBE", 1, white);
-					c.text(74, 64, fr ? "GRIP TAILLE : OBUS" : "WAIST GRIP: ROUND", 1, white);
-					c.text(74, 82, fr ? "INSERER DANS TUBE" : "INSERT INTO TUBE", 1, sub);
+					blit_sprite(c, sp, vx, vy, vw, vh);
+					c.border(vx, vy, vw, vh, 2, rgba(76, 140, 172, 220));
+					draw_orange_callout(c, px_at(0.232f), py_at(0.265f), 11, pulse, false);
+					draw_orange_callout(c, px_at(0.320f), py_at(0.265f), 11, pulse, false);
+					draw_orange_callout(c, px_at(0.676f), py_at(0.560f), 10, pulse, false);
+					draw_orange_callout(c, px_at(0.794f), py_at(0.560f), 10, pulse, false);
 				}
 				else
 				{
-					c.text(74, 16, fr ? "LANCE-GRENADE" : "M203 / GP-25", 2, accent);
-					c.text(74, 46, fr ? "GRIP SOUS LE CANON" : "GRIP UNDERBARREL", 1, white);
-					c.text(74, 64, fr ? "LT : TIRER OBUS" : "LT : FIRE ROUND", 1, white);
-					c.text(74, 82, fr ? "GRIP TAILLE: OBUS" : "WAIST GRIP: ROUND", 1, sub);
+					c.fill(vx, vy, vw, vh, rgba(18, 28, 38, 240));
+					c.border(vx, vy, vw, vh, 2, accent);
+					draw_body_zones(c, vx + vw / 2, vy + vh / 2, true, false, fr, pulse);
 				}
+				draw_pill(c, 422, 34, 134, 28, "LG / RG", orange, white, 2);
+				draw_arrow_down(c, 422, 68, 92, orange);
+				draw_pill(c, 422, 98, 144, 26, fr ? "EPAULE / HANCHE" : "SHLD / HIP", cyan, white, 1);
+				draw_pill(c, 422, 148, 148, 32, "HOLSTERS", accent, white, 2, rgba(20, 38, 48, 248));
+				return;
+			}
+
+			const int ctrl_slot = (fam == hud_controller::family::pico) ? 1
+				: (fam == hud_controller::family::steam_frame ? 2 : 0);
+			const auto& sp = get_sprite(ctrl_slot);
+			const auto uv = uv_for_family(fam);
+			const auto pt = [&](const float p[2]) noexcept -> std::pair<int, int>
+			{
+				return {px_at(p[0]), py_at(p[1])};
+			};
+
+			if (sp.valid)
+			{
+				blit_sprite(c, sp, vx, vy, vw, vh);
+				c.border(vx, vy, vw, vh, 2, rgba(76, 140, 172, 220));
 			}
 			else
 			{
-				// Mini controller icon
-				c.ellipse_ring(cx, cy - 22, 18, 10, 3, ring);
-				c.circle(cx, cy - 2, 15, rgba(32, 46, 58, 240));
-				c.fill(cx - 8, cy + 10, 16, 26, rgba(32, 46, 58, 240));
-				c.circle(cx + 5, cy - 4, 6, accent);
-				c.fill(cx - 14, cy + 14, 5, 16, accent);
+				c.fill(vx, vy, vw, vh, rgba(18, 28, 38, 240));
+				c.border(vx, vy, vw, vh, 2, accent);
+			}
 
-				c.text(76, 18, fr ? "RECHARGER" : "RELOAD", 2, accent);
-				c.text(76, 48, "B/Y : EJECT", 1, white);
-				c.text(76, 66, fr ? "GRIP : TAILLE" : "GRIP : WAIST", 1, white);
-				c.text(76, 84, fr ? "GRIP : CULASSE" : "GRIP : SLIDE", 1, sub);
+			if (kind == hint_kind::pickup_left || kind == hint_kind::pickup_right || kind == hint_kind::pickup_both)
+			{
+				const float blink = (std::sin(float(now_ms) * 0.014f) > -0.25f) ? 1.f : 0.30f;
+				if (sp.valid)
+				{
+					if (kind == hint_kind::pickup_left || kind == hint_kind::pickup_both)
+					{
+						auto [lx, ly] = pt(uv.l_grip);
+						draw_orange_callout(c, lx, ly, 18, blink, false);
+					}
+					if (kind == hint_kind::pickup_right || kind == hint_kind::pickup_both)
+					{
+						auto [rx, ry] = pt(uv.r_grip);
+						draw_orange_callout(c, rx, ry, 18, blink, false);
+					}
+				}
+				// Right panel: mini inner-grip trigger diagram + localized hand & action pills
+				const int bx = 342, by = 14, bw = 160, bh = 88;
+				c.fill(bx, by, bw, bh, rgba(16, 24, 34, 242));
+				c.border(bx, by, bw, bh, 2, rgba(84, 128, 156, 220));
+				// Controller handle silhouette (side profile showing inner grip paddle)
+				const bool flip = (kind == hint_kind::pickup_left);
+				const int hx = flip ? (bx + 88) : (bx + 54);
+				const int hy = by + 18;
+				c.fill(hx, hy, 22, 54, rgba(58, 72, 88, 245));
+				c.fill(hx - 6, hy - 4, 34, 16, rgba(72, 88, 106, 245));
+				c.border(hx, hy, 22, 54, 1, rgba(130, 152, 174, 230));
+				// Blinking orange inner-grip paddle on the side facing inward
+				const std::uint32_t grip_col = rgba(255, 140, 26, unsigned(150.f + 105.f * blink));
+				const int gx = flip ? (hx - 10) : (hx + 22);
+				c.fill(gx, hy + 16, 10, 26, grip_col);
+				c.border(gx, hy + 16, 10, 26, 1, white);
+				// Inward squeeze arrow pointing to the inner grip paddle
+				const int ax0 = flip ? (gx - 30) : (gx + 40);
+				const int ax1 = flip ? (gx - 6) : (gx + 16);
+				const int ay = hy + 29;
+				c.fill(std::min(ax0, ax1), ay - 2, std::abs(ax1 - ax0), 4, grip_col);
+				if (flip) { c.fill(ax1 - 6, ay - 6, 6, 12, grip_col); }
+				else      { c.fill(ax1, ay - 6, 6, 12, grip_col); }
+				const char* hand_lbl = fr
+					? (kind == hint_kind::pickup_left ? "MAIN GAUCHE" : (kind == hint_kind::pickup_right ? "MAIN DROITE" : "GAUCHE / DROITE"))
+					: (kind == hint_kind::pickup_left ? "LEFT HAND" : (kind == hint_kind::pickup_right ? "RIGHT HAND" : "LEFT / RIGHT"));
+				const char* grip_lbl = fr ? "GACHETTE INT." : "INNER GRIP";
+				draw_pill(c, 422, 110, 160, 32, hand_lbl, cyan, white, 2, rgba(16, 36, 48, 248));
+				draw_pill(c, 422, 150, 160, 36, grip_lbl, orange, white, 2, rgba(48, 26, 12, 248));
+				return;
+			}
+
+			if (kind == hint_kind::action_prompt)
+			{
+				const auto vp = hud_prompts::latest_visual_prompt();
+				const float blink = (std::sin(float(now_ms) * 0.014f) > -0.25f) ? 1.f : 0.25f;
+				const bool is_trig = (vp.operation == hud_prompts::control::trigger ||
+					vp.message == hud_prompts::key::trainer_fire || vp.message == hud_prompts::key::c4_detonate);
+				const bool is_rstick = (vp.operation == hud_prompts::control::right_stick_down ||
+					vp.message == hud_prompts::key::trainer_crouch || vp.message == hud_prompts::key::trainer_prone);
+				const bool is_reload = (vp.message == hud_prompts::key::trainer_reload || vp.message == hud_prompts::key::m203_reload);
+				const bool is_jump = (vp.message == hud_prompts::key::trainer_jump);
+				const bool is_sprint = (vp.message == hud_prompts::key::trainer_sprint);
+				const bool is_menu = (vp.message == hud_prompts::key::trainer_menu);
+				if (is_reload)
+				{
+					if (sp.valid)
+					{
+						auto [bx, by] = pt(uv.btn_b); draw_orange_callout(c, bx, by, 12, blink, false);
+						auto [yx, yy] = pt(uv.btn_y); draw_orange_callout(c, yx, yy, 12, blink, false);
+						auto [lx, ly] = pt(uv.l_grip); draw_orange_callout(c, lx, ly, 14, blink, false);
+						auto [rx, ry] = pt(uv.r_grip); draw_orange_callout(c, rx, ry, 14, blink, false);
+					}
+					draw_pill(c, 422, 34, 144, 42, "B / Y", orange, white, 2, rgba(46, 26, 12, 248));
+					draw_arrow_down(c, 422, 82, 108, orange);
+					draw_pill(c, 422, 114, 144, 48, "GRIP", orange, white, 2, rgba(46, 26, 12, 248));
+				}
+				else if (is_trig)
+				{
+					if (sp.valid)
+					{
+						auto [lx, ly] = pt(uv.l_trig); draw_orange_callout(c, lx, ly, 15, blink, false);
+						auto [rx, ry] = pt(uv.r_trig); draw_orange_callout(c, rx, ry, 15, blink, false);
+					}
+					draw_arrow_down(c, 422, 34, 74, orange);
+					draw_pill(c, 422, 86, 152, 56, vp.message == hud_prompts::key::c4_detonate ? "RT" : "RT / LT", orange, white, 2, rgba(46, 26, 12, 248));
+				}
+				else if (is_rstick)
+				{
+					if (sp.valid)
+					{
+						auto [rx, ry] = pt(uv.r_stick); draw_orange_callout(c, rx, ry, 16, blink, false);
+					}
+					draw_pill(c, 422, 42, 152, 48, fr ? "STICK D" : "R-STICK", orange, white, 2, rgba(46, 26, 12, 248));
+					draw_arrow_down(c, 422, 98, 146, orange);
+				}
+				else if (is_jump)
+				{
+					if (sp.valid)
+					{
+						auto [ax, ay] = pt(uv.btn_a); draw_orange_callout(c, ax, ay, 15, blink, false);
+					}
+					draw_pill(c, 422, 74, 144, 56, "A", orange, white, 3, rgba(46, 26, 12, 248));
+				}
+				else if (is_sprint)
+				{
+					if (sp.valid)
+					{
+						auto [lx, ly] = pt(uv.l_stick); draw_orange_callout(c, lx, ly, 16, blink, false);
+					}
+					draw_pill(c, 422, 74, 152, 56, fr ? "STICK G" : "L-STICK", orange, white, 2, rgba(46, 26, 12, 248));
+				}
+				else if (is_menu)
+				{
+					if (sp.valid)
+					{
+						auto [xx, xy] = pt(uv.btn_x); draw_orange_callout(c, xx, xy, 15, blink, false);
+					}
+					draw_pill(c, 422, 74, 144, 56, "X", orange, white, 3, rgba(46, 26, 12, 248));
+				}
+				else
+				{
+					if (sp.valid)
+					{
+						auto [lx, ly] = pt(uv.l_grip); draw_orange_callout(c, lx, ly, 16, blink, false);
+						auto [rx, ry] = pt(uv.r_grip); draw_orange_callout(c, rx, ry, 16, blink, false);
+					}
+					draw_arrow_down(c, 422, 34, 74, orange);
+					draw_pill(c, 422, 86, 152, 56, "GRIP", orange, white, 3, rgba(46, 26, 12, 248));
+				}
+				return;
+			}
+
+			if (kind == hint_kind::air_support)
+			{
+				if (sp.valid)
+				{
+					auto [lx, ly] = pt(uv.l_grip); draw_orange_callout(c, lx, ly, 12, pulse, false);
+					auto [rx, ry] = pt(uv.r_grip); draw_orange_callout(c, rx, ry, 12, pulse, false);
+					auto [tx, ty] = pt(uv.r_trig); draw_orange_callout(c, tx, ty, 12, pulse, false);
+				}
+				draw_pill(c, 422, 28, 134, 28, "GRIP", orange, white, 2);
+				draw_arrow_down(c, 422, 62, 86, orange);
+				draw_pill(c, 422, 92, 134, 28, "RT", green, white, 2);
+				draw_pill(c, 422, 148, 148, 32, "LASER AIR", green, white, 2, rgba(16, 40, 26, 248));
+			}
+			else if (kind == hint_kind::grenade_launcher_reload)
+			{
+				if (sp.valid)
+				{
+					auto [lx, ly] = pt(uv.l_grip); draw_orange_callout(c, lx, ly, 13, pulse, false);
+					auto [rx, ry] = pt(uv.r_grip); draw_orange_callout(c, rx, ry, 13, pulse, false);
+					draw_arrow_down(c, vx + vw / 2, vy + 74, vy + 108 + int(std::lround(6.f * pulse)), orange);
+				}
+				draw_pill(c, 422, 28, 134, 28, "GRIP", orange, white, 2);
+				draw_arrow_down(c, 422, 62, 86, orange);
+				draw_pill(c, 422, 92, 140, 28, fr ? "OBUS > TUBE" : "ROUND > TUBE", cyan, white, 1);
+				draw_pill(c, 422, 148, 148, 32, fr ? "RECH. M203" : "RELOAD GL", accent, white, 2, rgba(44, 28, 14, 248));
+			}
+			else if (kind == hint_kind::grenade_launcher)
+			{
+				if (sp.valid)
+				{
+					auto [gx, gy] = pt(uv.l_grip); draw_orange_callout(c, gx, gy, 13, pulse, false);
+					auto [tx, ty] = pt(uv.l_trig); draw_orange_callout(c, tx, ty, 13, pulse, false);
+				}
+				draw_pill(c, 422, 28, 134, 28, "GRIP + LT", orange, white, 1);
+				draw_arrow_down(c, 422, 62, 86, cyan);
+				draw_pill(c, 422, 92, 134, 28, "M203 / GP-25", cyan, white, 1);
+				draw_pill(c, 422, 148, 148, 32, fr ? "LANCE-GREN." : "LAUNCHER", cyan, white, 2, rgba(16, 36, 48, 248));
+			}
+			else
+			{
+				// Reload hint: studio controller with pulsing orange callouts on B/Y + grips
+				if (sp.valid)
+				{
+					auto [bx, by] = pt(uv.btn_b); draw_orange_callout(c, bx, by, 10, pulse, false);
+					auto [yx, yy] = pt(uv.btn_y); draw_orange_callout(c, yx, yy, 10, pulse, false);
+					auto [lx, ly] = pt(uv.l_grip); draw_orange_callout(c, lx, ly, 12, pulse, false);
+					auto [rx, ry] = pt(uv.r_grip); draw_orange_callout(c, rx, ry, 12, pulse, false);
+					draw_arrow_down(c, vx + vw / 2, vy + 74, vy + 108 + int(std::lround(6.f * pulse)), orange);
+				}
+				draw_pill(c, 422, 18, 126, 26, "B / Y", orange, white, 2);
+				draw_arrow_down(c, 422, 47, 63, orange);
+				draw_pill(c, 422, 66, 126, 26, "GRIP", orange, white, 2);
+				draw_arrow_down(c, 422, 95, 111, green);
+				draw_pill(c, 422, 114, 134, 24, fr ? "CULASSE" : "SLIDE", green, white, 1);
+				draw_pill(c, 422, 152, 148, 32, fr ? "RECHARGER" : "RELOAD", orange, white, 2, rgba(46, 26, 12, 248));
 			}
 		}
 
@@ -1239,7 +1515,10 @@ float4 ps(VSOut v) : SV_Target {
 				SUCCEEDED(device->CreateDepthStencilState(&ds_off, &gpu.depth_off)) &&
 				SUCCEEDED(device->CreateBlendState(&blend, &gpu.blend)) &&
 				make_tex(panel_w, panel_h, gpu.panel_tex, gpu.panel_srv) &&
-				make_tex(hint_w, hint_h, gpu.hint_tex, gpu.hint_srv);
+				make_tex(hint_w, hint_h, gpu.hint_tex, gpu.hint_srv) &&
+				make_tex(hint_w, hint_h, gpu.pickup_tex, gpu.pickup_srv) &&
+				make_tex(hint_w, hint_h, gpu.mode_tex, gpu.mode_srv) &&
+				make_tex(hint_w, hint_h, gpu.action_tex, gpu.action_srv);
 			return gpu.ready;
 		}
 
@@ -1338,6 +1617,7 @@ float4 ps(VSOut v) : SV_Target {
 			completed_banner.store(false);
 			skip_hold_start_ms = 0;
 			active.store(true);
+			console::info("[VR Tutorial] Walkthrough started (step 1/%d)\n", total_steps);
 			const std::lock_guard lock(board_mutex);
 			board = {};
 		}
@@ -1376,6 +1656,12 @@ float4 ps(VSOut v) : SV_Target {
 		inline void tick() noexcept
 		{
 			if (!alive.load()) return;
+			const auto* map_dvar = game::Dvar_FindVar("mapname");
+			const std::string cur_map = (map_dvar && map_dvar->current.string) ? map_dvar->current.string : "";
+			const auto* paused = game::Dvar_FindVar("cl_paused");
+			const bool playing = game::CL_IsCgameInitialized() && game::g_entities[0].client &&
+				(!paused || paused->current.integer == 0);
+			in_gameplay.store(playing);
 			const bool master_on = !enabled_dvar || enabled_dvar->current.enabled;
 			if (!master_on)
 			{
@@ -1383,12 +1669,6 @@ float4 ps(VSOut v) : SV_Target {
 				current_hint.store(hint_kind::none);
 				return;
 			}
-			const auto* map_dvar = game::Dvar_FindVar("mapname");
-			const std::string cur_map = (map_dvar && map_dvar->current.string) ? map_dvar->current.string : "";
-			const auto* paused = game::Dvar_FindVar("cl_paused");
-			const bool playing = game::CL_IsCgameInitialized() && game::g_entities[0].client &&
-				(!paused || paused->current.integer == 0);
-			in_gameplay.store(playing);
 
 			if (!playing)
 			{
@@ -1554,15 +1834,30 @@ float4 ps(VSOut v) : SV_Target {
 				!event.width || !event.height || event.width > 16384 || event.height > 16384 ||
 				context->GetType() != D3D11_DEVICE_CONTEXT_IMMEDIATE)
 				return;
-			if (enabled_dvar && !enabled_dvar->current.enabled) return;
-
-			const bool show_panel = active.load();
+			const bool tut_enabled = !enabled_dvar || enabled_dvar->current.enabled;
+			const bool show_panel = tut_enabled && active.load();
 			const auto hk = current_hint.load();
-			const bool show_hint = !show_panel && hk != hint_kind::none && in_gameplay.load() &&
+			const bool show_hint = tut_enabled && !show_panel && hk != hint_kind::none && in_gameplay.load() &&
 				(!hints_dvar || hints_dvar->current.enabled);
-			if (!show_panel && !show_hint) return;
-
+			const bool playing_now = in_gameplay.load();
+			const auto now_ms = GetTickCount64();
+			const auto switched_ms = weapons::fire_selector::last_switched_ms();
+			const int mode_id = weapons::fire_selector::current_label_id();
+			const bool show_fire_mode = playing_now && switched_ms != 0 && now_ms >= switched_ms &&
+				(now_ms - switched_ms) <= 2200 && mode_id > 0;
+			const auto world_view = playing_now ? interaction::latest() : interaction::presentation{};
 			const auto input = controller_input::latest();
+			const bool fresh_pickup = tut_enabled && playing_now && (world_view.targets[0] || world_view.targets[1]) &&
+				world_view.at.time_since_epoch().count() != 0 &&
+				controller_input::clock::now() >= world_view.at &&
+				(controller_input::clock::now() - world_view.at) <= std::chrono::milliseconds(150);
+			const auto vp_prompt = playing_now ? hud_prompts::latest_visual_prompt() : hud_prompts::active_visual_prompt{};
+			const bool show_action = tut_enabled && playing_now && !show_panel && !fresh_pickup &&
+				(!hints_dvar || hints_dvar->current.enabled) &&
+				vp_prompt.timestamp_ms != 0 && now_ms >= vp_prompt.timestamp_ms &&
+				(now_ms - vp_prompt.timestamp_ms) <= 650 && vp_prompt.message != hud_prompts::key::count;
+			if (!show_panel && !show_hint && !show_fire_mode && !fresh_pickup && !show_action) return;
+
 			head_pose_bridge::spatial_frame frame{};
 			if (!input.focused || !head_pose_bridge::get_spatial_frame(frame) || frame.generation != input.reference_generation) return;
 			const float u = frame.units_per_meter;
@@ -1578,9 +1873,30 @@ float4 ps(VSOut v) : SV_Target {
 			target->GetDevice(&owner);
 			if (!device || owner.Get() != device.Get() || !ensure_gpu(device.Get())) return;
 
-			const auto now_ms = GetTickCount64();
 			const bool fr = game_text::current() == game_text::locale::french;
 			const auto& eye_origin = event.model_origins.eyes[event.eye];
+			const auto fam = active_controller_family(input);
+
+			const auto draw_billboard = [&](ID3D11ShaderResourceView* srv, const std::array<float, 3>& center,
+				float half_w, float half_h, float max_dist_m, float alpha) noexcept
+			{
+				const float dx = frame.head_position[0] - center[0];
+				const float dy = frame.head_position[1] - center[1];
+				const float dz = frame.head_position[2] - center[2];
+				const float len = std::sqrt(dx * dx + dy * dy + dz * dz);
+				if (!std::isfinite(len) || len < 0.05f * u || len > max_dist_m * u) return;
+				const std::array<float, 3> fwd{dx / len, dy / len, dz / len};
+				const float hlen = std::hypot(fwd[0], fwd[1]);
+				if (hlen < 0.01f) return;
+				const std::array<float, 3> right{fwd[1] / hlen, -fwd[0] / hlen, 0.f};
+				const std::array<float, 3> up{
+					-fwd[2] * right[1],
+					fwd[2] * right[0],
+					right[0] * fwd[1] - right[1] * fwd[0]
+				};
+				(void)draw_quad(context, target, srv, event.width, event.height,
+					center, right, up, half_w, half_h, eye_origin, vp, alpha);
+			};
 
 			if (show_panel)
 			{
@@ -1620,41 +1936,90 @@ float4 ps(VSOut v) : SV_Target {
 				return;
 			}
 
-			// Contextual hand hint above the off-hand controller
-			const int off_hand = 1 - int(handedness::dominant());
-			if (!input.grip[off_hand].valid) return;
-			head_pose_bridge::world_pose wp{};
-			if (!head_pose_bridge::tracking_to_world(frame, input.grip[off_hand].tracking, wp)) return;
-
-			const std::array<float, 3> center{
-				wp.position[0],
-				wp.position[1],
-				wp.position[2] + 0.11f * u
-			};
-			const float dx = frame.head_position[0] - center[0];
-			const float dy = frame.head_position[1] - center[1];
-			const float dz = frame.head_position[2] - center[2];
-			const float len = std::sqrt(dx * dx + dy * dy + dz * dz);
-			if (!std::isfinite(len) || len < 0.05f * u || len > 1.8f * u) return;
-			const std::array<float, 3> fwd{dx / len, dy / len, dz / len};
-			const float hlen = std::hypot(fwd[0], fwd[1]);
-			if (hlen < 0.01f) return;
-			const std::array<float, 3> right{fwd[1] / hlen, -fwd[0] / hlen, 0.f};
-			const std::array<float, 3> up{
-				-fwd[2] * right[1],
-				fwd[2] * right[0],
-				right[0] * fwd[1] - right[1] * fwd[0]
-			};
-
-			if ((now_ms - gpu.last_hint_ms) >= 50)
+			if (show_hint)
 			{
-				rasterize_hint(gpu.hint_px, hk, fr, now_ms);
-				if (upload_tex(context, gpu.hint_tex.Get(), gpu.hint_px, hint_w, hint_h))
-					gpu.last_hint_ms = now_ms;
+				// Contextual hand hint above the off-hand controller
+				const int off_hand = 1 - int(handedness::dominant());
+				if (input.grip[off_hand].valid)
+				{
+					head_pose_bridge::world_pose wp{};
+					if (head_pose_bridge::tracking_to_world(frame, input.grip[off_hand].tracking, wp))
+					{
+						const std::array<float, 3> center{wp.position[0], wp.position[1], wp.position[2] + 0.11f * u};
+						if ((now_ms - gpu.last_hint_ms) >= 50)
+						{
+							rasterize_hint(gpu.hint_px, hk, fr, now_ms, fam);
+							if (upload_tex(context, gpu.hint_tex.Get(), gpu.hint_px, hint_w, hint_h))
+								gpu.last_hint_ms = now_ms;
+						}
+						if (gpu.last_hint_ms > 0)
+							draw_billboard(gpu.hint_srv.Get(), center, 0.13f * u, 0.051f * u, 1.8f, 0.94f);
+					}
+				}
 			}
-			if (gpu.last_hint_ms > 0)
-				(void)draw_quad(context, target, gpu.hint_srv.Get(), event.width, event.height,
-					center, right, up, 0.09f * u, 0.045f * u, eye_origin, vp, 0.90f);
+
+			if (fresh_pickup && world_view.reference == frame.generation)
+			{
+				const bool has0 = bool(world_view.targets[0]);
+				const bool has1 = bool(world_view.targets[1]);
+				const bool same = has0 && has1 && world_view.targets[0].key == world_view.targets[1].key;
+				const auto& t = has0 ? world_view.targets[0] : world_view.targets[1];
+				const auto pk = same ? hint_kind::pickup_both : (has0 ? hint_kind::pickup_left : hint_kind::pickup_right);
+				const std::array<float, 3> center{t.position[0], t.position[1], t.position[2] + 0.26f * u};
+				if (pk != gpu.last_pickup_kind || (now_ms - gpu.last_pickup_ms) >= 50)
+				{
+					rasterize_hint(gpu.pickup_px, pk, fr, now_ms, fam);
+					if (upload_tex(context, gpu.pickup_tex.Get(), gpu.pickup_px, hint_w, hint_h))
+					{
+						gpu.last_pickup_ms = now_ms;
+						gpu.last_pickup_kind = pk;
+					}
+				}
+				if (gpu.last_pickup_ms > 0)
+					draw_billboard(gpu.pickup_srv.Get(), center, 0.22f * u, 0.086f * u, 4.5f, 0.96f);
+			}
+
+			if (show_fire_mode)
+			{
+				const float head_yaw = std::atan2(frame.head_yaw_axis[0][1], frame.head_yaw_axis[0][0]);
+				const std::array<float, 3> center{
+					frame.head_position[0] + std::cos(head_yaw) * 0.78f * u,
+					frame.head_position[1] + std::sin(head_yaw) * 0.78f * u,
+					frame.head_position[2] - 0.13f * u
+				};
+				if (mode_id != gpu.last_mode_id || (now_ms - gpu.last_mode_ms) >= 50)
+				{
+					rasterize_hint(gpu.mode_px, hint_kind::fire_mode, fr, now_ms, fam);
+					if (upload_tex(context, gpu.mode_tex.Get(), gpu.mode_px, hint_w, hint_h))
+					{
+						gpu.last_mode_ms = now_ms;
+						gpu.last_mode_id = mode_id;
+					}
+				}
+				if (gpu.last_mode_ms > 0)
+					draw_billboard(gpu.mode_srv.Get(), center, 0.18f * u, 0.070f * u, 2.5f, 0.96f);
+			}
+
+			if (show_action)
+			{
+				const float head_yaw = std::atan2(frame.head_yaw_axis[0][1], frame.head_yaw_axis[0][0]);
+				const std::array<float, 3> center{
+					frame.head_position[0] + std::cos(head_yaw) * 0.85f * u,
+					frame.head_position[1] + std::sin(head_yaw) * 0.85f * u,
+					frame.head_position[2] - 0.24f * u
+				};
+				if (int(vp_prompt.message) != gpu.last_action_key || (now_ms - gpu.last_action_ms) >= 50)
+				{
+					rasterize_hint(gpu.action_px, hint_kind::action_prompt, fr, now_ms, fam);
+					if (upload_tex(context, gpu.action_tex.Get(), gpu.action_px, hint_w, hint_h))
+					{
+						gpu.last_action_ms = now_ms;
+						gpu.last_action_key = int(vp_prompt.message);
+					}
+				}
+				if (gpu.last_action_ms > 0)
+					draw_billboard(gpu.action_srv.Get(), center, 0.19f * u, 0.074f * u, 2.5f, 0.96f);
+			}
 		}
 	}
 

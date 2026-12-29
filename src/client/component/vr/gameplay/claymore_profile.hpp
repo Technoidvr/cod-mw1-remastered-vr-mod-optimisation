@@ -1,12 +1,23 @@
 #pragma once
 #include "weapon_profile.hpp"
+#include "hands/pose_math.hpp"
 namespace vr::gameplay::equipment::special::authored
 {
 // Native h1_wpn_eqp_claymore_idle, frame 0, viewhands_us_army; cm -> inches.
-inline constexpr std::array<hands::anchor,2> wrists{{
-{{-2.107244082f,7.294048523f,-2.431433215f},{0.681280775f,-0.400067020f,0.278418913f,0.546155467f}},
-{{-2.424864788f,-6.789292097f,-2.623134061f},{-0.356531990f,-0.528639015f,0.695242981f,-0.331757333f}},
-}};
+// Rotated +90 deg yaw CCW (to the left around +Z) and +30 deg roll CW (facing player around +X).
+inline const std::array<hands::anchor,2> wrists = [] {
+	constexpr std::array<hands::anchor,2> raw{{
+		{{-2.107244082f,7.294048523f,-2.431433215f},{0.681280775f,-0.400067020f,0.278418913f,0.546155467f}},
+		{{-2.424864788f,-6.789292097f,-2.623134061f},{-0.356531990f,-0.528639015f,0.695242981f,-0.331757333f}},
+	}};
+	// delta_q = roll_cw_30 * yaw_ccw_90; root' = delta_q * root => wrist' = inv(delta_q) * wrist
+	constexpr hands::quat inv_delta_q{-0.18301270f,-0.18301270f,-0.68301270f,0.68301270f};
+	const hands::anchor inv_rot{{0.f,0.f,0.f},inv_delta_q};
+	return std::array<hands::anchor,2>{{
+		hands::pose_math::compose(inv_rot,raw[0]),
+		hands::pose_math::compose(inv_rot,raw[1]),
+	}};
+}();
 inline constexpr std::array<hands::joint_pose,30> fingers{{
 {"j_index_le_0",{0.686584571f,-0.185738260f,-0.050875070f,0.701081061f}},
 {"j_index_ri_0",{0.761590498f,-0.210486460f,0.038972190f,0.611683359f}},

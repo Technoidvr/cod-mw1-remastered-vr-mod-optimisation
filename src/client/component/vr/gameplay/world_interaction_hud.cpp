@@ -107,10 +107,9 @@ namespace vr::gameplay::interaction
 				const bool shared=view.targets[0] && view.targets[1] && view.targets[0].key==view.targets[1].key;
 				auto item=weapon.name;
 				game_text::runs runs;
-				const auto specific=target.weapon?std::optional<game_text::key>{}:hud_prompts::world_message(target.hint);
-				const auto message=specific?*specific:target.weapon ? game_text::key::interaction_pickup :
-					target.prompt==prompt_kind::resupply ? game_text::key::interaction_resupply :
-					target.prompt==prompt_kind::ally ? game_text::key::ally_pickup : game_text::key::interaction_use;
+				// Pure visual controller graphic handles all non-weapon world interactions.
+				if (!target.weapon) continue;
+				const auto message = game_text::key::interaction_pickup;
 				auto attachments=weapon.attachments;
 				// Spaces belong to the translated template, not to the argument
 				// boundary. Native width drops trailing blanks, so account for them
@@ -120,6 +119,20 @@ namespace vr::gameplay::interaction
 				struct measured_run {std::string ink;float leading{},advance{};};
 				std::vector<measured_run> measured;
 					const auto measure=[&] {
+						if (target.weapon)
+						{
+							runs.clear();
+							measured.clear();
+							if (item.empty()) return 0.f;
+							runs.push_back({item, false});
+							measured.resize(1);
+							auto& m = measured[0];
+							m.ink = item;
+							const auto ink_width = float(game::R_TextWidth(m.ink.c_str(), int(m.ink.size()), font));
+							if (ink_width < 0 || !std::isfinite(ink_width)) return 0.f;
+							m.advance = ink_width;
+							return ink_width;
+						}
 						auto composed=hud_prompts::compose(message,language,{h,shared,item});
 						if(!composed)return 0.f;
 						runs=std::move(composed->parts);
@@ -145,7 +158,8 @@ namespace vr::gameplay::interaction
 					auto name=item;
 					do {remove_last_character(name);item=name+"...";width=measure();} while (width>880 && !name.empty());
 				}
-				if (width<=0 || width>880) continue;
+				if ((!target.weapon && width<=0) || width>880) continue;
+				if (target.weapon && width<=0 && !weapon.icon) continue;
 				float attachment_width=attachments.empty() ? 0.f : float(game::R_TextWidth(attachments.c_str(),int(attachments.size()),font));
 				if (!std::isfinite(attachment_width) || attachment_width<0) continue;
 				if (attachment_width>880)

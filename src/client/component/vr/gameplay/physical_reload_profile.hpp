@@ -308,20 +308,17 @@ namespace vr::gameplay::weapons
 			return 0;
 		if (bolt->manual_only)
 			return bolt_travel(*bolt,handle_m,retained);
+		const float stroke = bolt->shot_stroke_m > 0.f
+			? bolt->shot_stroke_m
+			: (!bolt->travel.empty() ? bolt->travel.back().bolt_m : 0.f);
 		if (p.ammunition.feed == mechanics::feed_type::open_bolt)
-			return fired_bolt_travel(*bolt, handle_m, retained, shot_age);
+			return std::max(fired_bolt_travel(*bolt, handle_m, retained, shot_age),
+			                stroke * action_shot_fraction(shot_age));
 		if (p.ammunition.feed == mechanics::feed_type::closed_bolt)
-		{
-			const float stroke = bolt->shot_stroke_m > 0.f
-				? bolt->shot_stroke_m
-				: (!bolt->travel.empty() ? bolt->travel.back().bolt_m : 0.f);
 			return std::max(bolt_travel(*bolt, std::max(handle_m, shot_handle_m), retained),
 			                stroke * action_shot_fraction(shot_age));
-		}
-		if (bolt->shot_stroke_m > 0)
-			return std::max(bolt_travel(*bolt, handle_m, retained),
-			                bolt->shot_stroke_m * action_shot_fraction(shot_age));
-		return bolt_travel(*bolt, std::max(handle_m, shot_handle_m), retained);
+		return std::max(bolt_travel(*bolt, std::max(handle_m, shot_handle_m), retained),
+		                stroke * action_shot_fraction(shot_age));
 	}
 	inline hands::anchor partition_bolt_pose(
 	    const reload_profile& p, float handle_m, bool retained, float shot_age, float units) noexcept

@@ -4,6 +4,7 @@
 #include "product.hpp"
 
 #include "engine_stereo_bridge.hpp"
+#include "engine_stereo_owner_pass.hpp"
 #include "eye_tracking.hpp"
 #include "frame_capture.hpp"
 #include "half_rate.hpp"
@@ -183,6 +184,7 @@ namespace vr::openxr
 			std::uint64_t pair{};
 			XrFrameState state{};
 			std::array<XrView, 2> views{};
+			std::array<XrView, 2> focus_views{{{XR_TYPE_VIEW}, {XR_TYPE_VIEW}}};
 			head_pose_bridge::tracking_pose head;
 			head_pose_bridge::reference_policy head_policy{head_pose_bridge::reference_policy::retain_reference};
 			std::chrono::steady_clock::time_point head_sampled_at{};
@@ -721,17 +723,24 @@ namespace vr::openxr
 			cylinder_supported_ = has_extension(XR_KHR_COMPOSITION_LAYER_CYLINDER_EXTENSION_NAME);
 			perf_settings_supported_ = has_extension(XR_EXT_PERFORMANCE_SETTINGS_EXTENSION_NAME);
 			visibility_mask_supported_ = has_extension(XR_KHR_VISIBILITY_MASK_EXTENSION_NAME);
+			const bool eye_gaze_supported = has_extension("XR_EXT_eye_gaze_interaction");
 			const controller_extensions controller_exts{
 			    .touch_plus = has_extension("XR_META_touch_controller_plus"),
 			    .pico_controller = has_extension("XR_BD_controller_interaction"),
-			    .steam_frame = has_extension("XR_VALVE_frame_controller_interaction")};
-			const bool eye_gaze_supported = has_extension("XR_EXT_eye_gaze_interaction");
+			    .steam_frame = has_extension("XR_VALVE_frame_controller_interaction"),
+			    .eye_gaze = eye_gaze_supported};
 			const bool quad_views_supported = has_extension("XR_VARJO_quad_views");
 			const bool fb_foveation_supported = has_extension("XR_FB_foveation");
+			const bool use_quad_views = quad_views_supported && eye_tracking::quad_views_enabled();
+			quad_views_active_ = use_quad_views;
+			view_type_ = use_quad_views
+			                 ? XR_VIEW_CONFIGURATION_TYPE_PRIMARY_QUAD_VARJO
+			                 : XR_VIEW_CONFIGURATION_TYPE_PRIMARY_STEREO;
+			expected_view_count_ = use_quad_views ? 4u : 2u;
 			eye_tracking::set_capabilities({eye_gaze_supported, quad_views_supported, fb_foveation_supported, false});
-			console::info("[VR Perf] OpenXR caps: eye_gaze=%d quad_views=%d fb_foveation=%d\n",
-			              eye_gaze_supported, quad_views_supported, fb_foveation_supported);
-			std::array<const char*, 12> enabled_extensions{};
+			console::info("[VR Perf] OpenXR caps: eye_gaze=%d quad_views=%d (active=%d) fb_foveation=%d\n",
+			              eye_gaze_supported, quad_views_supported, use_quad_views, fb_foveation_supported);
+			std::array<const char*, 16> enabled_extensions{};
 			std::uint32_t enabled_extension_count{};
 			// MWR: D3D11 or Vulkan (DXVK) graphics binding, selected above.
 			enabled_extensions[enabled_extension_count++] = graphics_extension;
@@ -765,6 +774,10 @@ namespace vr::openxr
 			if (eye_gaze_supported)
 			{
 				enabled_extensions[enabled_extension_count++] = "XR_EXT_eye_gaze_interaction";
+			}
+			if (use_quad_views)
+			{
+				enabled_extensions[enabled_extension_count++] = "XR_VARJO_quad_views";
 			}
 			XrInstanceCreateInfo instance_info{XR_TYPE_INSTANCE_CREATE_INFO};
 			// Runtimes key per-app settings and quirks on this name: keep the
@@ -847,10 +860,12 @@ namespace vr::openxr
 			result = dispatch_.enumerate_view_configuration_views(
 			    instance_, system_id_, view_type_, 0, &view_count, nullptr);
 			if (!call_ok(result, "xrEnumerateViewConfigurationViews", runtime_state::runtime_unavailable) ||
-			    view_count != 2)
+			    view_count != expected_view_count_)
 			{
 				if (!XR_FAILED(result))
-					fail(runtime_state::runtime_unavailable, "stereo view count", XR_ERROR_RUNTIME_FAILURE);
+					fail(runtime_state::runtime_unavailable,
+					     quad_views_active_ ? "quad view count" : "stereo view count",
+					     XR_ERROR_RUNTIME_FAILURE);
 				(void)teardown_preserving_error();
 				return false;
 			}
@@ -1042,7 +1057,15 @@ namespace vr::openxr
 			    (std::min)(view_configs_[0].maxImageRectWidth, view_configs_[1].maxImageRectWidth);
 			const auto max_h =
 			    (std::min)(view_configs_[0].maxImageRectHeight, view_configs_[1].maxImageRectHeight);
-			const auto scene = render_tuning::scale_extent(width, height, max_w, max_h);
+			const auto target_w = quad_views_active_
+			                          ? (std::max)(width, (std::max)(view_configs_[2].recommendedImageRectWidth,
+			                                                         view_configs_[3].recommendedImageRectWidth))
+			                          : width;
+			const auto target_h = quad_views_active_
+			                          ? (std::max)(height, (std::max)(view_configs_[2].recommendedImageRectHeight,
+			                                                          view_configs_[3].recommendedImageRectHeight))
+			                          : height;
+			const auto scene = render_tuning::scale_extent(target_w, target_h, max_w, max_h);
 			scene_width_ = scene.width;
 			scene_height_ = scene.height;
 			if (status_.requested_scene_mode == scene_mode::engine_stereo &&
@@ -1075,6 +1098,36 @@ namespace vr::openxr
 				status_.eyes[index].width = eyes_[index].width;
 				status_.eyes[index].height = eyes_[index].height;
 			}
+			if (quad_views_active_)
+			{
+				for (std::size_t index = 0; index < focus_eyes_.size(); ++index)
+				{
+					publish_progress_locked("swapchains", std::format("create focus swapchain {}", index));
+					if (!create_eye_swapchain(dispatch_,
+					                          session_,
+					                          graphics.device.Get(),
+					                          color_format_,
+					                          view_configs_[2 + index],
+					                          focus_eyes_[index],
+					                          error,
+					                          result))
+					{
+						status_.state = runtime_state::runtime_unavailable;
+						status_.last_error = error;
+						set_result(result);
+						(void)teardown_preserving_error();
+						return false;
+					}
+				}
+				console::info("[VR Perf] Quad Views ACTIVE: peripheral=%ux%u focus=%ux%u\n",
+				              eyes_[0].width, eyes_[0].height, focus_eyes_[0].width, focus_eyes_[0].height);
+			}
+			eye_tracking::set_quad_views_runtime_state(
+			    quad_views_active_,
+			    eyes_[0].width,
+			    eyes_[0].height,
+			    quad_views_active_ ? focus_eyes_[0].width : 0u,
+			    quad_views_active_ ? focus_eyes_[0].height : 0u);
 
 			graphics_ = graphics;
 			status_.device_generation = graphics.generation;
@@ -1139,7 +1192,8 @@ namespace vr::openxr
 		{
 			return loader_ != nullptr || instance_ != XR_NULL_HANDLE || session_ != XR_NULL_HANDLE ||
 			       local_space_ != XR_NULL_HANDLE || view_space_ != XR_NULL_HANDLE || stage_space_ != XR_NULL_HANDLE ||
-			       eyes_[0].handle != XR_NULL_HANDLE || eyes_[1].handle != XR_NULL_HANDLE;
+			       eyes_[0].handle != XR_NULL_HANDLE || eyes_[1].handle != XR_NULL_HANDLE ||
+			       focus_eyes_[0].handle != XR_NULL_HANDLE || focus_eyes_[1].handle != XR_NULL_HANDLE;
 		}
 
 		bool teardown_failure(const char* operation, const XrResult result) noexcept
@@ -1212,11 +1266,19 @@ namespace vr::openxr
 		bool teardown_locked(const bool final_shutdown) noexcept
 		{
 			stop_async_fg_thread();
+			const HRESULT removed = graphics_.device ? graphics_.device->GetDeviceRemovedReason() : S_OK;
+			const auto msg = std::format("teardown(final={}) state={} xr={} err={} devRemoved=0x{:08X}",
+				final_shutdown ? 1 : 0, static_cast<int>(status_.state),
+				status_.last_xr_result_name.empty() ? "none" : status_.last_xr_result_name,
+				status_.last_error.empty() ? "none" : status_.last_error,
+				static_cast<std::uint32_t>(removed));
+			eye_framegen::log_event(msg.c_str());
 			last_ui_only_ = true;
 			inputs_.invalidate();
 			status_.controller_input_ready = false;
 			last_eye_valid_ = {};
 			last_eye_views_ = {};
+			last_focus_views_ = {};
 			native_menu::set_requested(false);
 			pause_dim_ = 0;
 			engine_stereo_bridge::set_family_promoted_observer(nullptr);
@@ -1267,6 +1329,12 @@ namespace vr::openxr
 					return teardown_failure(eye.waited ? "xrReleaseSwapchainImage" : "xrWaitSwapchainImage",
 					                        result);
 			}
+			for (auto& eye : focus_eyes_)
+			{
+				if (eye.acquired && !settle_eye(eye, result))
+					return teardown_failure(eye.waited ? "xrReleaseSwapchainImage" : "xrWaitSwapchainImage",
+					                        result);
+			}
 			// xrEndSession is only legal after STOPPING. Explicit teardown already
 			// owns the session mutex and retires GPU use; xrDestroySession is legal
 			// from any state once no thread can use the handle.
@@ -1290,6 +1358,16 @@ namespace vr::openxr
 						return teardown_failure("xrDestroySwapchain", result);
 				}
 			}
+			for (auto& eye : focus_eyes_)
+			{
+				if (eye.handle != XR_NULL_HANDLE)
+				{
+					if (!destroy_eye_swapchain(dispatch_, eye, result))
+						return teardown_failure("xrDestroySwapchain", result);
+				}
+			}
+			quad_views_active_ = false;
+			expected_view_count_ = 2u;
 			for (auto* space : {&stage_space_, &view_space_, &local_space_})
 			{
 				if (*space != XR_NULL_HANDLE)
@@ -1559,8 +1637,10 @@ namespace vr::openxr
 		struct async_frame_snapshot
 		{
 			std::array<XrView, 2> real_views{};
+			std::array<XrView, 2> focus_views{};
 			async_menu_snapshot menus{};
 			bool has_world{};
+			bool quad_views{};
 			std::uint64_t published_seq{};
 		};
 		async_menu_snapshot snapshot_menus_locked() const noexcept
@@ -1757,9 +1837,10 @@ namespace vr::openxr
 					}
 				}
 
-				std::array<XrCompositionLayerProjectionView, 2> views{};
+				std::array<XrCompositionLayerProjectionView, 4> views{};
+				const std::uint32_t submit_view_count = snap.quad_views ? 4u : 2u;
 				XrCompositionLayerProjection projection{
-				    XR_TYPE_COMPOSITION_LAYER_PROJECTION, nullptr, 0, local_space_, 2, views.data()};
+				    XR_TYPE_COMPOSITION_LAYER_PROJECTION, nullptr, 0, local_space_, submit_view_count, views.data()};
 				std::array<const XrCompositionLayerBaseHeader*, menu_surface::surface_count + 1> layers{};
 				unsigned count = 0;
 
@@ -1772,6 +1853,17 @@ namespace vr::openxr
 						views[eye].fov = snap.real_views[eye].fov;
 						views[eye].subImage = {
 						    eyes_[eye].handle, {{0, 0}, {int(eyes_[eye].width), int(eyes_[eye].height)}}, 0};
+					}
+					if (snap.quad_views)
+					{
+						for (unsigned eye = 0; eye < 2; ++eye)
+						{
+							views[2 + eye] = {XR_TYPE_COMPOSITION_LAYER_PROJECTION_VIEW};
+							views[2 + eye].pose = snap.focus_views[eye].pose;
+							views[2 + eye].fov = snap.focus_views[eye].fov;
+							views[2 + eye].subImage = {
+							    focus_eyes_[eye].handle, {{0, 0}, {int(focus_eyes_[eye].width), int(focus_eyes_[eye].height)}}, 0};
+						}
 					}
 					layers[count++] = reinterpret_cast<const XrCompositionLayerBaseHeader*>(&projection);
 				}
@@ -1832,10 +1924,12 @@ namespace vr::openxr
 			if (prediction_.async_fg)
 			{
 				std::array<XrView, 2> real_views{};
+				std::array<XrView, 2> focus_views{};
 				for (unsigned eye = 0; eye < 2; ++eye)
 				{
 					const bool use_current = ((prediction_.expected_eye_mask & (1u << eye)) != 0) || !last_eye_valid_[eye];
 					real_views[eye] = use_current ? prediction_.views[eye] : last_eye_views_[eye];
+					focus_views[eye] = use_current ? prediction_.focus_views[eye] : last_focus_views_[eye];
 				}
 				const auto menu_snap = prediction_.menu_layers_ready ? snapshot_menus_locked() : async_menu_snapshot{};
 				const unsigned world_layers = (world == world_submission::include) ? 1u : 0u;
@@ -1843,8 +1937,10 @@ namespace vr::openxr
 				{
 					const std::lock_guard lock(async_fg_mutex_);
 					async_fg_state_.real_views = real_views;
+					async_fg_state_.focus_views = focus_views;
 					async_fg_state_.menus = menu_snap;
 					async_fg_state_.has_world = (world == world_submission::include);
+					async_fg_state_.quad_views = quad_views_active_ && focus_eyes_[0].handle != XR_NULL_HANDLE;
 					++async_fg_state_.published_seq;
 					async_published_seq_ = async_fg_state_.published_seq;
 				}
@@ -1881,7 +1977,9 @@ namespace vr::openxr
 				status_.state = runtime_state::running;
 				return true;
 			}
-			std::array<XrCompositionLayerProjectionView, 2> views{};
+			std::array<XrCompositionLayerProjectionView, 4> views{};
+			const bool submit_quad = quad_views_active_ && focus_eyes_[0].handle != XR_NULL_HANDLE;
+			const std::uint32_t submit_view_count = submit_quad ? 4u : 2u;
 			for (unsigned eye = 0; eye < 2; ++eye)
 			{
 				const bool use_current = prediction_.ui_only || ((prediction_.expected_eye_mask & (1u << eye)) != 0) || !last_eye_valid_[eye];
@@ -1892,8 +1990,21 @@ namespace vr::openxr
 				views[eye].subImage = {
 				    eyes_[eye].handle, {{0, 0}, {int(eyes_[eye].width), int(eyes_[eye].height)}}, 0};
 			}
+			if (submit_quad)
+			{
+				for (unsigned eye = 0; eye < 2; ++eye)
+				{
+					const bool use_current = prediction_.ui_only || ((prediction_.expected_eye_mask & (1u << eye)) != 0) || !last_eye_valid_[eye];
+					const auto& src_view = use_current ? prediction_.focus_views[eye] : last_focus_views_[eye];
+					views[2 + eye] = {XR_TYPE_COMPOSITION_LAYER_PROJECTION_VIEW};
+					views[2 + eye].pose = src_view.pose;
+					views[2 + eye].fov = src_view.fov;
+					views[2 + eye].subImage = {
+					    focus_eyes_[eye].handle, {{0, 0}, {int(focus_eyes_[eye].width), int(focus_eyes_[eye].height)}}, 0};
+				}
+			}
 			const XrCompositionLayerProjection projection{
-			    XR_TYPE_COMPOSITION_LAYER_PROJECTION, nullptr, 0, local_space_, 2, views.data()};
+			    XR_TYPE_COMPOSITION_LAYER_PROJECTION, nullptr, 0, local_space_, submit_view_count, views.data()};
 			std::array<const XrCompositionLayerBaseHeader*, menu_surface::surface_count + 1> layers{};
 			unsigned count = 0;
 			if (world == world_submission::include)
@@ -2109,7 +2220,7 @@ namespace vr::openxr
 					inputs_.invalidate(controller_input::input_reason::reference_changed);
 				reference_change_ = 0;
 			}
-			prediction_.views = {{{XR_TYPE_VIEW}, {XR_TYPE_VIEW}}};
+			std::array<XrView, 4> located{{{XR_TYPE_VIEW}, {XR_TYPE_VIEW}, {XR_TYPE_VIEW}, {XR_TYPE_VIEW}}};
 			XrViewState state{XR_TYPE_VIEW_STATE};
 			std::uint32_t count{};
 			const XrViewLocateInfo locate{XR_TYPE_VIEW_LOCATE_INFO,
@@ -2117,8 +2228,8 @@ namespace vr::openxr
 			                              view_type_,
 			                              prediction_.state.predictedDisplayTime,
 			                              local_space_};
-			result = dispatch_.locate_views(session_, &locate, &state, 2, &count, prediction_.views.data());
-			if (XR_FAILED(result) || count != 2)
+			result = dispatch_.locate_views(session_, &locate, &state, expected_view_count_, &count, located.data());
+			if (XR_FAILED(result) || count != expected_view_count_)
 			{
 				inputs_.invalidate(XR_FAILED(result) ? controller_input::input_reason::tracking_failed :
 					controller_input::input_reason::view_configuration_unsupported,
@@ -2129,6 +2240,9 @@ namespace vr::openxr
 				            "xrLocateViews",
 				            XR_FAILED(result) ? result : XR_ERROR_VIEW_CONFIGURATION_TYPE_UNSUPPORTED);
 			}
+			prediction_.views = {located[0], located[1]};
+			if (quad_views_active_)
+				prediction_.focus_views = {located[2], located[3]};
 			XrSpaceLocation head{XR_TYPE_SPACE_LOCATION};
 			result = dispatch_.locate_space(
 			    view_space_, local_space_, prediction_.state.predictedDisplayTime, &head);
@@ -2236,6 +2350,52 @@ namespace vr::openxr
 			{
 				(void)finish_prediction(world_submission::omit);
 				return fail(runtime_state::recoverable_error, operation.c_str(), input_result);
+			}
+			if (const auto gaze_space = inputs_.eye_gaze_space();
+			    gaze_space != XR_NULL_HANDLE && view_space_ != XR_NULL_HANDLE &&
+			    session_state_ == XR_SESSION_STATE_FOCUSED)
+			{
+				XrActionStatePose gaze_state{XR_TYPE_ACTION_STATE_POSE};
+				const XrActionStateGetInfo get{XR_TYPE_ACTION_STATE_GET_INFO, nullptr, inputs_.eye_gaze_action(), XR_NULL_PATH};
+				XrSpaceLocation gaze_loc{XR_TYPE_SPACE_LOCATION};
+				bool gaze_valid = false;
+				std::array<float, 3> gaze_dir{0.f, 0.f, -1.f};
+				std::array<float, 2> gaze_ndc{0.f, 0.f};
+				if (XR_SUCCEEDED(dispatch_.get_action_state_pose(session_, &get, &gaze_state)) &&
+				    gaze_state.isActive &&
+				    XR_SUCCEEDED(dispatch_.locate_space(gaze_space, view_space_, prediction_.state.predictedDisplayTime, &gaze_loc)) &&
+				    (gaze_loc.locationFlags & XR_SPACE_LOCATION_ORIENTATION_VALID_BIT) != 0)
+				{
+					const auto& q = gaze_loc.pose.orientation;
+					const float norm = q.x * q.x + q.y * q.y + q.z * q.z + q.w * q.w;
+					if (std::isfinite(norm) && std::abs(norm - 1.f) <= 0.05f)
+					{
+						const float dx = -2.f * (q.x * q.z + q.w * q.y);
+						const float dy = -2.f * (q.y * q.z - q.w * q.x);
+						const float dz = -(1.f - 2.f * (q.x * q.x + q.y * q.y));
+						if (std::isfinite(dx) && std::isfinite(dy) && std::isfinite(dz))
+						{
+							const float denom = std::max(0.05f, -dz);
+							gaze_dir = {dx, dy, dz};
+							gaze_ndc = {std::clamp(dx / denom, -1.f, 1.f), std::clamp(dy / denom, -1.f, 1.f)};
+							gaze_valid = true;
+						}
+					}
+				}
+				if (gaze_valid)
+				{
+					static bool logged_eye_gaze = false;
+					if (!logged_eye_gaze)
+					{
+						logged_eye_gaze = true;
+						console::info("[VR Perf] Eye gaze tracking ACTIVE (XR_EXT_eye_gaze_interaction)\n");
+					}
+					eye_tracking::publish_gaze({true, gaze_dir, gaze_ndc, GetTickCount64()});
+				}
+				else
+				{
+					eye_tracking::publish_gaze({false, {0.f, 0.f, -1.f}, {0.f, 0.f}, GetTickCount64()});
+				}
 			}
 			status_.controller_pose_reference_error = inputs_.grip_reference().error;
 			menus_.observe_backdrop(prediction_.head, graphics_.generation);
@@ -2449,6 +2609,78 @@ namespace vr::openxr
 			++status_.compositor_render_count;
 			return true;
 		}
+		bool draw_focus_eye(eye_swapchain& focus_eye,
+		                    unsigned index,
+		                    ID3D11Texture2D* source,
+		                    eye_content content,
+		                    XrResult& result,
+		                    std::string& error)
+		{
+			if (!focus_eye.acquired)
+			{
+				const XrSwapchainImageAcquireInfo acquire{XR_TYPE_SWAPCHAIN_IMAGE_ACQUIRE_INFO};
+				result = dispatch_.acquire_swapchain_image(focus_eye.handle, &acquire, &focus_eye.acquired_index);
+				if (XR_FAILED(result))
+				{
+					error = "xrAcquireSwapchainImage(focus)";
+					return false;
+				}
+				focus_eye.acquired = true;
+			}
+			if (!wait_acquired_image(dispatch_, focus_eye, result))
+			{
+				error = "xrWaitSwapchainImage(focus)";
+				return false;
+			}
+			if (focus_eye.acquired_index >= focus_eye.render_targets.size())
+			{
+				result = XR_ERROR_RUNTIME_FAILURE;
+				return false;
+			}
+			if (content == eye_content::diagnostic_color)
+			{
+				const float color[]{0.f, 1.f, 0.f, 1.f};
+				const auto queue = d3d11::acquire_gpu_queue_interop();
+				graphics_.context->ClearRenderTargetView(focus_eye.render_targets[focus_eye.acquired_index].Get(), color);
+			}
+			else if (source)
+			{
+				const auto& pf = prediction_.views[index].fov;
+				const auto& ff = prediction_.focus_views[index].fov;
+				const float pl = std::tan(pf.angleLeft), pr = std::tan(pf.angleRight);
+				const float pd = std::tan(pf.angleDown), pu = std::tan(pf.angleUp);
+				const float fl = std::tan(ff.angleLeft), fr = std::tan(ff.angleRight);
+				const float fd = std::tan(ff.angleDown), fu = std::tan(ff.angleUp);
+				const float pw = (std::max)(1e-4f, pr - pl);
+				const float ph = (std::max)(1e-4f, pu - pd);
+				const float u0 = std::clamp((fl - pl) / pw, 0.f, 0.95f);
+				const float u1 = std::clamp((fr - pl) / pw, u0 + 0.05f, 1.f);
+				// Note: UV top=0 corresponds to angleUp, UV bottom=1 corresponds to angleDown.
+				const float v0 = std::clamp((pu - fu) / ph, 0.f, 0.95f);
+				const float v1 = std::clamp((pu - fd) / ph, v0 + 0.05f, 1.f);
+				const texture_blit::renderer::draw_request transfer{
+				    .graphics = graphics_,
+				    .source = source,
+				    .destination = focus_eye.render_targets[focus_eye.acquired_index].Get(),
+				    .width = focus_eye.width,
+				    .height = focus_eye.height,
+				    .source_encoding = texture_blit::encoding::linear,
+				    .dim = pause_dim_,
+				    .sharpness = render_tuning::sharpening.load(std::memory_order_relaxed),
+				    .fsr = false,
+				    .uv_left = u0,
+				    .uv_top = v0,
+				    .uv_right = u1,
+				    .uv_bottom = v1};
+				if (!blit_.draw(transfer, error))
+				{
+					result = XR_ERROR_RUNTIME_FAILURE;
+					return false;
+				}
+			}
+			focus_eye.drawn = true;
+			return true;
+		}
 		bool render_eyes(const std::array<ID3D11Texture2D*, 2>& sources,
 		                 eye_content content,
 		                 XrResult& result,
@@ -2456,6 +2688,7 @@ namespace vr::openxr
 		                 const std::uint8_t eye_mask = 0x3u)
 		{
 			bool any_newly_drawn{};
+			const bool do_quad = quad_views_active_ && focus_eyes_[0].handle != XR_NULL_HANDLE;
 			for (unsigned eye = 0; eye < 2; ++eye)
 			{
 				if ((eye_mask & (1u << eye)) == 0) continue;
@@ -2474,6 +2707,20 @@ namespace vr::openxr
 							result = release_result;
 							error = std::move(release_error);
 						}
+						if (do_quad && focus_eyes_[0].acquired)
+						{
+							(void)release_eye(focus_eyes_[0], 0, release_result, release_error);
+						}
+					}
+					return false;
+				}
+				if (do_quad && !draw_focus_eye(focus_eyes_[eye], eye, sources[eye], content, result, error))
+				{
+					if (focus_eyes_[eye].acquired)
+					{
+						XrResult rel_r{};
+						std::string rel_e;
+						(void)release_eye(focus_eyes_[eye], eye, rel_r, rel_e);
 					}
 					return false;
 				}
@@ -2490,9 +2737,12 @@ namespace vr::openxr
 				if ((eye_mask & (1u << eye)) == 0) continue;
 				if (!release_eye(eyes_[eye], eye, result, error))
 					return false;
+				if (do_quad && !release_eye(focus_eyes_[eye], eye, result, error))
+					return false;
 				if (content == eye_content::native_texture)
 				{
 					last_eye_views_[eye] = prediction_.views[eye];
+					last_focus_views_[eye] = prediction_.focus_views[eye];
 					last_eye_valid_[eye] = true;
 				}
 			}
@@ -2550,7 +2800,14 @@ namespace vr::openxr
 				}
 				if (native_render_session::active().pair_failed(prediction_.pair))
 				{
-					return frame_failure("H2 predicted stereo pair failed", XR_ERROR_RUNTIME_FAILURE);
+					const auto op = engine_stereo_owner_pass::get_report();
+					const auto detail = std::format(
+					    "H2 predicted stereo pair failed (op_fail={} eye={} mask=0x{:x} dt={})",
+					    static_cast<int>(op.last_failure),
+					    op.failure_eye,
+					    op.failure_completed_mask,
+					    op.display_transform_error ? op.display_transform_error : "none");
+					return frame_failure(detail.c_str(), XR_ERROR_RUNTIME_FAILURE);
 				}
 				if (!native_render_session::active().pair_published(prediction_.pair))
 				{
@@ -2715,6 +2972,9 @@ namespace vr::openxr
 		XrSpace view_space_{XR_NULL_HANDLE};
 		XrSpace stage_space_{XR_NULL_HANDLE}; // Optional; floor height only.
 		std::array<eye_swapchain, 2> eyes_{};
+		std::array<eye_swapchain, 2> focus_eyes_{};
+		bool quad_views_active_{false};
+		std::uint32_t expected_view_count_{2u};
 		bool last_ui_only_{true};
 		std::mutex async_fg_mutex_;
 		std::mutex async_submit_mutex_;
@@ -2731,6 +2991,7 @@ namespace vr::openxr
 		std::atomic_uint64_t async_consumed_seq_{0};
 		std::uint64_t async_published_seq_{0};
 		std::array<XrView, 2> last_eye_views_{};
+		std::array<XrView, 2> last_focus_views_{};
 		std::array<bool, 2> last_eye_valid_{};
 		std::array<engine_stereo_bridge::eye_projection, 2> projections_{};
 		std::vector<XrViewConfigurationView> view_configs_;

@@ -25,6 +25,7 @@
 #include "engine_stereo_ssr_history_probe.hpp"
 #include "engine_stereo_ssr_consumer_probe.hpp"
 #include "native_render_session.hpp"
+#include "single_pass_stereo.hpp"
 #include "game/assets.hpp"
 
 
@@ -1693,6 +1694,11 @@ namespace vr::engine_stereo_owner_pass
 			Microsoft::WRL::ComPtr<ID3D11Texture2D> texture;
 			if (resource && SUCCEEDED(resource.As(&texture)) && texture)
 			{
+				if (auto* const native_tex = single_pass_stereo::resolve_native_texture(texture.Get());
+					native_tex && native_tex != texture.Get())
+				{
+					texture = native_tex;
+				}
 				active.scene_targets[active.current_view][target_index] = std::move(texture);
 			}
 			return;

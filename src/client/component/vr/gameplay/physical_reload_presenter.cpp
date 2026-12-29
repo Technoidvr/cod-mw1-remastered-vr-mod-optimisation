@@ -13,6 +13,7 @@
 #include "part_return_transition.hpp"
 #include "component/vr/gameplay/hands/pose_math.hpp"
 #include "component/vr/gameplay/hands/pose_mirror.hpp"
+#include "component/vr/controller_haptics.hpp"
 #include "knife_magazine_pose.hpp"
 #include "magazine_grip_selection.hpp"
 #include "magazine_release_motion.hpp"
@@ -84,7 +85,7 @@ namespace vr::gameplay::weapons::physical_reload
 			float rock_blend{};
 			void reset() noexcept { active = false; rock_blend = 0.f; }
 		};
-		struct return_state {part_return_transition slide,catch_motion,bridge,cover,bolt_lift;std::uint64_t cover_owner_revision{};charging_handle_fold_motion fold;hands::arm_clearance::motion support_arm;magazine_hand_stabilizer mag_stabilizer;};
+		struct return_state {part_return_transition slide,catch_motion,bridge,cover,bolt_lift;std::uint64_t cover_owner_revision{};charging_handle_fold_motion fold;hands::arm_clearance::motion support_arm;magazine_hand_stabilizer mag_stabilizer;bool magwell_rail_locked{},prev_mag_inserted{};std::uint64_t rail_instance{};};
 		instance_cache<return_state,512> returns;
 		std::atomic_uint64_t attachment_matches{}, attachment_misses{};
 		std::array<std::atomic_uint64_t,4> attachment_rejections{}; // record, epoch, state, origin
@@ -519,12 +520,10 @@ namespace vr::gameplay::weapons::physical_reload
 		float presented_travel = slide_return.update(state.ammo.instance_generation,input.reference_generation,
 			state.slide_held,return_target,now,definition.presentation.slide_return_seconds);
 		if (manual) presented_travel=visual_travel;
-		const bool independent=hands::owned_native::owns(object);
-		const bool authored_action_fire=independent || definition.authored_action_fire;
 		const float shot_age=std::chrono::duration<float>(now-state.shot_at).count();
-		// Tree-less viewmodels derive the brief reciprocating action from this
-		// instance's committed shot, never the selected weapon's animation tree.
-		const float shot_travel=authored_action_fire && !state.slide_held && !state.fault ?
+		// Reciprocate slide/bolt on every non-manual-bolt firearm shot so pistols,
+		// SMGs, rifles, semi-auto snipers, and LMGs all visibly cycle.
+		const float shot_travel=!manual && !state.slide_held && !state.fault ?
 			definition.interaction.slide_stroke*action_shot_fraction(shot_age) : 0.f;
 		if (native_action_recoil(definition.interaction)) presented_travel=std::max(presented_travel,shot_travel);
 		const float handle_unfold = handle_fold_return.update(state.ammo.instance_generation,input.reference_generation,
@@ -542,37 +541,87 @@ namespace vr::gameplay::weapons::physical_reload
 			handle_pose(definition.slide_rest,definition.handle_catch,definition.interaction.slide_axis,presented_travel*units,handle_raise);
 		const auto tip_local = magazine_tip_in_well(definition,gun,raw_mag,units);
 		bool guided_extraction = false;
+		if (motion->rail_instance != state.ammo.instance_generation)
+		{
+			motion->magwell_rail_locked = false;
+			motion->prev_mag_inserted = state.ammo.magazine_inserted;
+			motion->rail_instance = state.ammo.instance_generation;
+		}
+		if (!state.active || state.fault || state.ammo.magazine_inserted || state.ammo.magazine_hand == hand::none || definition.interaction.rock)
+		{
+			motion->magwell_rail_locked = false;
+		}
+		else if (motion->prev_mag_inserted && !state.ammo.magazine_inserted && state.ammo.magazine_hand != hand::none)
+		{
+			motion->magwell_rail_locked = true;
+		}
+		motion->prev_mag_inserted = state.ammo.magazine_inserted;
 		if (state.active && !state.fault && !state.ammo.magazine_inserted &&
 		    state.ammo.magazine_hand != hand::none && !definition.interaction.rock)
 		{
-			const bool in_well_zone = state.requires_withdrawal ||
-				(tip_local[2] > -0.04f && std::hypot(tip_local[0], tip_local[1]) < definition.interaction.well_radius + 0.035f);
-			if (in_well_zone)
+			const auto rail_base = definition.interaction.rock
+				? compose(gun, rocked(*definition.interaction.rock, definition.magazine_rest,
+					definition.magazine_top, definition.interaction.rock->arm_degrees))
+				: attached;
+			const auto exit_vec = magazine_exit_translation(definition, units);
+			const float exit_len = length(exit_vec);
+			if (exit_len > 1e-4f)
 			{
-				const auto exit_vec = magazine_exit_translation(definition, units);
-				const float exit_len = length(exit_vec);
-				if (exit_len > 1e-4f)
+				const auto exit_dir = scale(exit_vec, 1.f / exit_len);
+				const auto mag_in_rail = compose(inverse(rail_base), raw_mag);
+				const float along = dot(mag_in_rail.position, exit_dir);
+				const auto radial_vec = sub(mag_in_rail.position, scale(exit_dir, along));
+				const float radial_m = length(radial_vec) / units;
+				const float lock_len = exit_len + 0.055f * units;
+				const float free_margin = 0.075f * units;
+				const float total_len = lock_len + free_margin;
+				const float tip_radial_m = std::hypot(tip_local[0], tip_local[1]);
+				if (state.requires_withdrawal && along < lock_len)
+					motion->magwell_rail_locked = true;
+				if (motion->magwell_rail_locked && along >= lock_len)
 				{
-					const auto exit_dir = scale(exit_vec, 1.f / exit_len);
-					const auto mag_in_attached = compose(inverse(attached), raw_mag);
-					const float along = dot(mag_in_attached.position, exit_dir);
-					const float free_margin = 0.03f * units;
-					if (along >= -0.02f * units && along <= exit_len + free_margin)
+					motion->magwell_rail_locked = false;
+					controller_haptics::pulse click{};
+					click.seconds = 0.020f;
+					click.frequency = 240.f;
+					click.amplitude = 0.35f;
+					click.reference = input.reference_generation;
+					click.at = now;
+					controller_haptics::request(off, click);
+				}
+				const bool rigid_lock = motion->magwell_rail_locked;
+				const bool extract_lock = !rigid_lock && state.requires_withdrawal && along <= total_len && radial_m <= 0.35f;
+				const bool insert_funnel = !rigid_lock && !state.requires_withdrawal && along <= total_len &&
+					tip_local[2] > -0.03f && tip_radial_m < definition.interaction.well_radius + 0.055f;
+				if (rigid_lock || extract_lock || insert_funnel)
+				{
+					float blend = 0.f;
+					float clamped_along = std::clamp(along, 0.f, rigid_lock ? lock_len : total_len);
+					if (!rigid_lock)
 					{
-						const float blend = std::clamp((along - exit_len) / free_margin, 0.f, 1.f);
-						const auto rail_pose = translate_local(attached, scale(exit_dir, std::clamp(along, 0.f, exit_len + free_margin)));
-						mag.position = add(scale(rail_pose.position, 1.f - blend), scale(mag.position, blend));
-						auto q_target = mag.rotation;
-						const float d = rail_pose.rotation[0]*q_target[0] + rail_pose.rotation[1]*q_target[1] +
-						                rail_pose.rotation[2]*q_target[2] + rail_pose.rotation[3]*q_target[3];
-						if (d < 0.f) for (auto& v : q_target) v = -v;
-						mag.rotation = normalize({
-							rail_pose.rotation[0] * (1.f - blend) + q_target[0] * blend,
-							rail_pose.rotation[1] * (1.f - blend) + q_target[1] * blend,
-							rail_pose.rotation[2] * (1.f - blend) + q_target[2] * blend,
-							rail_pose.rotation[3] * (1.f - blend) + q_target[3] * blend});
-						guided_extraction = (blend < 0.99f);
+						const float t_axial = std::clamp((along - lock_len) / free_margin, 0.f, 1.f);
+						const float axial_blend = t_axial * t_axial * (3.f - 2.f * t_axial);
+						blend = axial_blend;
+						if (insert_funnel && !extract_lock)
+						{
+							const float inner_r = definition.interaction.well_radius + 0.015f;
+							const float t_rad = std::clamp((tip_radial_m - inner_r) / 0.040f, 0.f, 1.f);
+							const float rad_blend = t_rad * t_rad * (3.f - 2.f * t_rad);
+							blend = std::max(axial_blend, rad_blend);
+						}
 					}
+					const auto rail_pose = translate_local(rail_base, scale(exit_dir, clamped_along));
+					mag.position = add(scale(rail_pose.position, 1.f - blend), scale(mag.position, blend));
+					auto q_target = mag.rotation;
+					const float d = rail_pose.rotation[0]*q_target[0] + rail_pose.rotation[1]*q_target[1] +
+					                rail_pose.rotation[2]*q_target[2] + rail_pose.rotation[3]*q_target[3];
+					if (d < 0.f) for (auto& v : q_target) v = -v;
+					mag.rotation = normalize({
+						rail_pose.rotation[0] * (1.f - blend) + q_target[0] * blend,
+						rail_pose.rotation[1] * (1.f - blend) + q_target[1] * blend,
+						rail_pose.rotation[2] * (1.f - blend) + q_target[2] * blend,
+						rail_pose.rotation[3] * (1.f - blend) + q_target[3] * blend});
+					guided_extraction = rigid_lock || (blend < 0.99f);
 				}
 			}
 		}
@@ -834,9 +883,7 @@ namespace vr::gameplay::weapons::physical_reload
 			if (manipulation && (state.ammo.magazine_hand != hand::none || state.magazine_seated || state.magazine_grabbed))
 				pose_fingers(r,library,grip_profile,knife_grasp ? std::span<const joint_pose>{equipment::knife_magazine_pose::fingers} : magazine_pose.fingers,off,solved);
 			else if (manipulation && state.slide_held && slide_pose) pose_fingers(r,library,grip_profile,slide_pose->fingers,off,solved);
-			const bool native_recoil = !authored_action_fire && native_action_recoil(definition.interaction) &&
-				!state.slide_held && !slide_return.active() && state.ammo.action == mechanics::action_state::closed &&
-				now >= state.shot_at && now-state.shot_at < 100ms;
+			const bool native_recoil = false;
 			if (!native_recoil)
 			{
 				auto local = action_pose;
@@ -848,19 +895,13 @@ namespace vr::gameplay::weapons::physical_reload
 				move_part(r,parts.fold_end,folded_handle_pose(as_anchor(solved[parts.slide], r.model_scale),*definition.handle_fold,handle_unfold,handle_fold_return.hand()),solved);
 			if (definition.bolt && parts.bolt>=0)
 			{
-				const bool firing=!definition.handle_child_of_bolt && !independent && !state.slide_held && !slide_return.active() &&
-					(state.ammo.action==mechanics::action_state::closed || state.ammo.action==mechanics::action_state::cocked_open) &&
-					now>=state.shot_at && now-state.shot_at<100ms;
-				if (!firing)
-				{
-					const bool retained=retained_internal_bolt(definition.ammunition,state.ammo);
-					const auto travel=displayed_internal_bolt(definition,presented_travel,shot_travel,retained,
-						state.slide_held || state.fault ? -1.f : shot_age);
-					auto local=definition.bolt->rest;
-					local.position=add(local.position,scale(definition.interaction.slide_axis,
-						travel*units));
-					move_part(r,parts.bolt,compose(gun,local),solved);
-				}
+				const bool retained=retained_internal_bolt(definition.ammunition,state.ammo);
+				const auto travel=displayed_internal_bolt(definition,presented_travel,shot_travel,retained,
+					state.slide_held || state.fault ? -1.f : shot_age);
+				auto local=definition.bolt->rest;
+				local.position=add(local.position,scale(definition.interaction.slide_axis,
+					travel*units));
+				move_part(r,parts.bolt,compose(gun,local),solved);
 				// Parent motion must not drag this independently held handle twice.
 				if(definition.handle_child_of_bolt)move_part(r,parts.slide,compose(gun,action_pose),solved);
 			}
@@ -894,82 +935,99 @@ namespace vr::gameplay::weapons::physical_reload
 		{
 			auto& stab = motion->mag_stabilizer;
 			const auto raw_wrist = as_anchor(solved[r.arms[off].wrist], r.model_scale);
-			float dt = 0.f;
-			if (!stab.active || stab.instance != state.ammo.instance_generation ||
-				stab.reference != input.reference_generation || now < stab.last || now - stab.last > 150ms)
+			if (guided_extraction)
 			{
+				// Keep the stabilizer synced to the rail-constrained wrist without overwriting
+				// solved/mag so the magazine stays locked inside the magwell rail and exits smoothly.
 				stab.smooth_pos = raw_wrist.position;
 				stab.smooth_rot = raw_wrist.rotation;
 				stab.rock_tilt = std::isfinite(rock.tilt) ? rock.tilt : 0.f;
-				stab.rock_blend = 0.f;
+				stab.rock_blend = rock.hooked ? 1.f : 0.f;
+				stab.instance = state.ammo.instance_generation;
+				stab.reference = input.reference_generation;
+				stab.last = now;
 				stab.active = true;
 			}
 			else
 			{
-				dt = std::clamp(std::chrono::duration<float>(now - stab.last).count(), 0.f, .05f);
-				const float speed_mps = dt > 1e-4f ? length(sub(raw_wrist.position, stab.smooth_pos)) / (units * dt) : 0.f;
-				const float speed_t = std::clamp((speed_mps - .08f) / .50f, 0.f, 1.f);
-				const float tau_pos = .045f - .035f * speed_t;
-				const float tau_rot = .050f - .038f * speed_t;
-				const float alpha_pos = dt > 0.f ? 1.f - std::exp(-dt / tau_pos) : 1.f;
-				const float alpha_rot = dt > 0.f ? 1.f - std::exp(-dt / tau_rot) : 1.f;
-				stab.smooth_pos = add(stab.smooth_pos, scale(sub(raw_wrist.position, stab.smooth_pos), alpha_pos));
-				stab.smooth_rot = blend_quat(stab.smooth_rot, raw_wrist.rotation, alpha_rot);
-			}
-			stab.instance = state.ammo.instance_generation;
-			stab.reference = input.reference_generation;
-			stab.last = now;
-			anchor stab_wrist{stab.smooth_pos, stab.smooth_rot, r.model_scale};
-			anchor stab_mag = compose(stab_wrist, in_wrist);
-			if (definition.interaction.rock)
-			{
-				if (std::isfinite(rock.tilt))
+				float dt = 0.f;
+				if (!stab.active || stab.instance != state.ammo.instance_generation ||
+					stab.reference != input.reference_generation || now < stab.last || now - stab.last > 150ms)
 				{
-					const float alpha_tilt = dt > 0.f ? 1.f - std::exp(-dt / .025f) : 1.f;
-					stab.rock_tilt += (rock.tilt - stab.rock_tilt) * alpha_tilt;
+					stab.smooth_pos = raw_wrist.position;
+					stab.smooth_rot = raw_wrist.rotation;
+					stab.rock_tilt = std::isfinite(rock.tilt) ? rock.tilt : 0.f;
+					stab.rock_blend = 0.f;
+					stab.active = true;
 				}
-				const float alpha_hook = dt > 0.f ? 1.f - std::exp(-dt / .035f) : 1.f;
-				stab.rock_blend += ((rock.hooked ? 1.f : 0.f) - stab.rock_blend) * alpha_hook;
-				const auto pivot = rock_lug(definition.magazine_rest, definition.magazine_top, *definition.interaction.rock);
-				const auto cur_lug = rock_lug(compose(inverse(gun), stab_mag), definition.magazine_top, *definition.interaction.rock);
-				const float lug_dist = length(sub(cur_lug, pivot)) / units;
-				const float u = std::clamp((.14f - lug_dist) / (.14f - .03f), 0.f, 1.f);
-				const float funnel = u * u * (3.f - 2.f * u);
-				const float pos_w = std::max(stab.rock_blend, .50f * funnel);
-				const float rot_w = std::max(stab.rock_blend, .70f * funnel);
-				if (pos_w > 1e-4f || rot_w > 1e-4f)
+				else
 				{
-					const auto rock_mag = compose(gun, rocked(*definition.interaction.rock, definition.magazine_rest, definition.magazine_top, stab.rock_tilt));
-					stab_mag.position = add(stab_mag.position, scale(sub(rock_mag.position, stab_mag.position), pos_w));
-					stab_mag.rotation = blend_quat(stab_mag.rotation, rock_mag.rotation, rot_w);
-					stab_wrist = compose(stab_mag, inverse(in_wrist));
+					dt = std::clamp(std::chrono::duration<float>(now - stab.last).count(), 0.f, .05f);
+					const float speed_mps = dt > 1e-4f ? length(sub(raw_wrist.position, stab.smooth_pos)) / (units * dt) : 0.f;
+					const float speed_t = std::clamp((speed_mps - .08f) / .50f, 0.f, 1.f);
+					const float tau_pos = .045f - .035f * speed_t;
+					const float tau_rot = .050f - .038f * speed_t;
+					const float alpha_pos = dt > 0.f ? 1.f - std::exp(-dt / tau_pos) : 1.f;
+					const float alpha_rot = dt > 0.f ? 1.f - std::exp(-dt / tau_rot) : 1.f;
+					stab.smooth_pos = add(stab.smooth_pos, scale(sub(raw_wrist.position, stab.smooth_pos), alpha_pos));
+					stab.smooth_rot = blend_quat(stab.smooth_rot, raw_wrist.rotation, alpha_rot);
 				}
-			}
-			else if (!state.requires_withdrawal && next.contact.insertion_alignment >= 0.f)
-			{
-				const float dist_m = length(tip_local);
-				const float u = std::clamp((.15f - dist_m) / (.15f - .02f), 0.f, 1.f);
-				const float funnel = u * u * (3.f - 2.f * u);
-				if (funnel > 1e-4f)
+				stab.instance = state.ammo.instance_generation;
+				stab.reference = input.reference_generation;
+				stab.last = now;
+				anchor stab_wrist{stab.smooth_pos, stab.smooth_rot, r.model_scale};
+				anchor stab_mag = compose(stab_wrist, in_wrist);
+				if (definition.interaction.rock)
 				{
-					const auto start_local = compose(inverse(attached), stab_mag);
-					const float rail_z = std::clamp(start_local.position[2], -.22f * units, 0.f);
-					const auto guided_mag = translate_local(attached, {0, 0, rail_z});
-					stab_mag.position = add(stab_mag.position, scale(sub(guided_mag.position, stab_mag.position), .55f * funnel));
-					stab_mag.rotation = blend_quat(stab_mag.rotation, guided_mag.rotation, .80f * funnel);
-					stab_wrist = compose(stab_mag, inverse(in_wrist));
+					if (std::isfinite(rock.tilt))
+					{
+						const float alpha_tilt = dt > 0.f ? 1.f - std::exp(-dt / .025f) : 1.f;
+						stab.rock_tilt += (rock.tilt - stab.rock_tilt) * alpha_tilt;
+					}
+					const float alpha_hook = dt > 0.f ? 1.f - std::exp(-dt / .035f) : 1.f;
+					stab.rock_blend += ((rock.hooked ? 1.f : 0.f) - stab.rock_blend) * alpha_hook;
+					const auto pivot = rock_lug(definition.magazine_rest, definition.magazine_top, *definition.interaction.rock);
+					const auto cur_lug = rock_lug(compose(inverse(gun), stab_mag), definition.magazine_top, *definition.interaction.rock);
+					const float lug_dist = length(sub(cur_lug, pivot)) / units;
+					const float u = std::clamp((.17f - lug_dist) / (.17f - .03f), 0.f, 1.f);
+					const float funnel = u * u * (3.f - 2.f * u);
+					const float pos_w = std::max(stab.rock_blend, .62f * funnel);
+					const float rot_w = std::max(stab.rock_blend, .82f * funnel);
+					if (pos_w > 1e-4f || rot_w > 1e-4f)
+					{
+						const auto rock_mag = compose(gun, rocked(*definition.interaction.rock, definition.magazine_rest, definition.magazine_top, stab.rock_tilt));
+						stab_mag.position = add(stab_mag.position, scale(sub(rock_mag.position, stab_mag.position), pos_w));
+						stab_mag.rotation = blend_quat(stab_mag.rotation, rock_mag.rotation, rot_w);
+						stab_wrist = compose(stab_mag, inverse(in_wrist));
+					}
 				}
+				else if (!state.requires_withdrawal && next.contact.insertion_alignment >= 0.f)
+				{
+					const float dist_m = length(tip_local);
+					const float u = std::clamp((.15f - dist_m) / (.15f - .02f), 0.f, 1.f);
+					const float funnel = u * u * (3.f - 2.f * u);
+					if (funnel > 1e-4f)
+					{
+						const auto start_local = compose(inverse(attached), stab_mag);
+						const float rail_z = std::clamp(start_local.position[2], -.22f * units, 0.f);
+						const auto guided_mag = translate_local(attached, {0, 0, rail_z});
+						stab_mag.position = add(stab_mag.position, scale(sub(guided_mag.position, stab_mag.position), .55f * funnel));
+						stab_mag.rotation = blend_quat(stab_mag.rotation, guided_mag.rotation, .80f * funnel);
+						stab_wrist = compose(stab_mag, inverse(in_wrist));
+					}
+				}
+				(void)constrain_part_hand(r, library, grip_profile, targets, shoulders, body_axis, rear, stab_wrist, solved);
+				pose_fingers(r, library, grip_profile, knife_grasp ? std::span<const joint_pose>{equipment::knife_magazine_pose::fingers} : magazine_pose.fingers, off, solved);
+				mag = compose(as_anchor(solved[r.arms[off].wrist], r.model_scale), in_wrist);
+				next.held_world = mag;
+				next.held_world.position = add(mag.position, view_offset);
 			}
-			(void)constrain_part_hand(r, library, grip_profile, targets, shoulders, body_axis, rear, stab_wrist, solved);
-			pose_fingers(r, library, grip_profile, knife_grasp ? std::span<const joint_pose>{equipment::knife_magazine_pose::fingers} : magazine_pose.fingers, off, solved);
-			mag = compose(as_anchor(solved[r.arms[off].wrist], r.model_scale), in_wrist);
-			next.held_world = mag;
-			next.held_world.position = add(mag.position, view_offset);
 		}
 		else
 		{
 			motion->mag_stabilizer.reset();
 		}
+		const auto locked_mag = mag;
 		if(hand_motion && (!plan.driver || plan.driver.provider==hand_interaction::domain::magazine))
 		{
 			using enum hands::part_hand_attachment;
@@ -979,7 +1037,7 @@ namespace vr::gameplay::weapons::physical_reload
 				state.magazine_seated || state.magazine_grabbed ? seated_magazine :
 				state.ammo.magazine_hand!=hand::none ? magazine : free;
 			hand_motion->apply(off,attachment);
-			mag=compose(as_anchor(solved[r.arms[off].wrist], r.model_scale),in_wrist);
+			mag = guided_extraction ? locked_mag : compose(as_anchor(solved[r.arms[off].wrist], r.model_scale),in_wrist);
 			next.held_world=mag;next.held_world.position=add(mag.position,view_offset);
 		}
 		next.chamber_world.reset();

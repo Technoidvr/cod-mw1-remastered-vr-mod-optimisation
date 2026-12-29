@@ -1754,6 +1754,40 @@ namespace d3d11
 			return result;
 		}
 
+		using create_vs_vtable_fn = HRESULT(__stdcall*)(ID3D11Device*, const void*, SIZE_T, ID3D11ClassLinkage*, ID3D11VertexShader**);
+		utils::hook::detour create_vs_vtable_hook;
+		std::atomic<void*> hooked_create_vs_target{nullptr};
+
+		HRESULT __stdcall create_vertex_shader_vtable_stub(
+			ID3D11Device* const device, const void* const bytecode, const SIZE_T bytecode_len,
+			ID3D11ClassLinkage* const linkage, ID3D11VertexShader** const pp_shader)
+		{
+			static thread_local bool in_create_vs = false;
+			const auto original = reinterpret_cast<create_vs_vtable_fn>(create_vs_vtable_hook.get_original());
+			const HRESULT hr = original(device, bytecode, bytecode_len, linkage, pp_shader);
+			if (!in_create_vs && SUCCEEDED(hr) && pp_shader && *pp_shader && bytecode && bytecode_len >= 36u)
+			{
+				in_create_vs = true;
+				(*pp_shader)->SetPrivateData(guid_shader_bytecode, static_cast<UINT>(bytecode_len), bytecode);
+				in_create_vs = false;
+			}
+			return hr;
+		}
+
+		void ensure_vertex_shader_bytecode_hook(ID3D11Device* const device) noexcept
+		{
+			if (!device) return;
+			auto** const vtable = *reinterpret_cast<void***>(device);
+			if (!vtable || !vtable[12]) return;
+			void* const target = vtable[12];
+			void* prev = hooked_create_vs_target.load(std::memory_order_acquire);
+			if (prev == target) return;
+			if (prev != nullptr)
+				(void)create_vs_vtable_hook.clear();
+			create_vs_vtable_hook.create(target, create_vertex_shader_vtable_stub);
+			hooked_create_vs_target.store(target, std::memory_order_release);
+		}
+
 		HRESULT d3d11_create_device_stub(IDXGIAdapter* p_adapter, D3D_DRIVER_TYPE driver_type, HMODULE software,
 			UINT flags, const D3D_FEATURE_LEVEL* p_feature_levels, UINT feature_levels, UINT sdk_version,
 			ID3D11Device** pp_device, D3D_FEATURE_LEVEL* p_feature_level, ID3D11DeviceContext** pp_immediate_context)
@@ -1790,6 +1824,7 @@ namespace d3d11
 			{
 				return result;
 			}
+			ensure_vertex_shader_bytecode_hook(*pp_device);
 			// Verify that H2's resulting device retained the DXGI 1.1 adapter lineage
 			// supplied by create_dxgi_factory_stub. This is observation only; the
 			// device, adapter selection, flags, and feature-level request remain H2's.

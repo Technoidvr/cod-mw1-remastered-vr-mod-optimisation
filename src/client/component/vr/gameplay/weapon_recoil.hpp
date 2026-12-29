@@ -19,12 +19,12 @@ namespace vr::gameplay::weapons::recoil
 	inline constexpr float max_climb_degrees = 55.f;
 	inline constexpr float recovery_seconds = .22f;
 	inline constexpr float natural_one_hand_multiplier = 2.4f;
-	inline constexpr float natural_max_climb_degrees = 36.f;
+	inline constexpr float natural_max_climb_degrees = 30.f;
 	inline constexpr float natural_max_yaw_degrees = 7.f;
 	inline constexpr float natural_max_roll_degrees = 10.f;
-	inline constexpr float natural_max_kick_back_meters = 0.068f;
+	inline constexpr float natural_max_kick_back_meters = 0.058f;
 	inline constexpr float natural_attack_seconds = 0.008f;
-	inline constexpr float natural_pitch_recovery_seconds = 0.21f;
+	inline constexpr float natural_pitch_recovery_seconds = 0.28f;
 	inline constexpr float natural_kick_recovery_seconds = 0.145f;
 	// Native BG_WeaponFireRecoil adds these pitch values to angular velocity.
 	// Map a 50 ms kick impulse to the VR pose, then use the time-based recovery.
@@ -137,8 +137,8 @@ namespace vr::gameplay::weapons::recoil
 			}
 			const sample cur = matched ? evaluated(*target, at) : sample{};
 			const std::uint64_t shot_count = matched ? (target->shot_count + 1ull) : 1ull;
-			const float pitch_add = std::max(degrees * (supported ? 1.15f : 1.35f), supported ? 1.8f : 2.6f);
-			const float kick_add = std::clamp(0.016f + degrees * 0.0055f, 0.018f, 0.048f) * (supported ? 1.0f : 0.90f);
+			const float pitch_add = std::max(degrees * (supported ? 1.06f : 1.28f), supported ? 2.0f : 2.7f);
+			const float kick_add = std::clamp(0.017f + degrees * 0.0055f, 0.018f, 0.044f) * (supported ? 1.0f : 0.90f);
 			const float r_yaw = signed_hash(shot_count * 0x9e3779b97f4a7c15ull ^ reference);
 			const float r_roll = signed_hash(shot_count * 0xbf58476d1ce4e5b9ull ^ (reference << 1));
 			const float yaw_add = r_yaw * pitch_add * (supported ? 0.18f : 0.28f);
@@ -296,16 +296,19 @@ namespace vr::gameplay::weapons::recoil
 					if (support >= 0)
 						arms_solved = try_solve(pivot);
 				}
-				if (!arms_solved && support >= 0) return;
 			}
 		}
 		// Apply rigid recoil kickback and rotation to the firing wrist, authored
 		// fingers and receiver. Solved shoulder/elbow chains absorb the impulse.
+		// If IK rejects a two-handed hold at max reach, keep the support hand
+		// rigidly transformed with the weapon so recoil is never silently dropped.
 		for (int i = 0; i < rig.count; ++i)
 			if (rig.weapon_bones[i] || hands::descendant(i,rig.arms[rear].wrist,rig))
 				solved[i] = hands::transformed(solved[i], pivot, target_pivot, turn);
 			else if (arms_solved && hands::descendant(i,rig.arms[rear].shoulder,rig)) solved[i]=arms[i];
-			else if (arms_solved && support>=0 && hands::descendant(i,rig.arms[support].shoulder,rig)) solved[i]=arms[i];
+			else if (support>=0 && arms_solved && hands::descendant(i,rig.arms[support].shoulder,rig)) solved[i]=arms[i];
+			else if (support>=0 && !arms_solved && hands::descendant(i,rig.arms[support].wrist,rig))
+				solved[i] = hands::transformed(solved[i], pivot, target_pivot, turn);
 	}
 	inline void apply_to_pose(const hands::rig& rig, std::span<hands::bone> solved,
 		int rear, int support, const std::array<hands::vec,3>& body_axis, float degrees) noexcept

@@ -44,6 +44,8 @@
 #include "../shoulder_anchors.hpp"
 #include "../weapon_interaction.hpp"
 #include "../weapon_recoil.hpp"
+#include "../weapon_world_collision.hpp"
+#include "../weapon_fire_selector.hpp"
 #include "../weapon_render_pose.hpp"
 #include "../optic_runtime.hpp"
 #include "../javelin_screen.hpp"
@@ -1107,6 +1109,20 @@ namespace vr::gameplay::hands
 				}
 				probe.target[hand] = targets[hand].position;
 			}
+			{
+				std::array<std::array<float, 3>, 2> hand_world{};
+				std::array<bool, 2> hand_valid{};
+				for (int h = 0; h < 2; ++h)
+				{
+					if (pose_input.grip[h].valid)
+					{
+						const auto hand_fwd = rotate(normalize(targets[h].rotation), {1, 0, 0});
+						hand_world[h] = add(add(targets[h].position, scale(hand_fwd, 0.055f * spatial.units_per_meter)), view_offset);
+						hand_valid[h] = true;
+					}
+				}
+				weapons::world_collision::publish_hands(hand_world, hand_valid, spatial.units_per_meter, input.reference_generation);
+			}
 			// Native callers request partial bones (muzzle queries, rendering, etc.).
 			// Complete the skeleton once before applying world-space IK; otherwise a
 			// later child calculation would inherit an already corrected parent twice.
@@ -1284,6 +1300,17 @@ namespace vr::gameplay::hands
 				for (int h = 0; h < 2; ++h)
 				{
 					if (layout.arms[h].elbow >= 0 && layout.arms[h].wrist >= 0)
+					{
+						std::array<float, 3> palm_n{};
+						head_pose_bridge::world_pose wp_h{};
+						if (pose_input.grip[h].valid && head_pose_bridge::tracking_to_world(spatial, pose_input.grip[h].tracking, wp_h))
+						{
+							palm_n = {
+								wp_h.axis[1][0] * (h == 0 ? -0.92f : 0.92f) + wp_h.axis[2][0] * -0.39f,
+								wp_h.axis[1][1] * (h == 0 ? -0.92f : 0.92f) + wp_h.axis[2][1] * -0.39f,
+								wp_h.axis[1][2] * (h == 0 ? -0.92f : 0.92f) + wp_h.axis[2][2] * -0.39f
+							};
+						}
 						vr::gameplay::wrist_display::publish_forearm(
 							h,
 							{object->matrices[layout.arms[h].elbow].position[0],
@@ -1292,7 +1319,9 @@ namespace vr::gameplay::hands
 							{object->matrices[layout.arms[h].wrist].position[0],
 							 object->matrices[layout.arms[h].wrist].position[1],
 							 object->matrices[layout.arms[h].wrist].position[2]},
+							palm_n,
 							input.reference_generation);
+					}
 				}
 				empty_native::accept(object, object->matrices, object->timestamp);
 				vehicles::publish_render_hands(
@@ -1530,14 +1559,48 @@ namespace vr::gameplay::hands
 					return;
 				}
 				if (gameplay && !selection_transition)
+				{
+					const auto recoil_sample = weapons::recoil::current_sample(owner, input.reference_generation, now);
 					weapons::recoil::apply_to_pose(
 					    layout,
 					    {solved.data(), size_t(layout.count)},
 					    int(owner.rear),
 					    int(probe.grip.support),
 					    spatial.head_yaw_axis,
-					    weapons::recoil::current_sample(owner, input.reference_generation, now),
+					    recoil_sample,
 					    spatial.units_per_meter);
+					if (layout.gun >= 0 && layout.muzzle >= 0)
+					{
+						const auto fwd = rotate(normalize(solved[layout.muzzle].rotation), {1, 0, 0});
+						const auto start_w = add(sub(solved[layout.gun].position, scale(fwd, 0.06f * spatial.units_per_meter)), view_offset);
+						const auto end_w = add(add(solved[layout.muzzle].position, scale(fwd, 0.03f * spatial.units_per_meter)), view_offset);
+						weapons::world_collision::publish_probe(owner.id(), start_w, end_w, spatial.units_per_meter,
+						    int(owner.rear), int(probe.grip.support), input.reference_generation);
+						weapons::world_collision::apply_to_pose(layout, {solved.data(), size_t(layout.count)},
+						    int(owner.rear), int(probe.grip.support), owner.id(), input.reference_generation);
+					}
+					if (layout.fire_selector >= 0 && layout.fire_selector < layout.count)
+					{
+						const int mode_id = weapons::fire_selector::current_label_id();
+						if (mode_id > 0)
+						{
+							const float angle = (mode_id == 1) ? 1.57079633f : ((mode_id == 2) ? 0.78539816f : 0.0f);
+							const quat q_sel{0.f, std::sin(angle * 0.5f), 0.f, std::cos(angle * 0.5f)};
+							solved[layout.fire_selector].rotation = normalize(multiply(solved[layout.fire_selector].rotation, q_sel));
+						}
+					}
+					const bool separate_carrier = layout.bolt_is_carrier &&
+						(!posing.reload || (posing.reload->slide_bone != "j_bolt" &&
+						                    posing.reload->slide_bone != "j_bolt_1" &&
+						                    posing.reload->slide_bone != "j_bolt_carrier"));
+					if ((!posing.reload || separate_carrier) && layout.bolt >= 0 && layout.bolt < layout.count && layout.gun >= 0 &&
+					    recoil_sample.kick_back_meters > 1e-4f)
+					{
+						const float travel_m = std::min(recoil_sample.kick_back_meters * 2.4f, 0.085f);
+						const auto back = rotate(normalize(solved[layout.gun].rotation), {-1.f, 0.f, 0.f});
+						solved[layout.bolt].position = add(solved[layout.bolt].position, scale(back, travel_m * spatial.units_per_meter));
+					}
+				}
 				const auto ads_control = weapons::optics::control_for(owner, input);
 				if (layout.muzzle >= 0)
 				{
@@ -2194,6 +2257,17 @@ namespace vr::gameplay::hands
 			for (int h = 0; h < 2; ++h)
 			{
 				if (layout.arms[h].elbow >= 0 && layout.arms[h].wrist >= 0)
+				{
+					std::array<float, 3> palm_n{};
+					head_pose_bridge::world_pose wp_h{};
+					if (pose_input.grip[h].valid && head_pose_bridge::tracking_to_world(spatial, pose_input.grip[h].tracking, wp_h))
+					{
+						palm_n = {
+							wp_h.axis[1][0] * (h == 0 ? -0.92f : 0.92f) + wp_h.axis[2][0] * -0.39f,
+							wp_h.axis[1][1] * (h == 0 ? -0.92f : 0.92f) + wp_h.axis[2][1] * -0.39f,
+							wp_h.axis[1][2] * (h == 0 ? -0.92f : 0.92f) + wp_h.axis[2][2] * -0.39f
+						};
+					}
 					vr::gameplay::wrist_display::publish_forearm(
 						h,
 						{object->matrices[layout.arms[h].elbow].position[0],
@@ -2202,7 +2276,9 @@ namespace vr::gameplay::hands
 						{object->matrices[layout.arms[h].wrist].position[0],
 						 object->matrices[layout.arms[h].wrist].position[1],
 						 object->matrices[layout.arms[h].wrist].position[2]},
+						palm_n,
 						input.reference_generation);
+				}
 			}
 			// Only AFTER native bones have been committed. Rendering later matches
 			// the exact object/buffer/epoch AND consumed bone, not current_muzzle().
@@ -2377,6 +2453,7 @@ namespace vr::gameplay::hands
 		{
 			validate_placement_source();
 			animation_query_ready = weapons::initialize_animation_query();
+			weapons::world_collision::start();
 			if (!animation_query_ready)
 				console::error("[VR grips] Animation query signature rejected; authored grip presentation "
 				               "unavailable\n");
@@ -2467,6 +2544,7 @@ namespace vr::gameplay::hands
 		}
 		void pre_destroy() override
 		{
+			weapons::world_collision::stop();
 			alive.store(false, std::memory_order_relaxed);
 		}
 	};

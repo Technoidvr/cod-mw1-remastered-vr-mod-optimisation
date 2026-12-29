@@ -14,6 +14,8 @@ namespace vr::gameplay::air_support
 	int held_claymore_hand() noexcept;
 	// Hand that holds the selected air support laser designator; -1 otherwise.
 	int held_designator_hand() noexcept;
+	// True when the air support designator action slot exists or is currently selected.
+	bool available() noexcept;
 	// Claymore: hand to the floor + Grip selects it; the plant needs one native attack.
 	bool plant_attack_requested() noexcept;
 	// FinishMove: the pointing hand's direction replaces the head in the native view.

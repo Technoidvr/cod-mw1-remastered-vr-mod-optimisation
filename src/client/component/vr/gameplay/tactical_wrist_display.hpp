@@ -38,6 +38,7 @@ namespace vr::gameplay::wrist_display
 		bool valid{};
 		std::array<float, 3> elbow{};
 		std::array<float, 3> wrist{};
+		std::array<float, 3> palm_n{};
 		std::uint64_t reference_generation{};
 		std::uint64_t updated_ms{};
 	};
@@ -59,6 +60,7 @@ namespace vr::gameplay::wrist_display
 		bool has_air_support{};
 		std::uint32_t weapon_token{};
 		int fire_mode_id{};
+		float ambient_light{0.85f};
 		bool operator==(const telemetry& o) const noexcept
 		{
 			return valid == o.valid && mag == o.mag && mag_cap == o.mag_cap &&
@@ -165,7 +167,8 @@ float4 ps(VSOut v) : SV_Target {
     float3 L = normalize(float3(0.35, -0.25, 0.90));
     float diff = saturate(dot(N, L) * 0.55 + 0.45);
     float hemi = saturate(N.z * 0.5 + 0.5);
-    float light = 0.42 + 0.42 * diff + 0.16 * hemi;
+    float env_light = head_eye_rel.w;
+    float light = (0.28 + 0.52 * diff + 0.20 * hemi) * env_light;
 
     float3 col;
     if (v.part < 0.5) {
@@ -177,7 +180,7 @@ float4 ps(VSOut v) : SV_Target {
         float stitch_dash = step(0.45, frac(v.uv.x * 54.0));
         float3 thread_col = float3(0.34, 0.36, 0.27);
         base = lerp(base, thread_col, stitch_band * stitch_dash * 0.78);
-        float edge_ao = 0.76 + 0.24 * smoothstep(0.0, 0.10, min(v.uv.y, 1.0 - v.uv.y));
+        float edge_ao = 0.58 + 0.42 * smoothstep(0.0, 0.14, min(v.uv.y, 1.0 - v.uv.y));
         col = base * light * edge_ao;
     } else if (v.part < 1.5) {
         // Part 1: Matte ruggedized polymer bezel housing & raised lip
@@ -185,13 +188,13 @@ float4 ps(VSOut v) : SV_Target {
         float3 base = float3(0.145, 0.168, 0.135) * grain;
         float fresnel = pow(1.0 - ndv, 3.5) * 0.10;
         float3 H = normalize(L + V);
-        float spec = pow(saturate(dot(N, H)), 24.0) * 0.08;
-        col = base * light + float3(0.28, 0.32, 0.26) * (fresnel + spec);
+        float spec = pow(saturate(dot(N, H)), 24.0) * 0.08 * env_light;
+        col = base * light + float3(0.28, 0.32, 0.26) * (fresnel * env_light + spec);
     } else if (v.part < 1.75) {
         // Part 1.6: Tactile rubberized side control buttons
         float3 base = float3(0.085, 0.092, 0.082);
         float3 H = normalize(L + V);
-        float spec = pow(saturate(dot(N, H)), 16.0) * 0.06;
+        float spec = pow(saturate(dot(N, H)), 16.0) * 0.06 * env_light;
         col = base * (light * 1.05) + float3(0.22, 0.24, 0.20) * spec;
     } else {
         // Part 2: Curved recessed phosphor-green LCD glass
@@ -200,11 +203,11 @@ float4 ps(VSOut v) : SV_Target {
         float vig_y = smoothstep(0.0, 0.08, min(v.uv.y, 1.0 - v.uv.y));
         float vig = 0.62 + 0.38 * (vig_x * vig_y);
         float backlight = center_w.w;
-        float fresnel = pow(1.0 - ndv, 3.0) * 0.14;
+        float fresnel = pow(1.0 - ndv, 3.0) * 0.14 * env_light;
         float3 H = normalize(L + V);
-        float spec = pow(saturate(dot(N, H)), 48.0) * 0.12;
+        float spec = pow(saturate(dot(N, H)), 48.0) * 0.12 * env_light;
         float3 glass_refl = float3(0.42, 0.54, 0.44) * (fresnel + spec);
-        col = lcd * vig * backlight + glass_refl;
+        col = lcd * vig * lerp(0.55, 1.0, backlight) * lerp(0.68, 1.05, saturate(env_light)) + glass_refl;
     }
     return float4(to_linear(saturate(col)), 1.0);
 }
@@ -777,6 +780,30 @@ float4 ps(VSOut v) : SV_Target {
 						t.obj_rel_yaw = rel;
 					}
 				}
+				if (frame.units_per_meter > 0.f)
+				{
+					static float smoothed_ambient = 0.85f;
+					const float u_m = frame.units_per_meter;
+					game::Bounds pb{};
+					pb.halfSize[0] = pb.halfSize[1] = pb.halfSize[2] = 0.05f * u_m;
+					const std::array<float, 3> roof_end{frame.head_position[0], frame.head_position[1], frame.head_position[2] + 10.0f * u_m};
+					const std::array<float, 3> sun_end{
+						frame.head_position[0] + 0.35f * 14.0f * u_m,
+						frame.head_position[1] - 0.25f * 14.0f * u_m,
+						frame.head_position[2] + 0.90f * 14.0f * u_m
+					};
+					game::trace_t tr_roof{}, tr_sun{};
+					game::G_TraceCapsule(&tr_roof, frame.head_position.data(), roof_end.data(), &pb, 0, 0x280e831);
+					game::G_TraceCapsule(&tr_sun, frame.head_position.data(), sun_end.data(), &pb, 0, 0x280e831);
+					const bool indoor = tr_roof.fraction < 0.99f;
+					const bool shadowed = tr_sun.fraction < 0.99f;
+					float target_light = indoor ? (shadowed ? 0.38f : 0.62f) : (shadowed ? 0.68f : 1.00f);
+					if (const auto* sun_dvar = game::Dvar_FindVar("r_lightTweakSunLight"); sun_dvar && std::isfinite(sun_dvar->current.value))
+						target_light *= std::clamp(0.65f + sun_dvar->current.value * 0.20f, 0.55f, 1.25f);
+					target_light = std::clamp(target_light, 0.24f, 1.15f);
+					smoothed_ambient += (target_light - smoothed_ambient) * 0.14f;
+					t.ambient_light = smoothed_ambient;
+				}
 			}
 			const std::lock_guard lock(mutex);
 			published = t;
@@ -944,7 +971,8 @@ float4 ps(VSOut v) : SV_Target {
 					const float back_from_wrist = std::clamp(0.085f * u, forearm_len * 0.25f, forearm_len * 0.45f);
 					center = vsub(wrist_w, vmul(forearm_dir, back_from_wrist));
 					cw_up = wrist_hand == 0 ? forearm_dir : vmul(forearm_dir, -1.f);
-					const auto proj_n = vsub(raw_n, vmul(forearm_dir, vdot(raw_n, forearm_dir)));
+					const auto snap_n = (vdot(snap.palm_n, snap.palm_n) > 1e-4f) ? snap.palm_n : raw_n;
+					const auto proj_n = vsub(snap_n, vmul(forearm_dir, vdot(snap_n, forearm_dir)));
 					normal = vdot(proj_n, proj_n) > 1e-4f ? vnorm(proj_n) : fallback_normal;
 					cw_right = vnorm(vcross(cw_up, normal));
 				}
@@ -1018,6 +1046,7 @@ float4 ps(VSOut v) : SV_Target {
 				cb.head_eye_rel[i] = frame.head_position[i] - eye_origin[i];
 			}
 			cb.center_w[3] = backlight;
+			cb.head_eye_rel[3] = t.ambient_light;
 			std::memcpy(cb.vp0, vp.data() + 0, 16);
 			std::memcpy(cb.vp1, vp.data() + 4, 16);
 			std::memcpy(cb.vp2, vp.data() + 8, 16);
@@ -1063,13 +1092,15 @@ float4 ps(VSOut v) : SV_Target {
 	}
 
 	inline void publish_forearm(int hand, const std::array<float, 3>& elbow,
-		const std::array<float, 3>& wrist, std::uint64_t reference_generation) noexcept
+		const std::array<float, 3>& wrist, const std::array<float, 3>& palm_n,
+		std::uint64_t reference_generation) noexcept
 	{
 		if (hand < 0 || hand > 1) return;
 		for (float f : elbow) if (!std::isfinite(f)) return;
 		for (float f : wrist) if (!std::isfinite(f)) return;
+		for (float f : palm_n) if (!std::isfinite(f)) return;
 		const std::lock_guard lock(detail::forearm_mutex);
-		detail::forearms[hand] = {true, elbow, wrist, reference_generation, GetTickCount64()};
+		detail::forearms[hand] = {true, elbow, wrist, palm_n, reference_generation, GetTickCount64()};
 	}
 
 	inline void start()

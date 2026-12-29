@@ -5,6 +5,7 @@
 
 #include "engine_stereo_execution.hpp"
 #include "engine_stereo_output_merger.hpp"
+#include "single_pass_stereo.hpp"
 
 #include "utils/hook.hpp"
 #include "utils/hook_validation.hpp"
@@ -285,7 +286,8 @@ namespace vr::engine_stereo_draw_indexed
 				copy_candidate : nullptr;
 			if (observer == nullptr && copy == nullptr && active_transaction == nullptr &&
 				active_replay == nullptr && !region_capture::enabled() &&
-				!engine_stereo_execution::needs_draw_indexed_observation())
+				!engine_stereo_execution::needs_draw_indexed_observation() &&
+				!single_pass_stereo::state().pair_active)
 			{
 				inside_draw = true;
 				original(context, index_count, start_index_location, base_vertex_location);
@@ -303,7 +305,11 @@ namespace vr::engine_stereo_draw_indexed
 			{
 				observer(context, caller, 4);
 			}
-			original(context, index_count, start_index_location, base_vertex_location);
+			if (!single_pass_stereo::intercept_draw_indexed(
+				context, index_count, start_index_location, base_vertex_location))
+			{
+				original(context, index_count, start_index_location, base_vertex_location);
+			}
 			engine_stereo_execution::end_draw_indexed(execution_scope);
 			if (copy != nullptr)
 			{

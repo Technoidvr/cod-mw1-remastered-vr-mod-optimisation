@@ -13,6 +13,7 @@ namespace vr::openxr
 		bool touch_plus{};
 		bool pico_controller{};
 		bool steam_frame{};
+		bool eye_gaze{};
 	};
 
 	// Session-owner input. Native gameplay consumes the existing copied frame;
@@ -32,6 +33,8 @@ namespace vr::openxr
 		};
 		XrActionSet set_{};
 		XrAction move_{}, turn_{}, sprint_{}, jump_{}, menu_{}, recenter_{};
+		XrAction eye_gaze_action_{XR_NULL_HANDLE};
+		XrSpace eye_gaze_space_{XR_NULL_HANDLE};
 		std::array<hand_actions, 2> hands_;
 		controller_input::digital_sampler sprint_state_, jump_state_, menu_state_, recenter_state_;
 		std::uint64_t sequence_{};
@@ -55,6 +58,8 @@ namespace vr::openxr
 		{
 			return grip_reference_;
 		}
+		XrAction eye_gaze_action() const noexcept { return eye_gaze_action_; }
+		XrSpace eye_gaze_space() const noexcept { return eye_gaze_space_; }
 		bool initialize(const dispatch_table&, XrInstance, XrSession, XrResult&, std::string&,
 		                controller_extensions supported_extensions = {});
 		// Returns false for API failure; unfocused input publishes a neutral frame.

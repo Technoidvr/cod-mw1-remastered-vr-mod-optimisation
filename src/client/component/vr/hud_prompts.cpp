@@ -97,10 +97,22 @@ namespace vr::hud_prompts
 	std::optional<std::string> replace(source producer,std::string_view name)
 	{
 		const auto* rule=identify(producer,name);if(!rule)return {};
+		const auto state=snapshot(*rule);
+		if(const auto id=resolve(producer,name,state))
+		{
+			const auto* entry=describe(*id);
+			const auto op=entry?entry->operation:control::none;
+			publish_visual_prompt(*id,op,GetTickCount64());
+			const bool action_key = (*id==key::trainer_reload || *id==key::m203_reload ||
+				*id==key::trainer_fire || *id==key::trainer_crouch || *id==key::trainer_prone ||
+				*id==key::trainer_jump || *id==key::trainer_sprint || *id==key::c4_detonate);
+			if(enabled("vr_visualTutorialHints") && (op!=control::none || action_key))
+				return std::string{" "};
+		}
 		const bool controller_text=rule->message==key::trainer_menu ||
 			rule->message==key::fixed_sniper_controls || rule->message==key::vehicle_reload;
 		const bool knuckles=controller_text && hud_controller::knuckles(controller_input::latest().source.backend);
-		return replace(producer,name,snapshot(*rule),game_text::current(),knuckles);
+		return replace(producer,name,state,game_text::current(),knuckles);
 	}
 	std::optional<key> world_message(unsigned hint)
 	{

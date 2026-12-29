@@ -18,6 +18,7 @@
 #include "engine_stereo_gpu_timing.hpp"
 #include "engine_stereo_output_merger.hpp"
 #include "engine_stereo_owner_pass.hpp"
+#include "single_pass_stereo.hpp"
 #include "engine_scene_resolution.hpp"
 #include "engine_scene_job_capture.hpp"
 #include "engine_scene_completion.hpp"
@@ -2211,10 +2212,22 @@ namespace vr::engine_stereo_renderer
 									active_owner_pass.records.publication));
 						}
 						const auto primary_eye = active_owner_pass.primary_eye;
+						const auto secondary_eye_pre = primary_eye ^ 1u;
 						auto* const primary_record = engine_stereo_owner_pass::begin_view(
 							active_owner_pass, primary_eye);
 						if (primary_record != nullptr)
 						{
+							if (active_owner_pass.production && active_owner_pass.expected_eye_mask == 0x3u &&
+								!active_owner_pass.auxiliary.valid)
+							{
+								single_pass_stereo::begin_pair(
+									timing_context, timing_generation,
+									reinterpret_cast<const std::uint8_t*>(primary_record),
+									active_owner_pass.record(secondary_eye_pre),
+									active_owner_pass.source_description.Width,
+									active_owner_pass.source_description.Height);
+							}
+							single_pass_stereo::begin_eye(0u);
 							engine_stereo_owner_pass::begin_owner_invoke(
 								active_owner_pass, primary_eye);
 							if (gpu_timing_pair)
@@ -2231,6 +2244,7 @@ namespace vr::engine_stereo_renderer
 											timing_pair_id, primary_eye, timing_context,
 											timing_generation);
 									}
+									single_pass_stereo::end_eye(timing_context, 0u);
 									engine_stereo_owner_pass::end_owner_invoke(
 										active_owner_pass, primary_eye);
 								});
@@ -2270,6 +2284,7 @@ namespace vr::engine_stereo_renderer
 									engine_stereo_owner_pass::begin_view(active_owner_pass, secondary_eye) : nullptr;
 								if (secondary_record != nullptr)
 								{
+									single_pass_stereo::begin_eye(1u);
 									engine_stereo_owner_pass::begin_owner_invoke(
 										active_owner_pass, secondary_eye);
 									if (gpu_timing_pair)
@@ -2286,6 +2301,7 @@ namespace vr::engine_stereo_renderer
 													timing_pair_id, secondary_eye, timing_context,
 													timing_generation);
 											}
+											single_pass_stereo::end_eye(timing_context, 1u);
 											engine_stereo_owner_pass::end_owner_invoke(
 												active_owner_pass, secondary_eye);
 										});
@@ -2303,6 +2319,10 @@ namespace vr::engine_stereo_renderer
 								}
 							}
 						}
+						single_pass_stereo::note_scene_size(
+							active_owner_pass.source_description.Width,
+							active_owner_pass.source_description.Height);
+						single_pass_stereo::end_pair();
 						engine_stereo_owner_pass::end(active_owner_pass);
 						if (gpu_timing_pair)
 						{

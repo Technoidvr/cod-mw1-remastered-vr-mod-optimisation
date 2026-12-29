@@ -60,7 +60,7 @@ namespace vr::gameplay::weapons
 	}
 	inline float action_shot_fraction(float age) noexcept
 	{
-		return std::isfinite(age) && age>=0 && age<.08f ?
-			std::clamp(std::min(age/.02f,(.08f-age)/.06f),0.f,1.f) : 0.f;
+		return std::isfinite(age) && age>=0 && age<.115f ?
+			std::clamp(std::min(age/.025f,(.115f-age)/.09f),0.f,1.f) : 0.f;
 	}
 }

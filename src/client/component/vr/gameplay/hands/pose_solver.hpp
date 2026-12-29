@@ -44,7 +44,8 @@ namespace vr::gameplay::hands
 		std::array<arm, 2> arms{};
 		std::array<bool, 256> weapon_bones{};
 		int gun{-1}, weapon_tag{-1}, count{};
-		int muzzle{-1}, rear_grip_wrist{-1}, laser{-1};
+		int muzzle{-1}, rear_grip_wrist{-1}, laser{-1}, fire_selector{-1}, bolt{-1};
+		bool bolt_is_carrier{};
 		float model_scale{1.f};
 		float hand_scale{1.f};
 		int hands_bone_begin{0}, hands_bone_end{0};

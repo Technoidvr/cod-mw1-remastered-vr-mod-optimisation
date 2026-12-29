@@ -27,6 +27,9 @@ namespace vr::gameplay::air_support
 		using vec = head_pose_bridge::vector3;
 		constexpr std::string_view device = "cobra_air_support";
 		std::atomic<int> pointer{-1};
+		std::atomic<int> visual_hand{-1};
+		int pending_hand{-1};
+		std::chrono::steady_clock::time_point pending_at{};
 		int gesture_hand{-1};
 		std::array<controller_input::digital_press_gate, 2> grips{};
 		std::string previous_weapon;
@@ -43,6 +46,7 @@ namespace vr::gameplay::air_support
 		struct laser_state
 		{
 			bool valid{};
+			bool ready{};
 			bool firing{};
 			int hand{-1};
 			vec start{};
@@ -109,43 +113,65 @@ namespace vr::gameplay::air_support
 		}
 		void tick()
 		{
-			if (!running || !game::CL_IsCgameInitialized() || !game::g_entities[0].client) {pointer = -1;return;}
+			if (!running || !game::CL_IsCgameInitialized() || !game::g_entities[0].client) {pointer = -1;visual_hand = -1;pending_hand = -1;return;}
 			const auto s = designator_slot();
 			const bool active = selected();
-			if (!s.weapon && !active) {pointer = -1;gesture_hand = -1;reason = "no air support slot";return;}
+			if (!s.weapon && !active) {pointer = -1;visual_hand = -1;gesture_hand = -1;pending_hand = -1;reason = "no air support slot";return;}
 			const auto input = controller_input::latest_interaction();
 			head_pose_bridge::spatial_frame frame;
 			const bool tracked = input.focused && head_pose_bridge::get_spatial_frame(frame) && frame.generation == input.reference_generation;
+			const auto now = std::chrono::steady_clock::now();
 			for (int h = 0; h < 2; ++h)
 			{
 				if (!grips[h].consume(input.squeeze[h]) || !tracked || (!at_vest_slot(frame, input, h) && !at_ear(frame, input, h))) continue;
-				if (!active && s.weapon)
+				if (!active && pending_hand < 0 && s.weapon)
 				{
 					const auto* name = weapon_name(current_weapon());
 					previous_weapon = name ? name : "";
 					gesture_hand = h;
+					pending_hand = h;
+					pending_at = now;
+					visual_hand.store(h);
 					restore = {};
 					for (const auto& held : weapons::carry::held_instances())
 						if (held.id && vr::valid_hand(held.owner.rear)) restore = {held.id, held.owner.rear};
 					equipment::action_slots::request(unsigned(s.index), 1, s.weapon);
+					controller_haptics::request(h, {0.06f, 220.f, 0.85f, input.reference_generation, input.sampled_at});
 					++selections;reason = "designator requested";
 				}
-				else if (active)
+				else if (active || pending_hand >= 0)
 				{
-					try
+					pending_hand = -1;
+					if (active)
 					{
-						const scripting::entity player{game::scr_entref_t{0, 0}};
-						if (!previous_weapon.empty()) player.call("switchtoweapon", {previous_weapon});
-						++cancels;reason = "designator put away";
+						try
+						{
+							const scripting::entity player{game::scr_entref_t{0, 0}};
+							if (!previous_weapon.empty()) player.call("switchtoweapon", {previous_weapon});
+							++cancels;reason = "designator put away";
+						}
+						catch (...) {reason = "put away rejected";}
 					}
-					catch (...) {reason = "put away rejected";}
+					controller_haptics::request(h, {0.04f, 140.f, 0.45f, input.reference_generation, input.sampled_at});
 				}
 			}
-			if (was_active && !active) ended = std::chrono::steady_clock::now();
+			if (active && pending_hand >= 0)
+			{
+				pending_hand = -1;
+				if (tracked && gesture_hand >= 0 && gesture_hand < 2)
+					controller_haptics::request(gesture_hand, {0.08f, 300.f, 0.90f, input.reference_generation, input.sampled_at});
+			}
+			else if (!active && pending_hand >= 0 && now - pending_at > 2500ms)
+			{
+				if (tracked && pending_hand < 2)
+					controller_haptics::request(pending_hand, {0.10f, 80.f, 0.60f, input.reference_generation, input.sampled_at});
+				pending_hand = -1;
+			}
+			if (was_active && !active) ended = now;
 			was_active = active;
 			if (!active && restore.id && vr::valid_hand(restore.hand))
 			{
-				if (std::chrono::steady_clock::now() - ended > 3s) restore = {};
+				if (now - ended > 3s) restore = {};
 				else if (weapons::carry::hand_has_weapon(restore.hand)) restore = {}; // Already back in hand.
 				else
 				{
@@ -159,13 +185,14 @@ namespace vr::gameplay::air_support
 			}
 			if (active && gesture_hand < 0) gesture_hand = 0; // Selected natively (keyboard).
 			pointer = active ? gesture_hand : -1;
+			visual_hand = active ? gesture_hand : pending_hand;
 			if (active) reason = "designating";
 			laser_state next_laser{};
-			const int ph = pointer.load();
-			if (active && ph >= 0 && ph < 2 && tracked && input.aim[ph].valid)
+			const int vh = visual_hand.load();
+			if ((active || pending_hand >= 0) && vh >= 0 && vh < 2 && tracked && input.aim[vh].valid)
 			{
 				head_pose_bridge::world_pose aim_pose{};
-				if (head_pose_bridge::tracking_to_world(frame, input.aim[ph].tracking, aim_pose))
+				if (head_pose_bridge::tracking_to_world(frame, input.aim[vh].tracking, aim_pose))
 				{
 					const vec start = aim_pose.position;
 					const vec fwd = aim_pose.axis[0];
@@ -177,13 +204,12 @@ namespace vr::gameplay::air_support
 					const vec hit{start[0] + (end[0] - start[0]) * frac,
 						start[1] + (end[1] - start[1]) * frac,
 						start[2] + (end[2] - start[2]) * frac};
-					const bool firing = (input.trigger[ph].active && input.trigger[ph].down) ||
-						(input.trigger[1 - ph].active && input.trigger[1 - ph].down);
-					const auto now = std::chrono::steady_clock::now();
-					next_laser = {true, firing, ph, start, hit, now};
-					if (firing && now - laser_haptic_at >= 140ms)
+					const bool firing = (input.trigger[vh].active && input.trigger[vh].down) ||
+						(input.trigger[1 - vh].active && input.trigger[1 - vh].down);
+					next_laser = {true, active, active && firing, vh, start, hit, now};
+					if (active && firing && now - laser_haptic_at >= 140ms)
 					{
-						controller_haptics::request(ph, {0.05f, 175.f, 0.72f, input.reference_generation, input.sampled_at});
+						controller_haptics::request(vh, {0.05f, 175.f, 0.72f, input.reference_generation, input.sampled_at});
 						laser_haptic_at = now;
 					}
 				}
@@ -230,10 +256,20 @@ namespace vr::gameplay::air_support
 			const vec mid = vmul(vadd(ls.start, ls.hit), 0.5f);
 			const vec to_eye = vnorm(vsub(vec{eye[0], eye[1], eye[2]}, mid));
 			const vec side = vnorm(vcross(dir, to_eye));
-			const float hw = 0.22f;
+			const float hw = 0.13f;
 			world_beam::projected beam{};
 			beam.spot = true;
-			beam.color = ls.firing ? spatial_panel::vec4{3.8f, 0.18f, 0.06f, 1.0f} : spatial_panel::vec4{0.15f, 3.2f, 0.35f, 0.95f};
+			if (ls.ready)
+			{
+				beam.color = ls.firing ? spatial_panel::vec4{1.45f, 1.45f, 1.45f, 0.55f} : spatial_panel::vec4{0.95f, 0.95f, 0.95f, 0.30f};
+			}
+			else
+			{
+				const float t = static_cast<float>(std::chrono::duration_cast<std::chrono::milliseconds>(
+					std::chrono::steady_clock::now().time_since_epoch()).count() % 100000) * 0.001f;
+				const float pulse = 0.5f + 0.5f * std::sin(t * 10.f);
+				beam.color = spatial_panel::vec4{1.15f, 0.55f, 0.08f, 0.14f + 0.16f * pulse};
+			}
 			beam.points[0] = project_pt(vsub(ls.start, vmul(side, hw)));
 			beam.points[1] = project_pt(vadd(ls.start, vmul(side, hw)));
 			beam.points[2] = project_pt(vsub(ls.hit, vmul(side, hw)));
@@ -399,7 +435,8 @@ namespace vr::gameplay::air_support
 	}
 	int pointing_hand() noexcept {return pointer.load();}
 	int held_claymore_hand() noexcept {return claymore_held_hand.load();}
-	int held_designator_hand() noexcept {return pointer.load();}
+	int held_designator_hand() noexcept {return visual_hand.load();}
+	bool available() noexcept {return designator_slot().weapon != 0 || selected();}
 	bool plant_attack_requested() noexcept {return plant_attack.load();}
 	bool apply_view(const controller_input::frame& input, float* angles, const float* delta_angles) noexcept
 	{
@@ -429,7 +466,7 @@ namespace vr::gameplay::air_support
 			scheduler::loop(tick, scheduler::pipeline::server);
 			scheduler::loop([] {if (running && game::CL_IsCgameInitialized() && game::g_entities[0].client) tick_claymore();}, scheduler::pipeline::server);
 			laser_registration = eye_composition::register_consumer(compose_laser, eye_composition::layer::air_support_laser);
-			scripting::on_level_start([] {pointer = -1;gesture_hand = -1;previous_weapon.clear();grips = {};plant = plant_phase::idle;plant_attack = false;claymore_held_hand = -1;floor_grips = {};plant_hand = -1;const std::lock_guard lock(laser_mutex);published_laser = {};});
+			scripting::on_level_start([] {pointer = -1;visual_hand = -1;pending_hand = -1;gesture_hand = -1;previous_weapon.clear();grips = {};plant = plant_phase::idle;plant_attack = false;claymore_held_hand = -1;floor_grips = {};plant_hand = -1;const std::lock_guard lock(laser_mutex);published_laser = {};});
 			command::add("vr_air_support_status", [] {
 				console::info("[VR air support] slot=%d active=%d pointer=%d selections=%llu cancels=%llu views=%llu restores=%llu claymore_slot=%d plants=%llu plant_phase=%d reason=%s\n",
 					designator_slot().index, int(selected()), pointer.load(), selections.load(), cancels.load(), views.load(), restores.load(), claymore_slot().index, plants.load(), int(plant), reason.load());

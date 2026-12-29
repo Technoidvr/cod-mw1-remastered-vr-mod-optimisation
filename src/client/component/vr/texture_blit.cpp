@@ -37,6 +37,7 @@ cbuffer Parameters : register(b0)
     float2 input_size;
     float2 output_size;
     float2 padding1;
+    float4 uv_rect;
 };
 // Values match texture_blit::encoding sent through Parameters.
 static const uint SOURCE_LINEAR = 0;
@@ -52,6 +53,7 @@ float3 decode_srgb(float3 encoded)
 }
 float4 main(float4 position : SV_Position, float2 uv : TEXCOORD0) : SV_Target
 {
+    uv = uv_rect.xy + uv * uv_rect.zw;
     float4 color = source.Sample(sampling, uv);
     if (mode == SOURCE_LINEAR)
     {
@@ -96,6 +98,7 @@ cbuffer Parameters : register(b0)
     float2 input_size;
     float2 output_size;
     float2 padding1;
+    float4 uv_rect;
 };
 float3 fsr_sample(float2 texel)
 {
@@ -232,6 +235,7 @@ cbuffer Parameters : register(b0)
     float2 input_size;
     float2 output_size;
     float2 padding1;
+    float4 uv_rect;
 };
 float4 main(float4 position : SV_Position, float2 uv : TEXCOORD0) : SV_Target
 {
@@ -438,7 +442,8 @@ float4 main(float4 position : SV_Position, float2 uv : TEXCOORD0) : SV_Target
 	}
 	bool renderer::draw(const draw_request& request, std::string& error)
 	{
-		const auto& [graphics, source, destination, width, height, format, dim, sharpness, fsr] = request;
+		const auto& [graphics, source, destination, width, height, format, dim, sharpness, fsr,
+		             uv_left, uv_top, uv_right, uv_bottom] = request;
 		if (!graphics || !source || !destination || !width || !height || width > 8192 || height > 8192)
 		{
 			error = "invalid texture blit arguments";
@@ -500,9 +505,16 @@ float4 main(float4 position : SV_Position, float2 uv : TEXCOORD0) : SV_Target
 		}
 		const float clamped_dim = std::isfinite(dim) ? std::clamp(dim, 0.f, 1.f) : 0.f;
 		const float clamped_sharpness = std::isfinite(sharpness) ? std::clamp(sharpness, 0.f, 1.f) : 0.f;
-		const bool use_fsr = fsr && format == encoding::linear;
+		const float u0 = std::isfinite(uv_left) ? std::clamp(uv_left, 0.f, 1.f) : 0.f;
+		const float v0 = std::isfinite(uv_top) ? std::clamp(uv_top, 0.f, 1.f) : 0.f;
+		const float u1 = std::isfinite(uv_right) ? std::clamp(uv_right, 0.f, 1.f) : 1.f;
+		const float v1 = std::isfinite(uv_bottom) ? std::clamp(uv_bottom, 0.f, 1.f) : 1.f;
+		const float uw = (std::max)(1e-4f, u1 - u0);
+		const float vh = (std::max)(1e-4f, v1 - v0);
+		const bool has_uv_crop = (u0 > 1e-4f || v0 > 1e-4f || u1 < 0.9999f || v1 < 0.9999f);
+		const bool use_fsr = fsr && format == encoding::linear && !has_uv_crop;
 		const bool fsr_upscale = use_fsr && (src_desc.Width < width || src_desc.Height < height);
-		if (format == encoding::linear && !use_fsr && clamped_dim == 0.f && clamped_sharpness == 0.f)
+		if (format == encoding::linear && !use_fsr && !has_uv_crop && clamped_dim == 0.f && clamped_sharpness == 0.f)
 		{
 			D3D11_RENDER_TARGET_VIEW_DESC rtv_desc{};
 			destination->GetDesc(&rtv_desc);
@@ -598,7 +610,8 @@ float4 main(float4 position : SV_Position, float2 uv : TEXCOORD0) : SV_Target
 		    {1.0f / src_w, 1.0f / src_h},
 		    {src_w, src_h},
 		    {dst_w, dst_h},
-		    {0.f, 0.f}};
+		    {0.f, 0.f},
+		    {u0, v0, uw, vh}};
 		const shader_parameters rcas_parameters{
 		    static_cast<unsigned>(format),
 		    clamped_dim,
@@ -607,7 +620,8 @@ float4 main(float4 position : SV_Position, float2 uv : TEXCOORD0) : SV_Target
 		    {1.0f / dst_w, 1.0f / dst_h},
 		    {dst_w, dst_h},
 		    {dst_w, dst_h},
-		    {0.f, 0.f}};
+		    {0.f, 0.f},
+		    {0.f, 0.f, 1.f, 1.f}};
 		Microsoft::WRL::ComPtr<ID3D11CommandList> commands;
 		for (const auto& cmd : commands_)
 		{

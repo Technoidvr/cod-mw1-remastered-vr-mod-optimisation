@@ -121,7 +121,18 @@ namespace vr::gameplay::weapons::independent_fire
 			{value.clock.cancel();value.reason="unsupported native firing timing";continue;}
 			const auto manual=tube::current(item.id);
 			if(manual.active && manual.definition && tube::levered(manual.definition->ammunition))t=mechanical_cycle_timing();
-			else fire_selector::update_and_apply(item.id,owner,input,now,t);
+			else
+			{
+				std::string_view weapon_name{};
+				if (item.id.weapon > 0 && item.id.weapon < 512)
+				{
+					const auto* def = game::weapon_defs[item.id.weapon];
+					const char* raw_name{};
+					if (def && utils::native_memory::read_bytes(&raw_name, &def->szInternalName, sizeof(raw_name)) && raw_name)
+						weapon_name = {raw_name, strnlen_s(raw_name, 128)};
+				}
+				fire_selector::update_and_apply(item.id,owner,input,now,t,weapon_name);
+			}
 			if (!value.clock.due(input,owner,true,fresh,now,command_time,t))
 			{value.reason=fresh ? "waiting for trigger/cadence" : "waiting for current weapon pose";continue;}
 			++value.attempts;

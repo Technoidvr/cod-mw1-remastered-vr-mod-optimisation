@@ -41,8 +41,8 @@ namespace vr::gameplay::weapons::carry
 		for (unsigned h=0;h<2;++h) out.volumes[h]=waist_reach(out.centers[h],body.head_yaw_axis,u,h,0,layout.waist_radius);
 		// Left and right shoulders split at the sagittal midline (Y=0) while
 		// remaining symmetric for both direct-hand and cross-shoulder grabs.
-		out.volumes[2]={out.centers[2],{-.16f*u,0.f,-.28f*u},{0.f,.20f*u,.12f*u},body.head_yaw_axis,layout.back_radius*u};
-		out.volumes[3]={out.centers[3],{-.16f*u,-.20f*u,-.28f*u},{0.f,0.f,.12f*u},body.head_yaw_axis,layout.back_radius*u};
+		out.volumes[2]={out.centers[2],{-.16f*u,0.f,-.14f*u},{0.f,.20f*u,.12f*u},body.head_yaw_axis,layout.back_radius*u};
+		out.volumes[3]={out.centers[3],{-.16f*u,-.20f*u,-.14f*u},{0.f,0.f,.12f*u},body.head_yaw_axis,layout.back_radius*u};
 		out.valid=true;return out;
 	}
 	inline location hit(const holsters& slots,const hands::vec& point,unsigned eligible=0xFu) noexcept

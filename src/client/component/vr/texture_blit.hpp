@@ -41,8 +41,9 @@ namespace vr::texture_blit
 			float input_size[2]{};
 			float output_size[2]{};
 			float padding1[2]{};
+			float uv_rect[4]{0.f, 0.f, 1.f, 1.f};
 		};
-		static_assert(sizeof(shader_parameters) == 48);
+		static_assert(sizeof(shader_parameters) == 64);
 		Microsoft::WRL::ComPtr<ID3D11Device> validated_device_;
 		Microsoft::WRL::ComPtr<ID3D11Device> device_;
 		Microsoft::WRL::ComPtr<ID3D11DeviceContext> deferred_;
@@ -84,6 +85,10 @@ namespace vr::texture_blit
 			float dim{};
 			float sharpness{};
 			bool fsr{};
+			float uv_left{0.f};
+			float uv_top{0.f};
+			float uv_right{1.f};
+			float uv_bottom{1.f};
 		};
 		bool draw(const draw_request&, std::string& error);
 		void reset() noexcept;

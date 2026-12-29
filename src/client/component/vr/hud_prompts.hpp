@@ -1,5 +1,6 @@
 #pragma once
 #include "component/game_text.hpp"
+#include <atomic>
 #include <optional>
 
 // All VR action instructions pass through this registry and formatter. Native
@@ -375,6 +376,28 @@ namespace vr::hud_prompts
 		auto result=text(*value,style::native_colors);if(result.empty())return {};
 		return result;
 	}
+	struct active_visual_prompt
+	{
+		key message{key::count};
+		control operation{control::none};
+		std::uint64_t timestamp_ms{};
+	};
+	inline std::atomic<int> live_prompt_key{int(key::count)};
+	inline std::atomic<int> live_prompt_control{int(control::none)};
+	inline std::atomic<std::uint64_t> live_prompt_ms{0};
+	inline void publish_visual_prompt(key id, control op, std::uint64_t now_ms) noexcept
+	{
+		live_prompt_key.store(int(id), std::memory_order_relaxed);
+		live_prompt_control.store(int(op), std::memory_order_relaxed);
+		live_prompt_ms.store(now_ms, std::memory_order_relaxed);
+	}
+	inline active_visual_prompt latest_visual_prompt() noexcept
+	{
+		return {key(live_prompt_key.load(std::memory_order_relaxed)),
+		        control(live_prompt_control.load(std::memory_order_relaxed)),
+		        live_prompt_ms.load(std::memory_order_relaxed)};
+	}
+
 	// Runtime entry snapshots game language/context only for recognized keys.
 	// No cache, script VM access, deferred jobs or renderer/gameplay callbacks.
 	std::optional<std::string> replace(source,std::string_view native_key);

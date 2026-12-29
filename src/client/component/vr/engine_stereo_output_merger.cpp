@@ -1,6 +1,7 @@
 #include <std_include.hpp>
 
 #include "engine_stereo_output_merger.hpp"
+#include "single_pass_stereo.hpp"
 
 #include "utils/hook.hpp"
 #include "utils/hook_validation.hpp"
@@ -385,7 +386,16 @@ namespace vr::engine_stereo_output_merger
 					effective_depth = rewrite(context, depth_stencil);
 				}
 			}
-			original(context, render_target_count, effective_targets, effective_depth);
+			std::array<ID3D11RenderTargetView*, maximum_render_targets> sp_targets{};
+			ID3D11DepthStencilView* sp_depth = effective_depth;
+			const bool sp_rewritten = single_pass_stereo::on_om_set_render_targets(
+				context, render_target_count, render_targets, depth_stencil,
+				effective_targets, effective_depth, sp_targets, sp_depth);
+			const auto* final_targets = sp_rewritten
+				? (render_target_count > 0 ? sp_targets.data() : nullptr)
+				: effective_targets;
+			auto* const final_depth = sp_rewritten ? sp_depth : effective_depth;
+			original(context, render_target_count, final_targets, final_depth);
 			publish_current_binding(context, render_target_count, effective_targets,
 				effective_depth);
 			if (const auto depth_observer = depth_bind_observer.load(std::memory_order_acquire))
@@ -413,6 +423,9 @@ namespace vr::engine_stereo_output_merger
 			std::array<ID3D11RenderTargetView*, maximum_render_targets> rewritten_targets;
 			auto* effective_targets = render_targets;
 			auto* effective_depth = depth_stencil;
+			std::array<ID3D11RenderTargetView*, maximum_render_targets> sp_targets{};
+			ID3D11DepthStencilView* sp_depth = nullptr;
+			bool sp_rewritten = false;
 			if (render_target_count != D3D11_KEEP_RENDER_TARGETS_AND_DEPTH_STENCIL)
 			{
 				effective_targets = maybe_rewrite_views(context, render_target_count,
@@ -426,13 +439,29 @@ namespace vr::engine_stereo_output_merger
 						effective_depth = rewrite(context, depth_stencil);
 					}
 				}
+				if (unordered_access_count == 0u)
+				{
+					sp_depth = effective_depth;
+					sp_rewritten = single_pass_stereo::on_om_set_render_targets(
+						context, render_target_count, render_targets, depth_stencil,
+						effective_targets, effective_depth, sp_targets, sp_depth);
+					// Keep effective_targets / effective_depth native for observers.
+				}
+				else
+				{
+					single_pass_stereo::flush_active_mirrors(context, single_pass_stereo::state().active_eye);
+				}
 			}
 			std::array<ID3D11UnorderedAccessView*, D3D11_PS_CS_UAV_REGISTER_COUNT>
 				rewritten_uavs;
 			auto* const effective_uavs = maybe_rewrite_views(context, unordered_access_count,
 				unordered_access_views, unordered_access_rewriter.load(std::memory_order_acquire),
 				rewritten_uavs);
-			original(context, render_target_count, effective_targets, effective_depth,
+			const auto* final_targets = sp_rewritten
+				? (render_target_count > 0u ? sp_targets.data() : nullptr)
+				: effective_targets;
+			auto* const final_depth = sp_rewritten ? sp_depth : effective_depth;
+			original(context, render_target_count, final_targets, final_depth,
 				unordered_access_start_slot, unordered_access_count,
 				effective_uavs, initial_counts);
 			unordered_access_calls.fetch_add(1, std::memory_order_relaxed);
@@ -482,15 +511,22 @@ namespace vr::engine_stereo_output_merger
 			if (original == nullptr) return;
 			const auto caller = reinterpret_cast<std::uintptr_t>(_ReturnAddress());
 			auto* effective_view = view;
+			bool skip_sp = false;
 			if (view != nullptr)
 			{
+				skip_sp = single_pass_stereo::should_skip_clear_rtv(context, view);
 				if (const auto rewrite = render_target_rewriter.load(
 					std::memory_order_acquire))
 				{
 					effective_view = rewrite(context, view);
 				}
 			}
-			original(context, effective_view, color);
+			if (!skip_sp)
+			{
+				original(context, effective_view, color);
+				if (auto* const sp_view = single_pass_stereo::get_existing_rtv_mirror(context, effective_view))
+					original(context, sp_view, color);
+			}
 			clear_render_target_calls.fetch_add(1, std::memory_order_relaxed);
 			const auto current_id = current_binding.target_id_plus_one - 1u;
 			for (auto& registered : clear_render_target_observers)
@@ -513,15 +549,22 @@ namespace vr::engine_stereo_output_merger
 			if (original == nullptr) return;
 			const auto caller = reinterpret_cast<std::uintptr_t>(_ReturnAddress());
 			auto* effective_view = view;
+			bool skip_sp = false;
 			if (view != nullptr)
 			{
+				skip_sp = single_pass_stereo::should_skip_clear_dsv(context, view);
 				if (const auto rewrite = depth_stencil_rewriter.load(
 					std::memory_order_acquire))
 				{
 					effective_view = rewrite(context, view);
 				}
 			}
-			original(context, effective_view, flags, depth, stencil);
+			if (!skip_sp)
+			{
+				original(context, effective_view, flags, depth, stencil);
+				if (auto* const sp_view = single_pass_stereo::get_existing_dsv_mirror(context, effective_view))
+					original(context, sp_view, flags, depth, stencil);
+			}
 			clear_depth_stencil_calls.fetch_add(1, std::memory_order_relaxed);
 			const auto current_id = current_binding.target_id_plus_one - 1u;
 			for (auto& registered : clear_depth_stencil_observers)

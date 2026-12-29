@@ -281,6 +281,41 @@ namespace vr::openxr
 			}
 			binding_profiles_[recipe_index] = profile_path;
 		}
+		bool eye_gaze_bound = false;
+		if (supported_extensions.eye_gaze)
+		{
+			XrActionCreateInfo gaze_info{XR_TYPE_ACTION_CREATE_INFO};
+			strcpy_s(gaze_info.actionName, "eye_gaze");
+			strcpy_s(gaze_info.localizedActionName, "Eye Gaze");
+			gaze_info.actionType = XR_ACTION_TYPE_POSE_INPUT;
+			XrResult eye_res = xr.create_action(set_, &gaze_info, &eye_gaze_action_);
+			if (XR_SUCCEEDED(eye_res))
+			{
+				XrPath gaze_path{}, eye_profile{};
+				if (XR_SUCCEEDED(xr.string_to_path(instance, "/user/eyes_ext/input/gaze_ext/pose", &gaze_path)) &&
+				    XR_SUCCEEDED(xr.string_to_path(instance, "/interaction_profiles/ext/eye_gaze_interaction", &eye_profile)))
+				{
+					const XrActionSuggestedBinding gaze_binding{eye_gaze_action_, gaze_path};
+					const XrInteractionProfileSuggestedBinding suggested{
+					    XR_TYPE_INTERACTION_PROFILE_SUGGESTED_BINDING, nullptr, eye_profile, 1, &gaze_binding};
+					eye_res = xr.suggest_interaction_profile_bindings(instance, &suggested);
+					if (XR_SUCCEEDED(eye_res))
+					{
+						eye_gaze_bound = true;
+						console::info("[VR Perf] Eye gaze interaction profile bound\n");
+					}
+					else
+					{
+						console::warn("[VR Perf] Eye gaze profile rejected (XrResult=%d); continuing without eye gaze\n", int(eye_res));
+					}
+				}
+			}
+			else
+			{
+				eye_gaze_action_ = XR_NULL_HANDLE;
+				console::warn("[VR Perf] Eye gaze action creation failed (XrResult=%d); continuing without eye gaze\n", int(eye_res));
+			}
+		}
 		const XrSessionActionSetsAttachInfo attach{
 		    XR_TYPE_SESSION_ACTION_SETS_ATTACH_INFO, nullptr, 1, &set_};
 		result = xr.attach_session_action_sets(session, &attach);
@@ -288,6 +323,18 @@ namespace vr::openxr
 		{
 			error = "xrAttachSessionActionSets";
 			return false;
+		}
+		if (eye_gaze_bound && eye_gaze_action_ != XR_NULL_HANDLE)
+		{
+			XrActionSpaceCreateInfo space{XR_TYPE_ACTION_SPACE_CREATE_INFO};
+			space.action = eye_gaze_action_;
+			space.poseInActionSpace.orientation.w = 1;
+			const XrResult eye_res = xr.create_action_space(session, &space, &eye_gaze_space_);
+			if (XR_FAILED(eye_res))
+			{
+				eye_gaze_space_ = XR_NULL_HANDLE;
+				console::warn("[VR Perf] Eye gaze space creation failed (XrResult=%d)\n", int(eye_res));
+			}
 		}
 		for (auto& hand : hands_)
 			for (const auto pair :
@@ -632,6 +679,19 @@ namespace vr::openxr
 				    input_reason::calibration_invalid};
 			pose(hand.aim, hand.aim_space, frame.aim[h], hand_channel(input_channel::left_aim, h), hand.aim_tracked_at);
 			frame.sdk_aim[h] = frame.aim[h];
+			const std::array<float, 3> local_off = (h == 1u)
+				? std::array<float, 3>{+0.02f, 0.0f, +0.05f}
+				: std::array<float, 3>{+0.02f, +0.01f, 0.0f};
+			auto apply_local_offset = [&](controller_input::hand_pose& hp) noexcept
+			{
+				if (!hp.valid) return;
+				const auto& m = hp.tracking.orientation;
+				hp.tracking.position_meters[0] += m[0][0] * local_off[0] + m[0][1] * local_off[1] + m[0][2] * local_off[2];
+				hp.tracking.position_meters[1] += m[1][0] * local_off[0] + m[1][1] * local_off[1] + m[1][2] * local_off[2];
+				hp.tracking.position_meters[2] += m[2][0] * local_off[0] + m[2][1] * local_off[1] + m[2][2] * local_off[2];
+			};
+			apply_local_offset(frame.grip[h]);
+			apply_local_offset(frame.aim[h]);
 		}
 		controller_input::publish(frame);
 		controller_haptics::bindings({frame.grip[0].valid, frame.grip[1].valid});
@@ -687,6 +747,13 @@ namespace vr::openxr
 						return {result, "xrDestroySpace"};
 					*space = XR_NULL_HANDLE;
 				}
+		if (eye_gaze_space_ != XR_NULL_HANDLE)
+		{
+			result = xr.destroy_space(eye_gaze_space_);
+			if (XR_FAILED(result))
+				return {result, "xrDestroySpace"};
+			eye_gaze_space_ = XR_NULL_HANDLE;
+		}
 		if (set_ != XR_NULL_HANDLE)
 		{
 			result = xr.destroy_action_set(set_);
@@ -698,7 +765,7 @@ namespace vr::openxr
 		for (auto& hand : hands_)
 			hand.trigger = hand.squeeze = hand.touch = hand.primary = hand.secondary = hand.grip = hand.aim =
 			    hand.haptic = XR_NULL_HANDLE;
-		move_ = turn_ = sprint_ = jump_ = menu_ = recenter_ = XR_NULL_HANDLE;
+		move_ = turn_ = sprint_ = jump_ = menu_ = recenter_ = eye_gaze_action_ = XR_NULL_HANDLE;
 		hud_controller::set_knuckles(controller_input::input_backend::openxr,false);
 		prompt_profile_retry_.reset();
 		instance_ = XR_NULL_HANDLE;

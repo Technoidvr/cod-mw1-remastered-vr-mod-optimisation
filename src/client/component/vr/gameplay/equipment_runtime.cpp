@@ -6,6 +6,8 @@
 #include "shield_geometry.hpp"
 #include "hand_interaction/runtime.hpp"
 #include "equipment_runtime.hpp"
+#include "air_support.hpp"
+#include "chest_equipment.hpp"
 #include "held_item_pose.hpp"
 #include "carry_interaction.hpp"
 #include "knife_profile.hpp"
@@ -291,6 +293,7 @@ namespace vr::gameplay::equipment
 			unsigned best=2;float distance=1;
 			for (unsigned h=0;h<2;++h) if (requested&(1u<<h))
 			{
+				if (air_support::available() && air_support_grab_distance(body, s.chest, palms[h]) <= 1.0f) continue;
 				++grip_checks;const auto d=chest_grab_distance(s.chest,slot::knife,palms[h]);if (d<=distance) {distance=d;best=h;}
 			}
 			if (best<2)

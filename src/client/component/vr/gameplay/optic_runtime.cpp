@@ -8,6 +8,7 @@
 #include "viewmodel_visibility.hpp"
 #include "../eye_composition.hpp"
 #include "../eye_tracking.hpp"
+#include "../single_pass_stereo.hpp"
 #include <utils/native_memory.hpp>
 #include "../native_thermal.hpp"
 #include "../settings.hpp"
@@ -34,13 +35,13 @@ namespace vr::gameplay::weapons::optics
 			const std::string_view name{map->current.string};
 			return name == "scoutsniper" || name == "sniperescape";
 		}
-		[[nodiscard]] bool wants_independent_scene(const bool thermal, const bool requires_clearance) noexcept
+		[[nodiscard]] bool wants_independent_scene(const bool thermal, const bool requires_clearance, const float mag) noexcept
 		{
 			if (!render_scene || !render_scene->current.enabled)
 				return false;
 			const int mode = render_mode ? render_mode->current.integer : 1;
 			if (mode == 1)
-				return thermal || (requires_clearance && is_dedicated_sniper_mission());
+				return thermal || requires_clearance || mag >= 3.0f;
 			if (mode == 2)
 				return false;
 			return true;
@@ -181,7 +182,7 @@ namespace vr::gameplay::weapons::optics
 			}
 			const auto& lens = pose.muzzle.optic;
 			pair.thermal = lens.thermal;
-			pair.independent = wants_independent_scene(pair.thermal, lens.scene_clearance > 0.f);
+			pair.independent = wants_independent_scene(pair.thermal, lens.scene_clearance > 0.f, lens.magnification);
 			if (pair.thermal && (!pair.independent || !native_thermal::ready()))
 			{
 				reason = "thermal optic requires verified native scene rendering";
@@ -690,18 +691,33 @@ namespace vr::gameplay::weapons::optics
 			composition_registration =
 			    eye_composition::register_consumer(compose, eye_composition::layer::optics);
 			::command::add("vr_debug_aux_eye",[](const ::command::params& p){engine_stereo_owner_pass::set_debug_aux_eye(p.size()>1?std::atoi(p.get(1)):0);});
+			single_pass_stereo::register_controls();
+			static auto* quad_views_dvar = dvars::register_bool(
+			    "vr_quadViews", true, game::DVAR_FLAG_SAVED,
+			    "Enable OpenXR XR_VARJO_quad_views (4-view foveated stereo) when supported by runtime");
+			if (quad_views_dvar)
+				eye_tracking::set_quad_views_enabled(quad_views_dvar->current.enabled);
 			command::add(
 			    "vr_perf_caps",
 			    []
 			    {
+				    if (quad_views_dvar)
+					    eye_tracking::set_quad_views_enabled(quad_views_dvar->current.enabled);
 				    const auto caps = eye_tracking::get_capabilities();
 				    console::info(
-				        "[VR Perf] scope_mode=%s eye_gaze_ext=%d eye_gaze_active=%d quad_views_ext=%d fb_foveation_ext=%d single_pass=pending (branch perf/single-pass-eyetracking-scope)\n",
+				        "[VR Perf] scope_mode=%s eye_gaze_ext=%d eye_gaze_active=%d quad_views_ext=%d quad_views_active=%d (%ux%u + %ux%u) fb_foveation_ext=%d single_pass=%d (caps=%d)\n",
 				        active_scope_mode_label(),
 				        caps.eye_gaze_ext,
 				        caps.eye_gaze_active,
 				        caps.quad_views_ext,
-				        caps.fb_foveation_ext);
+				        caps.quad_views_active,
+				        caps.peripheral_width,
+				        caps.peripheral_height,
+				        caps.focus_width,
+				        caps.focus_height,
+				        caps.fb_foveation_ext,
+				        single_pass_stereo::is_enabled() ? 1 : 0,
+				        single_pass_stereo::state().caps_supported ? 1 : 0);
 			    });
 			command::add(
 			    "vr_optics_status",

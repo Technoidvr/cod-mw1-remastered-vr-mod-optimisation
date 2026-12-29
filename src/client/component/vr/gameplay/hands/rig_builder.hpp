@@ -152,6 +152,25 @@ namespace vr::gameplay::hands
 		// repeat its socket name. Missing/ambiguous laser tags do not reject guns.
 		r.laser=find_unique(result.weapon_model,"tag_laser");
 		if(r.laser>=0 && !descendant(r.laser,r.gun,r))r.laser=-1;
+		for (std::string_view sel_name : {"j_safety", "j_switch_auto_manual", "j_selector", "j_fire_selector", "j_fire_select", "j_safety_switch", "j_switch", "j_firemode", "j_select_fire"})
+		{
+			const int candidate = find_unique(result.weapon_model, sel_name);
+			if (candidate >= 0 && descendant(candidate, r.gun, r))
+			{
+				r.fire_selector = candidate;
+				break;
+			}
+		}
+		for (std::string_view bolt_name : {"j_bolt", "j_bolt_1", "j_bolt_carrier", "j_reload", "j_slide", "j_charging_handle"})
+		{
+			const int candidate = find_unique(result.weapon_model, bolt_name);
+			if (candidate >= 0 && descendant(candidate, r.gun, r))
+			{
+				r.bolt = candidate;
+				r.bolt_is_carrier = (bolt_name == "j_bolt" || bolt_name == "j_bolt_1" || bolt_name == "j_bolt_carrier");
+				break;
+			}
+		}
 		const auto& gun_bind = bones[r.gun].bind;
 		const auto& muzzle_bind = bones[result.muzzle_bone].bind;
 		for (const auto* bind : {&gun_bind, &muzzle_bind})
